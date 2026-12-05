@@ -464,6 +464,30 @@ def matches(db, query, urls=None):
     except Exception: return set()
 
 
+REOPEN_DAYS = 7   # a notice opened for saving is offered again after this long if it still has not been loaded
+
+
+def next_unread(a, count=10, watch=(), when=None):
+    """The next notices to open in the user's own browser for saving by hand: listed on a register page the user
+    saved, but not yet read. Notices whose titles mention a watch-word come first, then the newest. A notice
+    offered once is not offered again for a week, so each click moves on through the list."""
+    path = a.work / 'decisions_opened.json'
+    when = when or datetime.now(timezone.utc)
+    opened = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+    since = (when - timedelta(days=REOPEN_DAYS)).isoformat()
+    with a.connect() as db:
+        rows = [dict(r) for r in db.execute("SELECT url,number,title,listed_date FROM decisions WHERE read='' "
+                                            "ORDER BY listed_date DESC, number DESC")]
+    words = [w.lower() for w in watch]
+    waiting = [r for r in rows if opened.get(r['url'], '') < since]
+    waiting.sort(key=lambda r: not any(w in (r['title'] or '').lower() for w in words))   # stable: newest first within each group
+    chosen = waiting[:max(1, min(25, int(count)))]
+    for r in chosen: opened[r['url']] = when.isoformat()
+    opened = {u: t for u, t in opened.items() if t >= since}
+    a.write_json('decisions_opened.json', opened)
+    return dict(notices=chosen, remaining=len(waiting) - len(chosen), unread=len(rows))
+
+
 def listing(a, window='all', query='', watch=(), watched=False, key_only=False, slow_only=False, lag_only=False, limit=1000):
     """Notices for the Officer decisions tab, newest first, with the evidence for each."""
     from late import local_day

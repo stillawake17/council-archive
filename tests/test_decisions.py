@@ -200,4 +200,27 @@ class SavedPageTests(unittest.TestCase):
             self.assertEqual(decisions.load_saved(a,log.append)['read'],0)
             self.assertIn('No saved pages found',log[-1])
 
+class OpenUnreadTests(unittest.TestCase):
+    def test_next_unread_moves_through_the_list(self):
+        import tempfile,decisions
+        from datetime import datetime,timezone,timedelta
+        from archive import Archive
+        with tempfile.TemporaryDirectory() as tmp:
+            a=Archive(tmp);base='https://council.test/ieDecisionDetails.aspx?Id='
+            with a.connect() as db:
+                for n in range(1,26):
+                    db.execute("INSERT INTO decisions(url,number,title,listed_date,first_seen) VALUES(?,?,?,?,?)",
+                               (base+str(n),n,'Lease of Ashton Court' if n==3 else f'Decision {n}',f'2026-11-{n:02d}','2026-12-01'))
+                db.execute("UPDATE decisions SET read='2026-12-01' WHERE number=25")   # already read: never offered
+            now=datetime(2026,12,5,tzinfo=timezone.utc)
+            first=decisions.next_unread(a,10,['ashton court'],now)
+            self.assertEqual([r['number'] for r in first['notices']],[3,24,23,22,21,20,19,18,17,16])
+            self.assertEqual((first['remaining'],first['unread']),(14,24))
+            second=decisions.next_unread(a,10,[],now)
+            self.assertEqual([r['number'] for r in second['notices']][:2],[15,14])
+            self.assertEqual(decisions.next_unread(a,10,[],now)['remaining'],0)
+            self.assertEqual(decisions.next_unread(a,10,[],now)['notices'],[])
+            later=decisions.next_unread(a,10,[],now+timedelta(days=8))    # not saved after a week: offered again
+            self.assertEqual(later['notices'][0]['number'],24)
+
 if __name__=='__main__':unittest.main()

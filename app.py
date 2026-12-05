@@ -358,6 +358,15 @@ class Handler(BaseHTTPRequestHandler):
                 if action=='add':
                     if state['running']:return self.respond({'error':'Wait for the current task to finish.'},409)
                     return self.respond(add_profile(data))
+                if action=='opendecisions':
+                    # Opens notice pages in the user's own browser, for them to read and save; the app fetches nothing.
+                    import decisions
+                    key=data.get('council','')
+                    if key not in archives:raise ValueError('Choose a council first.')
+                    r=decisions.next_unread(archives[key],int(data.get('count',10)),profiles[key].get('watch',[]))
+                    for n in r['notices']:
+                        webbrowser.open_new_tab(n['url']);time.sleep(.4)
+                    return self.respond(r)
                 if action=='openinbox':
                     a=archives.get(data.get('council',''))
                     if not a:raise ValueError('Choose a council first.')
