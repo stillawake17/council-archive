@@ -85,9 +85,17 @@ def uk_date(value):
 
 
 def register(html):
-    """True if the page is an officer decisions register (even an empty one)."""
+    """True if the page is an officer decisions register (even an empty one).
+
+    A notice page can look like one: it may link back to the register ("Officer decisions"), and a browser saving
+    it rewrites its calendar's day links to point at the notice itself. So a page saved from a notice, or that
+    reads as a notice, is never a register."""
     lower = html.lower()
-    return 'officer decisions' in lower and ('mgtabtable' in lower or 'iedecisiondetails.aspx' in lower or 'no decisions' in lower)
+    saved = SAVED_FROM.search(html[:3000])
+    if saved and 'iedecisiondetails.aspx' in saved.group(1).lower(): return False
+    if 'officer decisions' not in lower: return False
+    if 'mgtabtable' not in lower and parse_notice(html, 'https://council.invalid/')['recognised']: return False
+    return 'mgtabtable' in lower or 'iedecisiondetails.aspx' in lower or 'no decisions' in lower
 
 
 def parse_list(html, base):
@@ -98,7 +106,8 @@ def parse_list(html, base):
         link = re.search(r'(?is)<a\b[^>]*href\s*=\s*"([^"]*iedecisiondetails\.aspx[^"]*)"[^>]*>(.*?)</a>', row)
         if not link: continue
         url = canonical(urljoin(base, entities.unescape(link.group(1))))
-        if url in found: continue
+        # Calendar day links ("1", "2"…) and links back to the page itself are not notices.
+        if url in found or url == canonical(base) or text(link.group(2)).isdigit(): continue
         rest = row[link.end():]
         found[url] = (url, text(link.group(2)), uk_date(text(rest)))
     return list(found.values())

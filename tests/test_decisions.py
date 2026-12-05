@@ -194,6 +194,21 @@ class SavedPageTests(unittest.TestCase):
             self.assertFalse(decisions.tracked(a));self.assertTrue(decisions.listing(a)['tracked'])
             again=decisions.load_saved(a,log.append)                   # loading again changes nothing
             self.assertEqual((again['listed'],again['changed']),(0,0))
+    def test_notice_saved_with_register_link_and_calendar(self):
+        # As Edge or Chrome save a notice: a link back to the register, and calendar day links rewritten to the page itself.
+        url=notice_url(3528)
+        html=('<!-- saved from url=(0069)'+url+' -->\n'+page('bristol-decision-3528.html')
+              .replace('<body','<body><a href="'+BASE+'mgListOfficerDecisions.aspx?FULL=1">Officer decisions</a>'
+                       '<table><tr><td><a href="'+url+'#">1</a></td><td><a href="'+url+'#">2</a></td></tr></table><body',1))
+        self.assertFalse(decisions.register(html))
+        self.assertEqual(decisions.parse_list(html,url),[])
+        with tempfile.TemporaryDirectory() as tmp:
+            a=Archive(tmp);(decisions.saved_folder(a)/'3528.html').write_text(html,encoding='utf-8')
+            s=decisions.load_saved(a,lambda m:None)
+            self.assertEqual((s['listed'],s['read']),(0,1))
+            d=decisions.listing(a)['decisions']
+            self.assertEqual(len(d),1);self.assertEqual(d[0]['maker'],'Director: Management of Place')
+        self.assertTrue(decisions.register(page('bristol-officer-decisions.html')))   # real registers still recognised
     def test_empty_folder(self):
         with tempfile.TemporaryDirectory() as tmp:
             a=Archive(tmp);log=[]
