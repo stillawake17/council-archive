@@ -88,7 +88,8 @@ nav.tabs button[aria-current=page]{background:var(--surface);color:var(--ink);bo
 .paper:hover{background:var(--surface-2)}
 .paper:has(input:checked){background:var(--accent-soft)}
 .paper .title{font-weight:600;line-height:1.4}.paper .meta{font-size:13px;color:var(--muted);margin-top:2px}
-.paper .actions{display:flex;gap:14px;font-size:13.5px;flex-wrap:wrap;justify-content:flex-end;padding-top:1px}
+.paper .actions{display:flex;gap:14px;font-size:13.5px;flex-wrap:wrap;justify-content:flex-end;padding-top:1px;max-width:260px;overflow-wrap:anywhere}
+.paper .attached{font-size:13.5px;margin-top:6px}.paper .attached a{margin-right:12px}
 .paper input[type=checkbox],.meeting input[type=checkbox]{margin-top:3px}
 .group{border:1px solid var(--line);border-radius:var(--radius);padding:2px 18px 8px;margin-top:14px;background:var(--surface)}
 .grouphead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 0 10px;border-bottom:1px solid var(--line);margin-bottom:2px}
@@ -689,8 +690,11 @@ function decisionRow(r){
   if(r.purpose||r.alternatives||Object.keys(r.other||{}).length){const more=el('details'),sum=el('summary','Full notice text');more.append(sum);
     for(const[k,v]of[['Purpose',r.purpose],['Decision',r.decision],['Alternative options considered',r.alternatives],...Object.entries(r.other||{})])if(v){more.append(el('h4',k),el('p',v))}
     main.append(more)}
+  // Attachment titles can be long, so they go under the notice rather than in the narrow right-hand column.
+  if((r.documents||[]).length){const att=el('div','Attached: ','attached');
+    for(const d of r.documents){const name=cleanTitle(d.title).name;att.append(d.doc_id?link(name,pdfUrl(d.doc_id)):link(name+' (on the council site; not in your archive yet)',d.url))}
+    main.append(att)}
   const acts=el('div',undefined,'actions');acts.append(link('Council site',r.url));
-  for(const d of r.documents||[]){if(d.doc_id)acts.append(link('Open '+cleanTitle(d.title).name,pdfUrl(d.doc_id)));else acts.append(link(cleanTitle(d.title).name+' (not in archive yet)',d.url))}
   const spacer=el('span');row.append(spacer,main,acts);card.append(row);return card}
 async function loadDecisions(){
   if(!council())return;const key=council(),seq=++decisionSeq;
