@@ -28,12 +28,13 @@ HOME=Path(os.environ.get('COUNCIL_ARCHIVE_HOME') or (local_store() if FROZEN els
 ARCHIVES=documents_folder()/'Council Archive' if FROZEN else BASE/'archives'
 VERSION=(BASE/'VERSION').read_text(encoding='utf-8').strip() if (BASE/'VERSION').exists() else 'development'
 settings=HOME/'councils-local.json'
+MAIL=HOME/'mail-local.json'   # mail address and app password for council email alerts; stays on this computer
 profiles={}; archives={}
 state={'running':False,'council':'','messages':[]}
 lock=threading.Lock()
 stop_requested=threading.Event()
 AUTO_HOURS=(0,3,6,12,24)
-LABELS={'inbox':'Filing papers you downloaded','check':'Checking for new papers','fetch':'Downloading papers','rescan':'Refreshing the full meeting list',
+LABELS={'alerts':'Reading council email alerts','inbox':'Filing papers you downloaded','check':'Checking for new papers','fetch':'Downloading papers','rescan':'Refreshing the full meeting list',
         'index':'Adding saved PDFs to search','ocr':'Reading scanned pages','sitecheck':'Checking website connection',
         'decisions':'Checking officer decisions','decisionsall':'Fetching all past officer decisions',
         'decisionsload':'Loading saved officer decision pages'}
@@ -123,6 +124,9 @@ def work(action,key,data=None,auto=False):
             log(f"Filed {len(r['moved'])} paper(s) under {data['committee']}"+(f", {r['matched']} matched to papers listed on the meeting page" if data.get('meeting_url') else '')+f". Folder: {r['folder']}")
             if r['skipped']:log(f"Left in the inbox (not a readable PDF, or already moved): {', '.join(r['skipped'])}")
             if r['moved']:a.index(log,only=r['moved'])
+        elif action=='alerts':
+            import alerts
+            alerts.run(list(archives.values()),MAIL,log,full=bool(data.get('full')))
         elif action=='rescan':a.rescan(log)
         elif action in ('decisions','decisionsall'):
             import decisions
@@ -184,6 +188,16 @@ def auto_checker():
             try:
                 if a.backup():print('Backup copy of the search database saved for '+profiles[key]['name'],flush=True)
             except Exception as e:print('Database backup failed for '+profiles[key]['name']+': '+str(e),flush=True)
+        # Council email alerts: read every 6 hours while the app is open, once mail details are saved.
+        try:
+            import alerts
+            mail=alerts.load_settings(MAIL)
+            last=datetime.fromisoformat(mail['last_read']).timestamp() if mail.get('last_read') else 0
+            if mail.get('secret') and time.time()-max(last,attempted.get('alerts',0))>6*3600 and archives:
+                with lock:
+                    if not state['running']:
+                        attempted['alerts']=time.time();start('alerts',next(iter(archives)),{},auto=True);continue
+        except Exception as e:print('Could not start reading council email alerts: '+str(e),flush=True)
         for key,p in list(profiles.items()):
             hours=p.get('auto_check_hours',0)
             if not hours or key not in archives:continue
@@ -246,6 +260,9 @@ class Handler(BaseHTTPRequestHandler):
                     one('key')=='1',one('slow')=='1',one('lag')=='1'))
             elif p.path=='/api/removals':self.respond(a.removals())
             elif p.path=='/api/inbox':self.respond(dict(folder=str(a.inbox),files=a.inbox_files()))
+            elif p.path=='/api/alerts':
+                import alerts
+                self.respond(dict(alerts.public(alerts.load_settings(MAIL)),**alerts.summary(a)))
             elif p.path=='/api/runs':self.respond(a.runs())
             elif p.path=='/api/ocr':
                 import ocr
@@ -358,6 +375,12 @@ class Handler(BaseHTTPRequestHandler):
                 if action=='add':
                     if state['running']:return self.respond({'error':'Wait for the current task to finish.'},409)
                     return self.respond(add_profile(data))
+                if action=='alertsettings':
+                    import alerts
+                    address=str(data.get('address','')).strip()
+                    if address and not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+',address):raise ValueError('Enter a valid email address.')
+                    pw=data.get('password');pw=None if pw is None else str(pw)
+                    return self.respond(alerts.save_settings(MAIL,address,pw))
                 if action=='opendecisions':
                     # Opens notice pages in the user's own browser, for them to read and save; the app fetches nothing.
                     import decisions

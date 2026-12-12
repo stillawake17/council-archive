@@ -138,6 +138,8 @@ class Archive:
         ocr.initialise(self)
         import decisions
         decisions.initialise(self)
+        import alerts
+        alerts.initialise(self)
         self.repair_names()
         self.reader_changes()
 

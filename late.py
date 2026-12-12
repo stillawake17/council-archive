@@ -88,5 +88,25 @@ def report(a, committees=(), date_from='', date_to=''):
         m=meetings.setdefault(r['meeting_url'],dict(meeting_url=r['meeting_url'],committee=r['committee'],
             meeting=r['meeting'],date=held,deadline=deadline(held),papers=[]))
         m['papers'].append(r)
+    # Council email alerts give the council's own publication time for a report.
+    import alerts
+    alerts.initialise(a)
+    known={u:r for u,r in a.meeting_rows().items()}
+    with a.connect() as db:
+        items=[dict(r) for r in db.execute("SELECT * FROM alert_items WHERE meeting_url<>'' ORDER BY published,clock")]
+    for it in items:
+        mr=known.get(it['meeting_url']);held=mr and mr['date']
+        if not held or not it['published'] or (date_from and held<date_from) or (date_to and held>date_to):continue
+        if committees and (mr['committee'] or '') not in committees:continue
+        due=deadline(held)
+        if not (due<it['published']<=held):continue
+        at=it['published']+(' at '+it['clock'] if it['clock'] else '')
+        row=dict(url=it['url'],title=it['title'],committee=mr['committee'],meeting=mr['label'],meeting_url=it['meeting_url'],
+                 previous_check='',first_seen='',downloaded=False,doc_id=None,status='late',source='alert',
+                 reason=f"The council's email alert ({it['kind'].lower()}) gives the publication time as {at}, after the deadline. Matched to this meeting as the committee's next one.")
+        counts['late']+=1
+        m=meetings.setdefault(it['meeting_url'],dict(meeting_url=it['meeting_url'],committee=mr['committee'],
+            meeting=mr['label'],date=held,deadline=due,papers=[]))
+        m['papers'].append(row)
     ordered=sorted(meetings.values(),key=lambda m:(m['date'],m['committee'] or ''),reverse=True)
     return dict(meetings=ordered,rule=RULE,**counts)

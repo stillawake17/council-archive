@@ -299,6 +299,13 @@ main>p.muted{text-align:center;margin-top:24px}
 <!-- TOOLS -->
 <section id="view-tools" hidden><div class="tools">
 <section class="panel"><h2>Refresh the full meeting list</h2><p>Normal checks read each committee's current page. This reads every older year too, to find meetings missing from the list. It can take 10 minutes or more. No papers are downloaded.</p><button id="rescan" class="secondary">Refresh full meeting list</button></section>
+<section class="panel wide"><h2>Council email alerts</h2>
+<p>ModernGov councils can email you a daily list of newly published items ("New Items of Interest"). Each line gives the time the council's own system says an item was published. The app reads these emails from your mailbox: officer decisions are added to the Officer decisions tab, and reports published after their deadline show on the Late tab. This works even when the council website refuses the app.</p>
+<p class="muted">Subscribe on the council's website under "Subscribe to updates" (for every decision maker and all wards, to miss nothing). For Gmail, create an <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">app password</a> (two-step verification must be on) and paste it below. It is stored only on this computer, encrypted with your Windows account, and never shown again. The app only reads emails from moderngov.co.uk with that subject. For other mail services, save alert emails as .eml files into <code>data\alert_emails</code> in the archive folder.</p>
+<div class="bar" style="align-items:flex-end"><div class="grow"><label class="field" for="mailaddress">Gmail address</label><input id="mailaddress" type="email" autocomplete="off"></div>
+<div class="grow"><label class="field" for="mailpassword">App password</label><input id="mailpassword" type="password" autocomplete="new-password" placeholder="16 letters"></div>
+<button class="secondary" id="mailsave">Save</button><button id="mailread">Read alerts now</button></div>
+<p class="muted" id="mailstatus"></p></section>
 <section class="panel wide"><h2>Add papers you downloaded yourself</h2>
 <p>For council websites that block this app, download papers in your own browser and save them into this council's inbox folder. Then choose the meeting they belong to and add them. Files whose names match papers listed on that meeting page are linked to them, so the meeting shows them as saved.</p>
 <div class="bar"><button class="secondary" id="openinbox">Open inbox folder</button><button class="secondary" id="refreshinbox">Refresh list</button><span class="muted" id="inboxpath"></span></div>
@@ -498,7 +505,7 @@ async function status(){
       if(wasRunning)$('jobdetail').textContent=last.replace(/^\S+\s+/,'');
     }
     $('stopjob').hidden=!(d.running&&mine&&['ocr','check','fetch','decisions','decisionsall','decisionsload'].includes(d.action));$('stopjob').disabled=d.stop_requested;
-    for(const id of['checknow','browsecheck','browsefetch','browsezip','trayfetch','rescan','index','sitecheck','runocr','retrypapers','retrymeetings','decisionscheck','decisionsall','decisionsload'])$(id).disabled=d.running;for(const b of document.querySelectorAll('.jobbtn'))b.disabled=d.running;
+    for(const id of['checknow','browsecheck','browsefetch','browsezip','trayfetch','rescan','index','sitecheck','runocr','retrypapers','retrymeetings','mailread','decisionscheck','decisionsall','decisionsload'])$(id).disabled=d.running;for(const b of document.querySelectorAll('.jobbtn'))b.disabled=d.running;
     const badge=$('newbadge');badge.hidden=!d.new_unsaved;badge.textContent=d.new_unsaved;
     document.title=(d.new_unsaved?'('+d.new_unsaved+') ':'')+'Council archive';
     if(document.activeElement!==$('watchterms')&&!watchDirty){$('watchterms').value=(d.watch||[]).join('\n')}
@@ -682,6 +689,7 @@ function decisionRow(r){
   const gap=r.gap_days===null||r.gap_days===undefined?'':r.gap_days===0?'published the same day':'published '+plural(r.gap_days,'day')+' after the decision';
   main.append(el('div',[r.maker,r.decided?'Decided '+ukDay(r.decided):'',r.published?'Published '+ukDay(r.published):'',gap].filter(Boolean).join(' · '),'meta'));
   main.append(el('div',[r.status,r.call_in?'Subject to call-in: '+r.call_in:'',r.read?'':'Notice not read yet'].filter(Boolean).join(' · '),'meta'));
+  if(r.alerted)main.append(el('div','In the council\'s email alert of '+when(r.alerted),'meta'));
   main.append(el('div',(r.loaded&&!r.previous_check&&r.first_seen===r.loaded?'Loaded from a page you saved, '+when(r.loaded):appeared(r))+(r.lag?' · A check on '+when(r.previous_check)+' did not find it, although the notice says it was published on '+ukDay(r.published)+'.':''),'meta'));
   if(r.changed)main.append(el('p','Changed on the council site '+when(r.changed)+(r.changes?': '+r.changes:'')+'. Earlier versions are kept in the archive folder.','warning'));
   if(r.missing_since)main.append(el('p','Not on the register at the check made '+when(r.missing_since)+'. Your saved copy is kept.','warning'));
@@ -773,7 +781,13 @@ $('latecsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 // ---------- TOOLS ----------
 $('rescan').onclick=()=>job('rescan');$('index').onclick=()=>job('index');$('sitecheck').onclick=()=>job('sitecheck');$('runocr').onclick=()=>job('ocr');
 let problemCount=0;
-async function loadTools(){await Promise.all([refreshOCR(),loadProblems(),loadRuns(),loadReplacements(),loadInbox()])}
+async function loadTools(){await Promise.all([refreshOCR(),loadProblems(),loadRuns(),loadReplacements(),loadInbox(),loadMail()])}
+async function loadMail(){try{const d=await get('/api/alerts');if(document.activeElement!==$('mailaddress'))$('mailaddress').value=d.address||'';
+  $('mailpassword').placeholder=d.has_password?'Saved (type a new one to replace it)':'16 letters';
+  $('mailstatus').textContent=(d.address&&d.has_password?'Mail details saved. '+(d.last_read?'Last read '+ago(d.last_read)+'; read again every 6 hours while the app is open. ':'Not read yet. '):'Not set up yet. ')+(d.emails?'This council: '+plural(d.emails,'alert email')+', '+plural(d.items,'item')+' ('+d.decisions+' officer decisions)'+(d.latest?', latest '+when(d.latest):'')+'.':'')}catch(e){$('mailstatus').textContent=e.message}}
+$('mailsave').onclick=async()=>{try{const body={address:$('mailaddress').value};if($('mailpassword').value)body.password=$('mailpassword').value;
+  await post('alertsettings',body);$('mailpassword').value='';await loadMail()}catch(e){$('mailstatus').textContent=e.message}};
+$('mailread').onclick=()=>job('alerts',{});
 let inboxMeetings=[];
 async function loadInbox(){const key=council();try{const d=await get('/api/inbox');if(key!==council())return;
   $('inboxpath').textContent=d.folder;const box=$('inboxfiles');box.replaceChildren();
