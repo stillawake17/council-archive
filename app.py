@@ -29,6 +29,7 @@ ARCHIVES=documents_folder()/'Council Archive' if FROZEN else BASE/'archives'
 VERSION=(BASE/'VERSION').read_text(encoding='utf-8').strip() if (BASE/'VERSION').exists() else 'development'
 settings=HOME/'councils-local.json'
 MAIL=HOME/'mail-local.json'   # mail address and app password for council email alerts; stays on this computer
+BUTTON=HOME/'chrome-button'   # the Chrome button, copied here with this computer's key so it needs no setting up
 profiles={}; archives={}
 state={'running':False,'council':'','messages':[]}
 lock=threading.Lock()
@@ -114,7 +115,7 @@ def work(action,key,data=None,auto=False):
     try:
         log('Starting: '+LABELS.get(action,action)+' for '+profiles[key]['name']+('' if not auto else ' (automatic check)'))
         a=archives[key]
-        if action=='index':a.index(log)
+        if action=='index':a.index(log,only=data.get('only') or None)
         elif action=='ocr':
             import ocr
             ocr.run(a,log,progress,stop_requested.is_set)
@@ -312,9 +313,15 @@ class Handler(BaseHTTPRequestHandler):
         if not self.valid_host():return self.respond({'error':'Invalid host'},403)
         try:
             length=int(self.headers.get('Content-Length','0'))
+            action=self.path.removeprefix('/api/')
+            if action.startswith('browser/'):
+                # The Chrome button: its own key, and room for a large PDF.
+                if not secrets.compare_digest(self.headers.get('X-Button-Key',''),browser_key()):
+                    return self.respond({'error':'The Chrome button does not match this copy of the app. Open Tools in the app and follow “Chrome button” to load it again.'},403)
+                if length>400_000_000:raise ValueError('That file is too large.')
+                return self.respond(browser_step(action.removeprefix('browser/'),json.loads(self.rfile.read(length) or b'{}')))
             if length>2_000_000:raise ValueError('Request too large.')
             body=self.rfile.read(length)
-            action=self.path.removeprefix('/api/')
             # ZIP downloads are posted as a form so the browser saves the file itself, however large.
             form=action in ('export','meetingzip') and self.headers.get('Content-Type','').startswith('application/x-www-form-urlencoded')
             if form:
@@ -415,6 +422,9 @@ class Handler(BaseHTTPRequestHandler):
                     for n in r['notices']:
                         webbrowser.open_new_tab(n['url']);time.sleep(.4)
                     return self.respond(r)
+                if action=='openbutton':
+                    install_button(self.server.server_port);os.startfile(str(BUTTON))
+                    return self.respond({'folder':str(BUTTON)})
                 if action=='openinbox':
                     a=archives.get(data.get('council',''))
                     if not a:raise ValueError('Choose a council first.')
@@ -427,6 +437,52 @@ class Handler(BaseHTTPRequestHandler):
                 start(action,key,validate_job(action,data))
             self.respond({'started':True})
         except Exception as e:self.respond({'error':str(e)},400)
+
+def browser_key():
+    path=HOME/'browser-key.txt'
+    if not path.exists():path.write_text(secrets.token_urlsafe(32),encoding='utf-8')
+    return path.read_text(encoding='utf-8').strip()
+
+def install_button(port):
+    """Copy the Chrome button beside the settings, with this app's address and key, ready for Load unpacked."""
+    source=BASE/'chrome-extension'
+    if not source.is_dir():return
+    BUTTON.mkdir(parents=True,exist_ok=True)
+    for f in source.iterdir():
+        if f.is_file():shutil.copyfile(f,BUTTON/f.name)
+    (BUTTON/'config.json').write_text(json.dumps(dict(app=f'http://127.0.0.1:{port}',key=browser_key())),encoding='utf-8')
+
+def browser_step(step,data):
+    """Requests from the Chrome button. It sends what the user's own browser read from a meeting page."""
+    import browser_save
+    if step=='hello':
+        key=browser_save.council_for(str(data.get('url','')),archives)
+        return dict(app='Council Archive',version=VERSION,council=profiles[key]['name'] if key else '')
+    if step in ('look','record'):
+        url=str(data.get('url',''));html=str(data.get('html',''))
+        key=browser_save.council_for(url,archives)
+        if not key:raise ValueError('This website is not one of the councils in your archive. Add the council in the app first.')
+        a=archives[key]
+        if step=='look':return dict(browser_save.look(a,url,html),council=profiles[key]['name'])
+        items={str(k):str(v) for k,v in (data.get('items') or {}).items()}
+        r=browser_save.record(a,url,html,items,int(data.get('failed') or 0))
+        log(f"Chrome button: {r['meeting']['committee']} · {r['meeting']['label']}: {r['listed']} paper(s) listed, {len(r['todo'])} to save"+(f", page says {r['cancelled']}" if r['cancelled'] else '')+'.')
+        return dict(r,council=profiles[key]['name'])
+    if step=='paper':
+        key=browser_save.council_for(str(data.get('meeting_url','')),archives)
+        if not key:raise ValueError('Unknown council.')
+        return browser_save.save_paper(archives[key],str(data['meeting_url']),str(data['url']),str(data.get('title','')),str(data.get('data','')))
+    if step=='done':
+        key=browser_save.council_for(str(data.get('meeting_url','')),archives)
+        paths=[str(p) for p in data.get('paths') or []]
+        if not key:raise ValueError('Unknown council.')
+        log(f"Chrome button: saved {len(paths)} paper(s) for {profiles[key]['name']}.")
+        if not paths:return dict(indexing=False)
+        with lock:
+            if state['running']:return dict(indexing=False,later=True)
+            start('index',key,dict(only=paths))
+        return dict(indexing=True)
+    raise ValueError('Unknown request.')
 
 class Server(ThreadingHTTPServer):
     allow_reuse_address=False   # on Windows, address reuse would let a second copy share the port unnoticed
@@ -449,6 +505,8 @@ def main():
         root=args.root or (json.loads(old.read_text())['root'] if old.exists() else '')
         if root:add_profile({'preset':'bristol','root':root})
     threading.Thread(target=auto_checker,daemon=True).start()
+    try:install_button(server.server_port)
+    except OSError:pass
     url=f'http://127.0.0.1:{server.server_port}'
     print(f'Council Archive {VERSION}: {url}\nKeep this window open while you use the archive. Close it to stop.')
     if not args.no_browser:webbrowser.open(url)

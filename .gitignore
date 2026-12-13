@@ -24,3 +24,5 @@ build/
 dist/
 Council-Archive-Setup-*.exe
 mail-local.json
+chrome-button/
+browser-key.txt

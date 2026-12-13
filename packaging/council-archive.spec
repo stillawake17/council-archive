@@ -7,7 +7,7 @@ from pathlib import Path
 from PyInstaller.utils.hooks import collect_all
 
 root = Path(SPECPATH).parent
-datas = [(str(root/'templates'), 'templates'), (str(root/'VERSION'), '.'),
+datas = [(str(root/'templates'), 'templates'), (str(root/'chrome-extension'), 'chrome-extension'), (str(root/'VERSION'), '.'),
          (str(root/'START-HERE.md'), '.'), (str(root/'LICENSE'), '.')]
 binaries = []; hiddenimports = []
 for package in ('playwright', 'pypdfium2', 'pypdfium2_raw'):

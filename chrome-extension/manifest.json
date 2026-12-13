@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Council Archive: save this meeting",
+  "version": "1.0",
+  "description": "Saves the papers on the council meeting page you have open into Council Archive on this computer.",
+  "action": {"default_title": "Save this meeting's papers to Council Archive", "default_icon": {"16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png"}},
+  "icons": {"16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png"},
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": {"service_worker": "background.js"}
+}

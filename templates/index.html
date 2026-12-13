@@ -320,6 +320,15 @@ main>p.muted{text-align:center;margin-top:24px}
 <div class="grow"><label class="field" for="mailpassword">App password</label><input id="mailpassword" type="password" autocomplete="new-password" placeholder="16 letters"></div>
 <button class="secondary" id="mailsave">Save</button><button id="mailread">Read alerts now</button></div>
 <p class="muted" id="mailstatus"></p></section>
+<section class="panel wide"><h2>Chrome button: save a meeting's papers in one click</h2>
+<p>For council websites that block this app. Open a meeting page in Chrome and click the Council Archive button in the toolbar. It reads the page and each agenda item's full list of documents, then saves every paper not yet in your archive, one at a time with a short pause, using your own browser. It also records when you saw the page and what it listed, as evidence of when papers were published, and notices a cancelled meeting. Keep this app open while you use it.</p>
+<details><summary>Set it up once</summary><ol class="muted" style="margin:8px 0 0;padding-left:20px">
+<li>Click <b>Open the Chrome button folder</b> below.</li>
+<li>In Chrome, go to <code>chrome://extensions</code> and turn on <b>Developer mode</b> (top right).</li>
+<li>Click <b>Load unpacked</b> and choose the folder that opened.</li>
+<li>Click the jigsaw icon in Chrome's toolbar and pin <b>Council Archive: save this meeting</b>.</li>
+<li>After updating this app, click the reload arrow on the button's card in <code>chrome://extensions</code>.</li></ol></details>
+<div class="bar" style="margin-top:10px"><button class="secondary" id="openbutton">Open the Chrome button folder</button><span class="muted" id="buttonpath"></span></div></section>
 <section class="panel wide"><h2>Add papers you downloaded yourself</h2>
 <p>For council websites that block this app, download papers in your own browser and save them into this council's inbox folder. Then choose the meeting they belong to and add them. Files whose names match papers listed on that meeting page are linked to them, so the meeting shows them as saved. You can also save the meeting page itself (Ctrl+S, Webpage, HTML only): it is kept with the papers, and if it says the meeting was cancelled or postponed, the Coverage tab records that.</p>
 <div class="bar"><button class="secondary" id="openinbox">Open inbox folder</button><button class="secondary" id="refreshinbox">Refresh list</button><span class="muted" id="inboxpath"></span></div>
@@ -859,6 +868,7 @@ $('inboxcommittee').onchange=async()=>{const s=$('inboxmeeting');s.replaceChildr
   }catch(e){$('notice').textContent=e.message}inboxDate()};
 function inboxDate(){$('inboxdatebox').hidden=!!$('inboxmeeting').value||!$('inboxcommittee').value}
 $('inboxmeeting').onchange=inboxDate;
+$('openbutton').onclick=async()=>{try{const d=await post('openbutton',{});$('buttonpath').textContent=d.folder}catch(e){$('notice').textContent=e.message}};
 $('openinbox').onclick=async()=>{try{await post('openinbox',{})}catch(e){$('notice').textContent=e.message}};
 $('refreshinbox').onclick=loadInbox;
 $('inboxfile').onclick=()=>{const files=[...document.querySelectorAll('#inboxfiles input:checked')].map(b=>b.dataset.inbox),committee=$('inboxcommittee').value,url=$('inboxmeeting').value,m=inboxMeetings.find(x=>x.url===url);

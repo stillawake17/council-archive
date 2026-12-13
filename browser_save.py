@@ -1,0 +1,122 @@
+"""Papers saved from a meeting page the user has open in their own browser, via the Chrome button.
+
+The button reads the page and its agenda items' full document lists in the user's own browser, at the user's
+request. This module does the rest exactly as a check would: it records what the page listed and when (timing
+evidence), notes a cancellation, and files each PDF the browser sends against the paper it came from."""
+from urllib.parse import urlparse, parse_qsl
+from datetime import date
+from html import unescape
+import base64, hashlib, re
+
+MONTHS = 'january february march april may june july august september october november december'.split()
+HEADING = re.compile(r'(?is)<h2[^>]*class="mgSubTitleTxt"[^>]*>(.*?)</h2>')
+WHEN = re.compile(r'^(.*?)\s+-\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday),\s*(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]+),?\s+(\d{4})\s*(.*?)\s*(?:,\s*(?:cancelled|postponed))?\s*$', re.I)
+
+
+def council_for(url, archives):
+    """The archive whose committee website this page is on."""
+    host = (urlparse(url).hostname or '').lower()
+    for key, a in archives.items():
+        if host and (urlparse(a.profile.get('meetings_url', '')).hostname or '').lower() == host: return key
+    return None
+
+
+def _meeting_id(url):
+    p = urlparse(url)
+    q = {k.lower(): v for k, v in parse_qsl(p.query)}
+    return (p.hostname or '').lower(), p.path.lower().rsplit('/', 1)[-1], q.get('mid') or q.get('meetingid') or ''
+
+
+def heading(html):
+    """(committee, label, ISO date) from a ModernGov meeting page heading such as
+    'Planning Committee B - Wednesday, 25th November, 2026 6.00 pm', or None."""
+    m = HEADING.search(html)
+    if not m: return None
+    text = ' '.join(unescape(re.sub(r'<[^>]+>', ' ', m.group(1))).split())
+    w = WHEN.match(text)
+    if not w or w.group(3).lower() not in MONTHS: return None
+    month = MONTHS.index(w.group(3).lower()) + 1
+    try: day = date(int(w.group(4)), month, int(w.group(2)))
+    except ValueError: return None
+    label = f'{day.day} {w.group(3)[:3].title()} {day.year}' + (' ' + w.group(5) if w.group(5) else '')
+    return w.group(1).strip(), label, day.isoformat()
+
+
+def meeting(a, url, html):
+    """The archive's record of this meeting page: its known address, committee and date."""
+    from readers import Reader
+    from archive import canonical
+    reader = Reader(a.profile['system'])
+    if not reader.meeting(url): raise ValueError('This is not a meeting page. Open a meeting (the page listing its agenda and papers), then click the button.')
+    if not reader.recognised(url, html): raise ValueError('This page did not look like a meeting page, so nothing was recorded.')
+    ident = _meeting_id(url)
+    for m in a.meeting_rows().values():
+        if ident[2] and _meeting_id(m['url']) == ident: return dict(url=m['url'], committee=m['committee'] or '', label=m['label'] or '', date=m.get('date') or '')
+    found = heading(html)
+    if not found: raise ValueError('The app does not know this meeting yet and could not read its committee and date. Check the committee in the app first.')
+    return dict(url=canonical(url), committee=found[0], label=found[1], date=found[2])
+
+
+def look(a, url, html):
+    """First step: which meeting this is, and which agenda items' own pages the browser should read too."""
+    from readers import Reader, parse_links
+    from archive import canonical
+    m = meeting(a, url, html)
+    reader = Reader(a.profile['system'])
+    items = list(dict.fromkeys(canonical(u) for u, t in parse_links(html, url) if reader.more_documents(u, t)))
+    return dict(meeting=m, item_pages=items)
+
+
+def record(a, url, html, items, failed=0):
+    """Second step: record what the page and its items listed, now, and return the papers not yet saved."""
+    from readers import Reader, parse_links
+    from archive import canonical, now
+    from problems import resolve
+    import coverage
+    m = meeting(a, url, html)
+    reader = Reader(a.profile['system'])
+    host = urlparse(a.profile['meetings_url']).hostname
+    mine = lambda u: urlparse(u).hostname == host
+    found = list(dict.fromkeys((canonical(u), t) for u, t in parse_links(html, url) if mine(u) and reader.document(u)))
+    known = {u for u, _ in found}; item_pages = set()
+    for page_url, page_html in (items or {}).items():
+        for u, t in parse_links(page_html, page_url):
+            u = canonical(u)
+            if mine(u) and reader.document(u) and u not in known:
+                found.append((u, t)); known.add(u); item_pages.add(u)
+    off = coverage.cancelled(html)
+    if off: coverage.mark(a, m['url'], off, 'page')
+    added, first = a.record_observation(m['url'], m['committee'], m['label'], found, html, now(), item_pages, complete=not failed)
+    resolve(a, m['url'])
+    saved = a.lookup_saved({u: 1 for u, _ in found})
+    todo = [dict(url=u, title=t or 'Council paper') for u, t in found if u not in saved]
+    return dict(meeting=m, listed=len(found), new=0 if first else added, first=first, removed=a.removed,
+                cancelled=off, todo=todo, already=len(found) - len(todo))
+
+
+def save_paper(a, meeting_url, url, title, data):
+    """File one PDF the browser fetched from the council website, as a check's download would."""
+    from archive import canonical, clean_filename, now
+    from problems import resolve
+    body = base64.b64decode(data or '', validate=True)
+    if not body.startswith(b'%PDF-'): raise ValueError('The council website did not send a PDF for ' + (title or url) + '.')
+    url = canonical(url)
+    m = next((r for r in a.meeting_rows().values() if r['url'] == meeting_url), None)
+    with a.connect() as db:
+        listed = db.execute('SELECT title,committee,meeting FROM observations WHERE url=? AND meeting_url=?', (url, meeting_url)).fetchone()
+        known = db.execute('SELECT path FROM downloads WHERE url=?', (url,)).fetchone()
+    if not listed: raise ValueError('That paper is not listed on this meeting page.')
+    if known and (a.root / known['path']).is_file():
+        return dict(path=known['path'], existing=True)
+    out = a.root / 'data' / 'raw_documents' / 'web_downloads'; out.mkdir(parents=True, exist_ok=True)
+    fn = clean_filename(title or listed['title'] or 'Council paper')
+    if not fn.lower().endswith('.pdf'): fn += '.pdf'
+    room = max(20, min(100, 240 - len(str(out)) - 26))
+    target = out / (hashlib.sha256(url.encode()).hexdigest()[:20] + '_' + fn[:-4][:room] + '.pdf')
+    temp = target.with_suffix('.part'); temp.write_bytes(body); temp.replace(target)
+    rel = target.relative_to(a.root).as_posix()
+    with a.connect() as db:
+        db.execute('INSERT OR REPLACE INTO downloads VALUES(?,?,?,?,?,?)',
+                   (url, rel, title or listed['title'], listed['committee'], listed['meeting'], now()))
+    resolve(a, url)
+    return dict(path=rel, existing=False)
