@@ -111,6 +111,29 @@ class OtherItemTests(unittest.TestCase):
             self.assertEqual((plan['title'],plan['who'],plan['meeting_url']),('Gas Supply Contract Renewal','',''))
             self.assertEqual(late.report(a)['late'],0)
 
+class OneNoticeOneRowTests(unittest.TestCase):
+    def test_register_and_alert_addresses_are_the_same_notice(self):
+        import decisions
+        from archive import canonical
+        self.assertEqual(canonical(SITE+'ieDecisionDetails.aspx?Id=3561&LLL=0'),canonical('https://democracy.bristol.gov.uk/ieDecisionDetails.aspx?ID=3561'))
+        with tempfile.TemporaryDirectory() as tmp:
+            a,m=archive(tmp)
+            with a.connect() as db:   # as an earlier version left it: the register's copy, read, and the alert's copy
+                db.execute("INSERT INTO decisions(url,number,title,listed_date,maker,read,first_seen) VALUES(?,?,?,?,?,?,?)",
+                           ('https://democracy.bristol.gov.uk/ieDecisionDetails.aspx?ID=3561',3561,'Cemetery','2026-12-03','Executive Director','2026-12-05','2026-12-05'))
+                db.execute("INSERT INTO decision_text VALUES(?,?,?)",('https://democracy.bristol.gov.uk/ieDecisionDetails.aspx?ID=3561','Cemetery','text'))
+                db.execute("INSERT INTO decisions(url,number,title,listed_date,first_seen,alerted) VALUES(?,?,?,?,?,?)",
+                           ('https://democracy.bristol.gov.uk/ieDecisionDetails.aspx?Id=3561&LLL=0',3561,'Cemetery','', '2026-12-03T21:06','2026-12-03T21:06'))
+            self.assertEqual(decisions.merge_duplicates(a),1)
+            with a.connect() as db:rows=[dict(r) for r in db.execute('SELECT * FROM decisions')]
+            self.assertEqual(len(rows),1);r=rows[0]
+            self.assertEqual((r['url'],r['maker'],r['alerted'],r['first_seen']),('https://democracy.bristol.gov.uk/ieDecisionDetails.aspx?ID=3561','Executive Director','2026-12-03T21:06','2026-12-03T21:06'))
+            self.assertEqual(decisions.merge_duplicates(a),0)
+            alerts.record(a,alerts.parse(sample()))          # a later alert adds no second copy, and dates the alert-only notice
+            with a.connect() as db:
+                self.assertEqual(db.execute('SELECT count(*) FROM decisions WHERE number=3561').fetchone()[0],1)
+                self.assertEqual(db.execute('SELECT published FROM decisions WHERE number=3559').fetchone()[0],'2026-12-03')
+
 class SettingsTests(unittest.TestCase):
     def test_password_kept_privately(self):
         with tempfile.TemporaryDirectory() as tmp:

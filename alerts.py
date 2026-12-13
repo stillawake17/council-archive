@@ -156,6 +156,10 @@ def initialise(a):
         ''')
         if 'alerted' not in [r[1] for r in db.execute('PRAGMA table_info(decisions)')]:
             db.execute("ALTER TABLE decisions ADD COLUMN alerted TEXT DEFAULT ''")
+        # Notices known only from an alert take its publication date, so they sort among the others.
+        if db.execute("SELECT name FROM sqlite_master WHERE name='alert_items'").fetchone():
+            db.execute("""UPDATE decisions SET published=(SELECT min(i.published) FROM alert_items i WHERE i.url=decisions.url AND i.published<>'')
+                          WHERE published='' AND listed_date='' AND alerted<>''""")
 
 
 def belongs(a, url):
@@ -198,9 +202,11 @@ def record(a, alert):
             counts['items'] += 1
             if decision:
                 number = int(re.search(r'id=(\d+)', url, re.I).group(1))
-                db.execute("INSERT OR IGNORE INTO decisions(url,number,title,listed_date,first_seen,alerted) VALUES(?,?,?,?,?,?)",
-                           (url, number, title, '', alert['received'], alert['received']))
+                db.execute("INSERT OR IGNORE INTO decisions(url,number,title,listed_date,published,first_seen,alerted) VALUES(?,?,?,?,?,?,?)",
+                           (url, number, title, '', it['published'] or '', alert['received'], alert['received']))
                 db.execute("UPDATE decisions SET alerted=? WHERE url=? AND (alerted='' OR alerted>?)", (alert['received'], url, alert['received']))
+                # The alert gives the council's publication date; keep it until the notice itself is read.
+                db.execute("UPDATE decisions SET published=? WHERE url=? AND published='' AND ?<>''", (it['published'] or '', url, it['published'] or ''))
                 counts['decisions'] += 1
             elif not (plan or committee_decision):
                 counts['reports'] += 1; counts['matched'] += bool(meeting)

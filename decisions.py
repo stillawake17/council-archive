@@ -61,6 +61,47 @@ def is_decision(url):
     return p.path.lower().endswith('/iedecisiondetails.aspx') and any(k.lower() == 'id' for k, _ in parse_qsl(p.query))
 
 
+def merge_duplicates(a):
+    """Earlier versions kept one notice twice when its address was written two ways (ID=3530 and Id=3530&LLL=0).
+    Merge each pair into one, keeping every piece of information either copy had."""
+    from archive import canonical
+    with a.connect() as db:
+        cols = [r[1] for r in db.execute('PRAGMA table_info(decisions)')]
+        rows = [dict(r) for r in db.execute('SELECT * FROM decisions')]
+        groups = {}
+        for r in rows: groups.setdefault(canonical(r['url']), []).append(r)
+        stale = {u: g for u, g in groups.items() if len(g) > 1 or g[0]['url'] != u}
+        if not stale: return 0
+        merged = 0
+        for url, group in stale.items():
+            group.sort(key=lambda r: (bool(r['read']), r['read'] or '', bool(r['listed_date'])), reverse=True)
+            keep = dict(group[0])
+            for other in group[1:]:
+                for c in cols:
+                    if c in ('first_seen', 'loaded', 'alerted'):
+                        vals = [v for v in (keep.get(c), other.get(c)) if v]
+                        keep[c] = min(vals) if vals else keep.get(c)
+                    elif keep.get(c) in (None, '', '{}', '[]') and other.get(c) not in (None, '', '{}', '[]'):
+                        keep[c] = other[c]
+            texts = [r[0] for r in db.execute('SELECT url FROM decision_text WHERE url IN (' + ','.join('?' * len(group)) + ')', [r['url'] for r in group])]
+            for r in group: db.execute('DELETE FROM decisions WHERE url=?', (r['url'],))
+            keep['url'] = url
+            db.execute('INSERT INTO decisions(' + ','.join(cols) + ') VALUES(' + ','.join('?' * len(cols)) + ')', [keep[c] for c in cols])
+            if texts:
+                best = group[0]['url'] if group[0]['url'] in texts else texts[0]
+                for t in texts:
+                    if t != best: db.execute('DELETE FROM decision_text WHERE url=?', (t,))
+                db.execute('UPDATE decision_text SET url=? WHERE url=?', (url, best))
+            merged += len(group) - 1
+        for (old,) in db.execute("SELECT DISTINCT url FROM alert_items WHERE url LIKE '%iedecisiondetails%'").fetchall():
+            if canonical(old) != old: db.execute('UPDATE OR IGNORE alert_items SET url=? WHERE url=?', (canonical(old), old))
+    path = a.work / 'decisions_opened.json'
+    if path.exists():
+        opened = json.loads(path.read_text(encoding='utf-8'))
+        a.write_json('decisions_opened.json', {canonical(u): t for u, t in opened.items()})
+    return merged
+
+
 def number(url):
     q = {k.lower(): v for k, v in parse_qsl(urlparse(url).query)}
     return int(q['id']) if q.get('id', '').isdigit() else None

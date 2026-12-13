@@ -75,7 +75,12 @@ def copy_database(source, target):
 
 def canonical(url):
     p = urlparse(url)
-    return urlunparse((p.scheme.lower(), p.netloc.lower(), p.path, '', urlencode(sorted(parse_qsl(p.query))), ''))
+    query = sorted(parse_qsl(p.query))
+    if p.path.lower().endswith('iedecisiondetails.aspx'):
+        # A notice has one address however it is written: the register uses ID=3530, alerts and links Id=3530&LLL=0.
+        ident = next((v for k, v in query if k.lower() == 'id' and v.isdigit()), None)
+        if ident: query = [('ID', ident)]
+    return urlunparse((p.scheme.lower(), p.netloc.lower(), p.path, '', urlencode(query), ''))
 
 
 def is_pdf(path):
@@ -140,6 +145,7 @@ class Archive:
         decisions.initialise(self)
         import alerts
         alerts.initialise(self)
+        decisions.merge_duplicates(self)
         self.repair_names()
         self.reader_changes()
 
