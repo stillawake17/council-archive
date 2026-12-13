@@ -463,17 +463,25 @@ def browser_step(step,data):
         key=browser_save.council_for(url,archives)
         if not key:raise ValueError('This website is not one of the councils in your archive. Add the council in the app first.')
         a=archives[key]
-        if step=='look':return dict(browser_save.look(a,url,html),council=profiles[key]['name'])
+        if step=='look':
+            r=browser_save.look(a,url,html,profiles[key].get('watch',[]))
+            if r['kind']=='register':log(f"Chrome button: officer decisions register: {r['listed']} notice(s) listed, {r['new']} new; reading {len(r['notices'])}.")
+            return dict(r,council=profiles[key]['name'])
         items={str(k):str(v) for k,v in (data.get('items') or {}).items()}
         r=browser_save.record(a,url,html,items,int(data.get('failed') or 0))
         log(f"Chrome button: {r['meeting']['committee']} · {r['meeting']['label']}: {r['listed']} paper(s) listed, {len(r['todo'])} to save"+(f", page says {r['cancelled']}" if r['cancelled'] else '')+'.')
         return dict(r,council=profiles[key]['name'])
-    if step=='paper':
-        key=browser_save.council_for(str(data.get('meeting_url','')),archives)
+    if step=='notice':
+        url=str(data.get('url',''));key=browser_save.council_for(url,archives)
         if not key:raise ValueError('Unknown council.')
-        return browser_save.save_paper(archives[key],str(data['meeting_url']),str(data['url']),str(data.get('title','')),str(data.get('data','')))
+        return browser_save.notice(archives[key],url,str(data.get('html','')))
+    if step=='paper':
+        where=str(data.get('notice_url') or data.get('meeting_url',''))
+        key=browser_save.council_for(where,archives)
+        if not key:raise ValueError('Unknown council.')
+        return browser_save.save_paper(archives[key],str(data.get('meeting_url','')),str(data['url']),str(data.get('title','')),str(data.get('data','')),str(data.get('notice_url','')))
     if step=='done':
-        key=browser_save.council_for(str(data.get('meeting_url','')),archives)
+        key=browser_save.council_for(str(data.get('meeting_url') or data.get('url','')),archives)
         paths=[str(p) for p in data.get('paths') or []]
         if not key:raise ValueError('Unknown council.')
         log(f"Chrome button: saved {len(paths)} paper(s) for {profiles[key]['name']}.")

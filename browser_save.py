@@ -1,9 +1,9 @@
-"""Papers saved from a meeting page the user has open in their own browser, via the Chrome button.
+"""Papers and officer decisions saved from a page the user has open in their own browser, via the Chrome button.
 
 The button reads the page and its agenda items' full document lists in the user's own browser, at the user's
 request. This module does the rest exactly as a check would: it records what the page listed and when (timing
 evidence), notes a cancellation, and files each PDF the browser sends against the paper it came from."""
-from urllib.parse import urlparse, parse_qsl
+from urllib.parse import urlparse, parse_qsl, unquote
 from datetime import date
 from html import unescape
 import base64, hashlib, re
@@ -57,14 +57,85 @@ def meeting(a, url, html):
     return dict(url=canonical(url), committee=found[0], label=found[1], date=found[2])
 
 
-def look(a, url, html):
-    """First step: which meeting this is, and which agenda items' own pages the browser should read too."""
+NOTICE_LIMIT = 20   # notices read per click on the register page: about the pace of someone reading through it
+RANGE = re.compile(r'(\d{1,2})/(\d{1,2})/(\d{4})-(\d{1,2})/(\d{1,2})/(\d{4})')
+
+
+def kind(url):
+    import decisions
+    if decisions.is_decision(url): return 'notice'
+    if 'mglistofficerdecisions.aspx' in url.lower(): return 'register'
+    return 'meeting'
+
+
+def look(a, url, html, watch=()):
+    """First step. A meeting page: which meeting, and which agenda items' own pages the browser should read too.
+    A decision notice: recorded now. The decisions register: recorded now, with the next notices to read."""
     from readers import Reader, parse_links
     from archive import canonical
+    k = kind(url)
+    if k == 'notice': return dict(notice(a, url, html), kind='notice')
+    if k == 'register': return dict(decision_list(a, url, html, watch), kind='register')
     m = meeting(a, url, html)
     reader = Reader(a.profile['system'])
     items = list(dict.fromkeys(canonical(u) for u, t in parse_links(html, url) if reader.more_documents(u, t)))
-    return dict(meeting=m, item_pages=items)
+    return dict(meeting=m, item_pages=items, kind='meeting')
+
+
+def _moderngov(a):
+    import decisions
+    if a.profile.get('system') != 'moderngov': raise ValueError(decisions.NOT_MODERNGOV)
+
+
+def decision_list(a, url, html, watch=()):
+    """The officer decisions register as the user sees it: record the notices it lists, now, and choose the next
+    unread notices for the browser to read. If the page shows its date range, notices that should be in that
+    range but are missing are noted, as a check would."""
+    import decisions
+    from archive import now
+    from problems import resolve
+    _moderngov(a)
+    if not decisions.register(html): raise ValueError('This page did not look like the officer decisions register, so nothing was recorded.')
+    host = urlparse(a.profile['meetings_url']).hostname
+    found = [x for x in decisions.parse_list(html, url) if urlparse(x[0]).hostname == host]
+    checked = now(); missing = 0
+    q = {k.lower(): v for k, v in parse_qsl(urlparse(url).query)}
+    span = RANGE.search(unquote(q.get('dr', '')))
+    if span:
+        d = [int(x) for x in span.groups()]
+        try: start, end = date(d[2], d[1], d[0]).isoformat(), date(d[5], d[4], d[3]).isoformat()
+        except ValueError: span = None
+    if span: new, missing = decisions.record_list(a, found, checked, start, end, html)
+    else:
+        new = []
+        with a.connect() as db:
+            for u, title, shown in found:
+                if db.execute('INSERT OR IGNORE INTO decisions(url,number,title,listed_date,first_seen) VALUES(?,?,?,?,?)',
+                              (u, decisions.number(u), title, shown, checked)).rowcount: new.append(u)
+        folder = a.work / 'decision_pages' / 'register'; folder.mkdir(parents=True, exist_ok=True)
+        (folder / (checked.replace(':', '-') + '.html')).write_text(html, encoding='utf-8')
+    resolve(a, url)
+    nxt = decisions.next_unread(a, NOTICE_LIMIT, watch)
+    return dict(listed=len(found), new=len(new), missing=missing,
+                notices=[dict(url=r['url'], title=r['title'] or f"Decision {r['number']}") for r in nxt['notices']],
+                remaining=nxt['remaining'])
+
+
+def notice(a, url, html):
+    """One officer decision notice, read now as a check would read it. Returns its attachments not yet saved."""
+    import decisions
+    from archive import canonical, now
+    from problems import resolve
+    _moderngov(a)
+    url = canonical(url)
+    n = decisions.parse_notice(html, url)
+    if not n['recognised']: raise ValueError('This page did not look like an officer decision notice, so nothing was recorded.')
+    result = decisions.record_notice(a, url, n, html, now())
+    resolve(a, url)
+    saved = a.lookup_saved({d['url']: 1 for d in n['documents']})
+    todo = [dict(url=d['url'], title=d['title'] or n['title']) for d in n['documents'] if d['url'] not in saved]
+    return dict(notice=dict(url=url, title=n['title'], decided=n['decided'], published=n['published']),
+                result=result, todo=todo, already=len(n['documents']) - len(todo))
 
 
 def record(a, url, html, items, failed=0):
@@ -94,18 +165,24 @@ def record(a, url, html, items, failed=0):
                 cancelled=off, todo=todo, already=len(found) - len(todo))
 
 
-def save_paper(a, meeting_url, url, title, data):
-    """File one PDF the browser fetched from the council website, as a check's download would."""
+def save_paper(a, meeting_url, url, title, data, notice_url=''):
+    """File one PDF the browser fetched from the council website, as a check's download would.
+    notice_url: the PDF is attached to this officer decision notice rather than listed on a meeting page."""
     from archive import canonical, clean_filename, now
     from problems import resolve
     body = base64.b64decode(data or '', validate=True)
     if not body.startswith(b'%PDF-'): raise ValueError('The council website did not send a PDF for ' + (title or url) + '.')
     url = canonical(url)
-    m = next((r for r in a.meeting_rows().values() if r['url'] == meeting_url), None)
     with a.connect() as db:
-        listed = db.execute('SELECT title,committee,meeting FROM observations WHERE url=? AND meeting_url=?', (url, meeting_url)).fetchone()
+        if notice_url:
+            import decisions, json
+            r = db.execute('SELECT url,number,title,decided,listed_date,documents FROM decisions WHERE url=?', (canonical(notice_url),)).fetchone()
+            doc = next((d for d in json.loads(r['documents'] or '[]') if d['url'] == url), None) if r else None
+            listed = doc and dict(title=doc['title'] or r['title'], **{k: v for k, v in decisions.paper(dict(r)).items() if k != 'meeting_url'})
+        else:
+            listed = db.execute('SELECT title,committee,meeting FROM observations WHERE url=? AND meeting_url=?', (url, meeting_url)).fetchone()
         known = db.execute('SELECT path FROM downloads WHERE url=?', (url,)).fetchone()
-    if not listed: raise ValueError('That paper is not listed on this meeting page.')
+    if not listed: raise ValueError('That paper is not linked from this ' + ('notice.' if notice_url else 'meeting page.'))
     if known and (a.root / known['path']).is_file():
         return dict(path=known['path'], existing=True)
     out = a.root / 'data' / 'raw_documents' / 'web_downloads'; out.mkdir(parents=True, exist_ok=True)

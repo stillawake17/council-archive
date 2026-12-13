@@ -284,8 +284,9 @@ main>p.muted{text-align:center;margin-top:24px}
 <label class="bar" style="gap:6px"><input type="checkbox" id="autodecisions"> Include officer decisions in automatic checks</label>
 </div>
 <p class="muted" id="decisionstatus"></p>
+<p class="muted" style="margin-top:10px">If the council website refuses the app, use the <b>Chrome button</b> (set it up under Tools): click it on the <a href="#" id="registerlink2" target="_blank" rel="noopener">officer decisions register</a> to record the list and read the next 20 unread notices with their PDFs, or on a single notice to save just that one. Click again on the register for the next 20.</p>
 <details style="margin-top:10px" id="saveddetails"><summary>Add pages you saved yourself</summary>
-<p>Use this if the council website refuses the app. In your own browser, open the <a href="#" id="registerlink" target="_blank" rel="noopener">officer decisions register</a> and each notice you want. Save each page with Ctrl+S, choosing <strong>Webpage, HTML only</strong>. Save any PDF attached to a notice too, keeping its file name. Put everything in this folder (sub-folders are fine):</p>
+<p>Use this if the council website refuses the app and you are not using the Chrome button. In your own browser, open the <a href="#" id="registerlink" target="_blank" rel="noopener">officer decisions register</a> and each notice you want. Save each page with Ctrl+S, choosing <strong>Webpage, HTML only</strong>. Save any PDF attached to a notice too, keeping its file name. Put everything in this folder (sub-folders are fine):</p>
 <p><code id="savedfolder"></code> <button type="button" class="link" id="copyfolder">Copy</button></p>
 <div class="bar"><button class="secondary" id="decisionsopen" hidden>Open the next 10 unread notices</button><button class="secondary" id="decisionsload">Load saved pages</button></div>
 <p class="muted" id="decisionsopenstatus">After loading a saved register page, notices it lists can be opened ten at a time in your usual browser. Save each one with Ctrl+S (Webpage, HTML only) into the folder above, close the tab, then click Load saved pages. Notices mentioning your watch-words come first.</p>
@@ -321,7 +322,10 @@ main>p.muted{text-align:center;margin-top:24px}
 <button class="secondary" id="mailsave">Save</button><button id="mailread">Read alerts now</button></div>
 <p class="muted" id="mailstatus"></p></section>
 <section class="panel wide"><h2>Chrome button: save a meeting's papers in one click</h2>
-<p>For council websites that block this app. Open a meeting page in Chrome and click the Council Archive button in the toolbar. It reads the page and each agenda item's full list of documents, then saves every paper not yet in your archive, one at a time with a short pause, using your own browser. It also records when you saw the page and what it listed, as evidence of when papers were published, and notices a cancelled meeting. Keep this app open while you use it.</p>
+<p>For council websites that block this app. Open a page in Chrome and click the Council Archive button in the toolbar. It saves what the page lists that is not yet in your archive, one at a time with a short pause, using your own browser, and records when you saw the page and what it listed, as evidence of when things were published. Keep this app open while you use it.</p>
+<ul class="muted" style="margin:6px 0;padding-left:20px"><li><b>A meeting page:</b> every paper, including those only on an agenda item's full list of documents. A cancelled meeting is noted on the Coverage tab.</li>
+<li><b>The officer decisions register:</b> records the notices listed, then reads the next 20 unread notices and their PDFs. Click again for the next 20.</li>
+<li><b>One officer decision notice:</b> that notice and its PDFs.</li></ul>
 <details><summary>Set it up once</summary><ol class="muted" style="margin:8px 0 0;padding-left:20px">
 <li>Click <b>Open the Chrome button folder</b> below.</li>
 <li>In Chrome, go to <code>chrome://extensions</code> and turn on <b>Developer mode</b> (top right).</li>
@@ -735,7 +739,7 @@ async function loadDecisions(){
     if(key!==council()||seq!==decisionSeq)return;
     decisionsShown=d.decisions;const list=$('decisionlist');list.replaceChildren();
     const r=d.run;$('decisionstatus').textContent=r&&r.note==='Loaded from saved pages'?'Saved pages loaded '+ago(r.started)+': '+plural(r.added,'notice')+' added from register pages, '+plural(r.meetings,'notice page')+' read, '+r.downloaded+' PDF(s) added'+(r.failed?', '+r.failed+' file(s) not loaded (see the Activity log)':'')+'.':r?'Last checked '+ago(r.started)+': '+plural(r.added,'new notice')+', '+plural(r.meetings,'notice page')+' read'+(r.downloaded?', '+r.downloaded+' PDF(s) downloaded':'')+(r.failed?', '+plural(r.failed,'problem'):'')+(r.note?' · '+r.note:'')+'.':'Not checked yet. The first check records what is on the register now, as a starting point.';
-    $('savedfolder').textContent=d.folder||'';if(d.register)$('registerlink').href=d.register;
+    $('savedfolder').textContent=d.folder||'';if(d.register){$('registerlink').href=d.register;$('registerlink2').href=d.register}
     $('decisionsopen').hidden=!d.unread;
     if(!d.tracked){$('decisionsummary').textContent='';list.append(el('p','No officer decisions in your archive yet. Use Check officer decisions above, or add pages you saved yourself.','muted'));return}
     $('decisionsummary').textContent=plural(d.total,'notice')+' shown'+(d.total>d.decisions.length?' (first '+d.decisions.length+')':'')+((status0.watch||[]).length?', '+d.mentions+' mentioning your watch-words':'')+(d.unread?'. '+plural(d.unread,'notice')+' listed but not read yet. They are read at the next check, or you can save their pages and load them.':'.');

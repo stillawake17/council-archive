@@ -1,5 +1,6 @@
-// Injected into the meeting page you are looking at, only when you click the button.
-// It reads the page, each agenda item's full list of documents, and the papers, one at a time with a pause,
+// Injected into the page you are looking at, only when you click the button: a meeting page, an officer decision
+// notice or the officer decisions register. It reads the page, then what it links to (agenda items' full lists of
+// documents, notices, PDFs), one at a time with a pause,
 // using your own browser session, and hands them to Council Archive on this computer.
 (() => {
   if (window.__councilArchiveBusy) return;
@@ -51,56 +52,110 @@
     d.append(p, ul); $('more').append(d);
   }
 
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const clock = () => new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+
+  // Fetch each PDF from the council website in this browser and hand it to the app. extra says where it belongs.
+  async function savePapers(todo, heading, extra, saved, problems) {
+    for (const [i, p] of todo.entries()) {
+      if (stop) break;
+      say(heading(i, p));
+      try {
+        const r = await fetch(p.url, {credentials: 'include'});
+        if (!r.ok) throw new Error('the website answered ' + r.status);
+        const blob = await r.blob();
+        const head = new Uint8Array(await blob.slice(0, 5).arrayBuffer());
+        if (String.fromCharCode(...head) !== '%PDF-') throw new Error('the website sent a page, not the PDF (open one paper yourself, then try again)');
+        if (blob.size > MAX_BYTES) throw new Error('too large to pass to the app; save it into the inbox instead');
+        const s = await app('paper', {...extra, url: p.url, title: p.title, data: await base64(blob)});
+        if (!s.existing) saved.push(s.path);
+      } catch (e) { problems.push(p.title + ': ' + e.message); }
+      await wait(PAUSE);
+    }
+  }
+  const searchLine = (done, saved) => saved.length ? (done.indexing ? 'Adding them to search now.' : 'They will be added to search when the app finishes its current task.') : '';
+
+  async function meetingPage(look, url, html) {
+    const m = look.meeting;
+    // Papers beyond the first few for an agenda item are only on the item's own page.
+    const items = {}; let failed = 0;
+    for (const [i, u] of look.item_pages.entries()) {
+      if (stop) break;
+      say(`${m.committee} · ${m.label}\nReading agenda item lists (${i + 1} of ${look.item_pages.length})…`);
+      try {
+        const r = await fetch(u, {credentials: 'include'});
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        items[u] = await r.text();
+      } catch { failed++; }
+      await wait(PAUSE);
+    }
+    if (stop) failed = failed || 1;   // stopped part way: the list is incomplete, so nothing is taken as removed
+    const rec = await app('record', {url, html, items, failed});
+    const todo = stop ? [] : rec.todo, saved = [], problems = [];
+    $('bar').hidden = !todo.length; $('bar').max = Math.max(1, todo.length); $('bar').value = 0;
+    await savePapers(todo, (i, p) => { $('bar').value = i; return `${m.committee} · ${m.label}\nSaving paper ${i + 1} of ${todo.length}: ${p.title}`; },
+      {meeting_url: m.url}, saved, problems);
+    const done = await app('done', {meeting_url: m.url, paths: saved});
+    const lines = [`${m.committee} · ${m.label}`, `${plural(rec.listed, 'paper')} listed on the page, recorded at ${clock()}.`];
+    if (rec.cancelled) lines.push(`The page says the meeting was ${rec.cancelled}; the Coverage tab now shows that.`);
+    lines.push(`Saved ${plural(saved.length, 'new paper')}` + (rec.already ? `; ${rec.already} already in the archive.` : '.'));
+    if (!rec.first && rec.new) lines.push(`${plural(rec.new, 'paper')} appeared since the archive last read this page.`);
+    if (rec.removed) lines.push(`${plural(rec.removed, 'paper')} no longer on the page (see Late & removed).`);
+    if (failed && !stop) lines.push(`${plural(failed, 'agenda item list')} could not be read, so some papers may be missing.`);
+    if (stop) lines.push('Stopped. Click the button again to carry on; papers already saved are skipped.');
+    lines.push(searchLine(done, saved));
+    say(lines.filter(Boolean).join('\n'), problems.length || stop ? 'warn' : 'ok');
+    if (problems.length) list(`${problems.length} could not be saved:`, problems);
+  }
+
+  async function noticePage(look, url) {
+    const n = look.notice, saved = [], problems = [];
+    await savePapers(look.todo, (i, p) => `${n.title}\nSaving attachment ${i + 1} of ${look.todo.length}: ${p.title}`, {notice_url: n.url}, saved, problems);
+    const done = await app('done', {url, paths: saved});
+    const lines = [n.title, look.result === 'new' ? `Notice recorded at ${clock()}.` : look.result === 'changed' ? `Notice recorded at ${clock()}: it has CHANGED since the archive last read it (see Officer decisions).` : `Already in the archive and unchanged (checked ${clock()}).`];
+    if (look.todo.length || look.already) lines.push(`Saved ${plural(saved.length, 'new attachment')}` + (look.already ? `; ${look.already} already in the archive.` : '.'));
+    lines.push(searchLine(done, saved));
+    say(lines.filter(Boolean).join('\n'), problems.length ? 'warn' : 'ok');
+    if (problems.length) list(`${problems.length} could not be saved:`, problems);
+  }
+
+  async function registerPage(look, url) {
+    const saved = [], problems = [], changed = [];
+    let read = 0;
+    $('bar').hidden = !look.notices.length; $('bar').max = Math.max(1, look.notices.length); $('bar').value = 0;
+    for (const [i, n] of look.notices.entries()) {
+      if (stop) break;
+      say(`Officer decisions\nReading notice ${i + 1} of ${look.notices.length}: ${n.title}`);
+      try {
+        const r = await fetch(n.url, {credentials: 'include'});
+        if (!r.ok) throw new Error('the website answered ' + r.status);
+        const got = await app('notice', {url: n.url, html: await r.text()});
+        read++; if (got.result === 'changed') changed.push(n.title);
+        await wait(PAUSE);
+        await savePapers(got.todo, (j, p) => `Officer decisions\nNotice ${i + 1} of ${look.notices.length}: saving ${p.title}`, {notice_url: got.notice.url}, saved, problems);
+      } catch (e) { problems.push(n.title + ': ' + e.message); await wait(PAUSE); }
+      $('bar').value = i + 1;
+    }
+    const done = await app('done', {url, paths: saved});
+    const lines = ['Officer decisions register', `${plural(look.listed, 'notice')} listed on the page, recorded at ${clock()}` + (look.new ? `; ${look.new} not seen before.` : '.')];
+    if (look.missing) lines.push(`${plural(look.missing, 'notice')} seen before ${look.missing === 1 ? 'is' : 'are'} no longer listed.`);
+    lines.push(`Read ${plural(read, 'notice')} and saved ${plural(saved.length, 'attachment')}.`);
+    if (changed.length) lines.push(`${plural(changed.length, 'notice')} changed since last read: ${changed.join('; ')}.`);
+    const left = look.remaining + (look.notices.length - read);
+    lines.push(left > 0 ? `${plural(left, 'notice')} still to read: click the button again for the next ${Math.min(left, 20)}.` : 'Every notice the archive knows about has now been read.');
+    if (stop) lines.push('Stopped. Click the button again to carry on.');
+    lines.push(searchLine(done, saved));
+    say(lines.filter(Boolean).join('\n'), problems.length || stop ? 'warn' : 'ok');
+    if (problems.length) list(`${problems.length} could not be saved:`, problems);
+  }
+
   (async () => {
     try {
       const url = location.href, html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML.replace(host.outerHTML, '');
       const look = await app('look', {url, html});
-      const m = look.meeting;
-      // Papers beyond the first few for an agenda item are only on the item's own page.
-      const items = {}; let failed = 0;
-      for (const [i, u] of look.item_pages.entries()) {
-        if (stop) break;
-        say(`${m.committee} · ${m.label}\nReading agenda item lists (${i + 1} of ${look.item_pages.length})…`);
-        try {
-          const r = await fetch(u, {credentials: 'include'});
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          items[u] = await r.text();
-        } catch { failed++; }
-        await wait(PAUSE);
-      }
-      if (stop) failed = failed || 1;   // stopped part way: the list is incomplete, so nothing is taken as removed
-      const rec = await app('record', {url, html, items, failed});
-      const todo = stop ? [] : rec.todo;
-      const saved = [], problems = [];
-      $('bar').hidden = !todo.length; $('bar').max = Math.max(1, todo.length); $('bar').value = 0;
-      for (const [i, p] of todo.entries()) {
-        if (stop) break;
-        say(`${m.committee} · ${m.label}\nSaving paper ${i + 1} of ${todo.length}: ${p.title}`);
-        try {
-          const r = await fetch(p.url, {credentials: 'include'});
-          if (!r.ok) throw new Error('the website answered ' + r.status);
-          const blob = await r.blob();
-          const head = new Uint8Array(await blob.slice(0, 5).arrayBuffer());
-          if (String.fromCharCode(...head) !== '%PDF-') throw new Error('the website sent a page, not the PDF (open one paper yourself, then try again)');
-          if (blob.size > MAX_BYTES) throw new Error('too large to pass to the app; save it into the inbox instead');
-          const s = await app('paper', {meeting_url: m.url, url: p.url, title: p.title, data: await base64(blob)});
-          if (!s.existing) saved.push(s.path);
-        } catch (e) { problems.push(p.title + ': ' + e.message); }
-        $('bar').value = i + 1;
-        if (i < todo.length - 1) await wait(PAUSE);
-      }
-      const done = await app('done', {meeting_url: m.url, paths: saved});
-      const lines = [`${m.committee} · ${m.label}`];
-      lines.push(`${rec.listed} paper${rec.listed === 1 ? '' : 's'} listed on the page, recorded at ${new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}.`);
-      if (rec.cancelled) lines.push(`The page says the meeting was ${rec.cancelled}; the Coverage tab now shows that.`);
-      lines.push(`Saved ${saved.length} new paper${saved.length === 1 ? '' : 's'}` + (rec.already ? `; ${rec.already} were already in the archive.` : '.'));
-      if (!rec.first && rec.new) lines.push(`${rec.new} paper${rec.new === 1 ? '' : 's'} appeared since the archive last read this page.`);
-      if (rec.removed) lines.push(`${rec.removed} paper${rec.removed === 1 ? ' is' : 's are'} no longer on the page (see Late & removed).`);
-      if (failed && !stop) lines.push(`${failed} agenda item list${failed === 1 ? '' : 's'} could not be read, so some papers may be missing.`);
-      if (stop) lines.push('Stopped. Click the button again to carry on; papers already saved are skipped.');
-      if (saved.length) lines.push(done.indexing ? 'Adding them to search now.' : 'They will be added to search when the app finishes its current task.');
-      say(lines.join('\n'), problems.length || stop ? 'warn' : 'ok');
-      if (problems.length) list(`${problems.length} could not be saved:`, problems);
+      if (look.kind === 'notice') await noticePage(look, url);
+      else if (look.kind === 'register') await registerPage(look, url);
+      else await meetingPage(look, url, html);
     } catch (e) {
       say(e.message, 'warn');
     }

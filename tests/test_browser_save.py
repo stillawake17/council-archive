@@ -91,3 +91,53 @@ class BrowserSaveTests(unittest.TestCase):
             self.assertEqual(r['removed'],0)
 
 if __name__=='__main__':unittest.main()
+
+# ---- Officer decisions ----
+DPAGES=Path(__file__).resolve().parent/'pages'/'decisions'
+BRISTOL='https://democracy.bristol.gov.uk/'
+BPROFILE=dict(id='bristol',name='Bristol City Council',system='moderngov',meetings_url=BRISTOL+'ieDocHome.aspx?bcr=1')
+REGISTER=BRISTOL+'mgListOfficerDecisions.aspx?FULL=1&BAM=0&K=0&DM=0&Next=true&DR=01%2f09%2f2026-26%2f11%2f2026'
+def dpage(name):return (DPAGES/name).read_text(encoding='utf-8')
+
+class DecisionButtonTests(unittest.TestCase):
+    def test_kind(self):
+        self.assertEqual(browser_save.kind(BRISTOL+'ieDecisionDetails.aspx?Id=3530&LLL=0'),'notice')
+        self.assertEqual(browser_save.kind(REGISTER),'register')
+        self.assertEqual(browser_save.kind(OPENED),'meeting')
+
+    def test_notice_recorded_and_attachment_saved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            a=Archive(tmp,BPROFILE)
+            r=browser_save.look(a,BRISTOL+'ieDecisionDetails.aspx?Id=3522&LLL=0',dpage('bristol-decision-3522.html'))
+            self.assertEqual((r['kind'],r['result'],r['notice']['url']),('notice','new',BRISTOL+'ieDecisionDetails.aspx?ID=3522'))
+            self.assertEqual(len(r['todo']),1)
+            s=browser_save.save_paper(a,'',r['todo'][0]['url'],r['todo'][0]['title'],base64.b64encode(PDF).decode(),notice_url=r['notice']['url'])
+            self.assertFalse(s['existing'])
+            with a.connect() as db:
+                row=db.execute('SELECT committee,meeting FROM downloads WHERE url=?',(r['todo'][0]['url'],)).fetchone()
+                self.assertEqual(row['committee'],'Officer decisions');self.assertIn('decision 3522',row['meeting'])
+            again=browser_save.notice(a,BRISTOL+'ieDecisionDetails.aspx?ID=3522',dpage('bristol-decision-3522.html'))
+            self.assertEqual((again['result'],again['todo'],again['already']),('same',[],1))
+            with self.assertRaises(ValueError):   # a PDF the notice does not link to
+                browser_save.save_paper(a,'',BRISTOL+'documents/s1/other.pdf','x',base64.b64encode(PDF).decode(),notice_url=r['notice']['url'])
+
+    def test_register_lists_and_offers_unread(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            a=Archive(tmp,BPROFILE)
+            r=browser_save.look(a,REGISTER,dpage('bristol-officer-decisions.html'))
+            self.assertEqual(r['kind'],'register');self.assertEqual(r['listed'],13);self.assertEqual(r['new'],13)
+            self.assertEqual(len(r['notices']),13);self.assertEqual(r['remaining'],0)
+            browser_save.notice(a,BRISTOL+'ieDecisionDetails.aspx?ID=3528',dpage('bristol-decision-3528.html'))
+            with a.connect() as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM decision_lists").fetchone()[0],1)   # date range read from the address
+                self.assertTrue(db.execute("SELECT read FROM decisions WHERE number=3528").fetchone()[0])
+
+    def test_register_without_range_records_without_flagging_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            a=Archive(tmp,BPROFILE)
+            r=browser_save.look(a,BRISTOL+'mgListOfficerDecisions.aspx',dpage('bristol-officer-decisions.html'))
+            self.assertEqual((r['listed'],r['missing']),(13,0))
+
+    def test_notice_page_rejected_on_register_address(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):browser_save.look(Archive(tmp,BPROFILE),REGISTER,dpage('bristol-decision-3528.html'))
