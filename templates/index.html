@@ -246,6 +246,7 @@ main>p.muted{text-align:center;margin-top:24px}
 <div class="bar"><h2 style="margin:0">What still needs collecting</h2><span class="spacer"></span>
 <label class="field" for="coverageback" style="margin:0">Meetings</label><select id="coverageback"><option value="30">Last 30 days and next 8 weeks</option><option value="60" selected>Last 60 days and next 8 weeks</option><option value="180">Last 6 months and next 8 weeks</option></select></div>
 <p id="coveragesummary" class="muted"></p>
+<p id="coveragedone" role="status" class="warning" hidden></p>
 <div class="bar"><button id="coveragenext">Open the next meeting needing collection</button><label class="bar" style="gap:6px"><input type="checkbox" id="coverageall"> Show meetings that are done or not due yet</label></div>
 <p class="muted">Opens the meeting page in your usual browser. Save its papers into the inbox and add them under Tools, or, if the archive already has everything on it, click “I've checked it”. If the meeting was cancelled or postponed, click “Cancelled”; the app also notices when a meeting page it reads, or one you save into the inbox, says so. A meeting drops off this list once it has been read or filed after its deadline with no newer email alerts.</p>
 <div id="coveragelist"></div>
@@ -748,7 +749,16 @@ $('decisioncsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"
   a.href=url;a.download=council()+'-officer-decisions-'+isoDay(new Date())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 
 // ---------- COVERAGE ----------
-let coverageShown=[];
+let coverageShown=[],coverageLock=0;
+// After a click the list changes under the mouse, so buttons pause briefly and the change is confirmed with an Undo.
+const coverageWords={checked:'marked as checked',cancelled:'marked cancelled',clear:'no longer marked cancelled'};
+async function coverageMark(m,reason,undo){
+  coverageLock=Date.now()+1500;for(const b of document.querySelectorAll('#coveragelist button'))b.disabled=true;
+  try{await post('coveragemark',{meeting:m.url,reason});
+    const box=$('coveragedone');box.replaceChildren(document.createTextNode((m.committee||'Meeting')+' · '+m.label+' '+coverageWords[reason]+'. '));
+    if(undo){const u=el('button','Undo','link');u.onclick=()=>coverageMark(m,undo,null);box.append(u)}
+    box.hidden=false;await loadCoverage()}
+  catch(e){$('notice').textContent=e.message;coverageLock=0;loadCoverage()}}
 const coverageLabels={needs:['Needs collecting','late'],not_due:['Not due yet','upcoming'],done:['Done','saved'],cancelled:['Cancelled','missing']};
 async function loadCoverage(){
   if(!council())return;const key=council();
@@ -763,12 +773,13 @@ async function loadCoverage(){
       main.append(el('div','Papers due by '+ukDay(m.deadline)+' · '+(m.read?'last read by the app '+when(m.read):'never read by the app')+(m.failed?' · refused '+when(m.failed):'')+(m.marked?' · you checked it '+when(m.marked):'')+' · '+m.saved+' of '+m.papers+' known papers saved'+(m.filed?' ('+m.filed+' filed by hand)':'')+(m.alerts?' · '+plural(m.alerts,'email alert'):''),'meta'));
       main.append(el('div',m.why,'meta'));
       const acts=el('div',undefined,'actions');acts.append(link('Open meeting',m.url));
-      const markAs=(label,reason)=>{const b=el('button',label,'link');b.onclick=async()=>{try{await post('coveragemark',{meeting:m.url,reason});loadCoverage()}catch(e){$('notice').textContent=e.message}};acts.append(b)};
+      const markAs=(label,reason)=>{const b=el('button',label,'link');b.disabled=Date.now()<coverageLock;b.onclick=()=>coverageMark(m,reason,reason==='clear'?(m.reason||'cancelled'):'clear');acts.append(b)};
       if(m.status==='needs'){markAs("I've checked it",'checked');markAs('Cancelled','cancelled')}
       else if(m.status==='not_due')markAs('Cancelled','cancelled');
       else if(m.status==='cancelled')markAs('Not cancelled','clear');
       row.append(el('span'),main,acts);list.append(row)}
     if(!list.children.length)list.append(el('p',c.needs?'':'Nothing needs collecting in this period.','muted'));
+    if(Date.now()<coverageLock)setTimeout(()=>{for(const b of document.querySelectorAll('#coveragelist button'))b.disabled=false},coverageLock-Date.now());
     const t=$('coveragecommittees');t.replaceChildren();
     for(const x of d.committees){const tr=el('tr');for(const v of[x.name||'Committee unknown',x.needs,x.done,x.not_due,x.read?when(x.read):'never',x.failed?when(x.failed):''])tr.append(el('td',String(v)));t.append(tr)}
   }catch(e){$('coveragesummary').textContent=e.message}
