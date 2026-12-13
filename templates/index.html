@@ -378,7 +378,7 @@ main>p.muted{text-align:center;margin-top:24px}
 const TOKEN='__TOKEN__';
 const $=id=>document.getElementById(id);
 const picked=new Map(); // key -> {key,url,doc_id,title}
-let committeesData=[],status0={},wasRunning=false,view='new',watchDirty=false;
+let committeesData=[],status0={},wasRunning=false,browserSeq=null,view='new',watchDirty=false;
 
 // ---------- helpers ----------
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e}
@@ -546,11 +546,13 @@ async function status(){
     if(d.running&&d.action==='ocr'&&view==='tools')refreshOCR();
     if(view==='tools')inboxButton();
     if(!d.running)inboxFinished(d.inbox_result);
-    if(wasRunning&&!d.running)await afterJob();else if(!d.running)refreshPickedIds();
+    // The Chrome button saved something: show it without waiting for a reload.
+    const fromButton=browserSeq!==null&&d.browser_seq!==browserSeq;browserSeq=d.browser_seq;
+    if((wasRunning&&!d.running)||(fromButton&&!d.running))await afterJob();else if(!d.running)refreshPickedIds();
     wasRunning=d.running;
   }catch(e){$('jobtext').textContent='Cannot reach the archive. Check that the launcher window is still open.'}
 }
-async function afterJob(){if(zipAfterJob){const z=zipAfterJob;zipAfterJob=null;await zipMeetings(z.meetings,z.name)}await loadCommittees();await refreshPickedIds();if(view==='new')loadNews();if(view==='browse')loadMeetings();if(view==='search')search();if(view==='late'){loadLate();loadRemoved()}if(view==='decisions')loadDecisions();if(view==='tools')loadTools()}
+async function afterJob(){if(zipAfterJob){const z=zipAfterJob;zipAfterJob=null;await zipMeetings(z.meetings,z.name)}await loadCommittees();await refreshPickedIds();if(view==='new')loadNews();if(view==='browse')loadMeetings();if(view==='search')search();if(view==='late'){loadLate();loadRemoved()}if(view==='coverage')loadCoverage();if(view==='decisions')loadDecisions();if(view==='tools')loadTools()}
 $('stopjob').onclick=async()=>{try{await post('stop',{council:status0.job_council});await status()}catch(e){$('notice').textContent=e.message}};
 
 // ---------- NEW PAPERS ----------

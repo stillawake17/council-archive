@@ -253,7 +253,7 @@ class Handler(BaseHTTPRequestHandler):
             a=archives.get(key)
             if not a:raise ValueError('Choose or add a council first.')
             if p.path=='/api/status':
-                with lock:result=dict(running=state['running'],job_council=state['council'],messages=list(state['messages']),action=state.get('action',''),label=LABELS.get(state.get('action',''),''),auto=state.get('auto',False),progress=dict(state.get('progress',{})),started=state.get('started'),stop_requested=stop_requested.is_set(),inbox_result=dict(state.get('inbox_result') or {}))
+                with lock:result=dict(running=state['running'],job_council=state['council'],messages=list(state['messages']),action=state.get('action',''),label=LABELS.get(state.get('action',''),''),auto=state.get('auto',False),progress=dict(state.get('progress',{})),started=state.get('started'),stop_requested=stop_requested.is_set(),inbox_result=dict(state.get('inbox_result') or {}),browser_seq=state.get('browser_seq',0))
                 result.update(a.stats());result['root']=str(a.root);result['name']=profiles[key]['name'];result.update(a.storage())
                 result.update(latest_check=a.latest_check(),latest_attempt=a.latest_attempt(),new_unsaved=a.news_count(),
                     auto_check_hours=profiles[key].get('auto_check_hours',0),auto_download=profiles[key].get('auto_download',True),
@@ -481,6 +481,7 @@ def browser_step(step,data):
         if not key:raise ValueError('Unknown council.')
         return browser_save.save_paper(archives[key],str(data.get('meeting_url','')),str(data['url']),str(data.get('title','')),str(data.get('data','')),str(data.get('notice_url','')))
     if step=='done':
+        with lock:state['browser_seq']=state.get('browser_seq',0)+1   # tells open app pages to refresh what they show
         key=browser_save.council_for(str(data.get('meeting_url') or data.get('url','')),archives)
         paths=[str(p) for p in data.get('paths') or []]
         if not key:raise ValueError('Unknown council.')
