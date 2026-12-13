@@ -122,6 +122,7 @@ def work(action,key,data=None,auto=False):
         elif action=='inbox':
             r=a.file_inbox(data['files'],data['committee'],data.get('meeting_url',''),data.get('meeting',''),data.get('date',''))
             log(f"Filed {len(r['moved'])} paper(s) under {data['committee']}"+(f", {r['matched']} matched to papers listed on the meeting page" if data.get('meeting_url') else '')+f". Folder: {r['folder']}")
+            if r.get('pages'):log(f"Kept {r['pages']} saved meeting page(s) with the papers."+(f" The page says the meeting was {r['cancelled']}." if r.get('cancelled') else ''))
             if r['skipped']:log(f"Left in the inbox (not a readable PDF, or already moved): {', '.join(r['skipped'])}")
             if r['moved']:a.index(log,only=r['moved'])
         elif action=='alerts':
@@ -384,7 +385,9 @@ class Handler(BaseHTTPRequestHandler):
                     if not a:raise ValueError('Choose a council first.')
                     url=str(data.get('meeting',''))
                     if url not in a.meeting_rows():raise ValueError('That meeting is not in the meeting list.')
-                    coverage.mark(a,url);return self.respond({'marked':True})
+                    reason=str(data.get('reason','checked'))
+                    if reason not in coverage.REASONS+('clear',):raise ValueError('Unknown reason.')
+                    coverage.mark(a,url,reason);return self.respond({'marked':True})
                 if action=='alertsettings':
                     import alerts
                     address=str(data.get('address','')).strip()

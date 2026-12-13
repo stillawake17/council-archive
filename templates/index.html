@@ -247,7 +247,7 @@ main>p.muted{text-align:center;margin-top:24px}
 <label class="field" for="coverageback" style="margin:0">Meetings</label><select id="coverageback"><option value="30">Last 30 days and next 8 weeks</option><option value="60" selected>Last 60 days and next 8 weeks</option><option value="180">Last 6 months and next 8 weeks</option></select></div>
 <p id="coveragesummary" class="muted"></p>
 <div class="bar"><button id="coveragenext">Open the next meeting needing collection</button><label class="bar" style="gap:6px"><input type="checkbox" id="coverageall"> Show meetings that are done or not due yet</label></div>
-<p class="muted">Opens the meeting page in your usual browser. Save its papers into the inbox and add them under Tools, or, if the archive already has everything on it, click “I've checked it”. A meeting drops off this list once it has been read or filed after its deadline with no newer email alerts.</p>
+<p class="muted">Opens the meeting page in your usual browser. Save its papers into the inbox and add them under Tools, or, if the archive already has everything on it, click “I've checked it”. If the meeting was cancelled or postponed, click “Cancelled”; the app also notices when a meeting page it reads, or one you save into the inbox, says so. A meeting drops off this list once it has been read or filed after its deadline with no newer email alerts.</p>
 <div id="coveragelist"></div>
 </section>
 <section class="panel"><h2>By committee</h2><div class="tablewrap"><table><thead><tr><th>Committee</th><th>Need collecting</th><th>Done</th><th>Not due yet</th><th>Last read by the app</th><th>Refused since</th></tr></thead><tbody id="coveragecommittees"></tbody></table></div></section>
@@ -320,7 +320,7 @@ main>p.muted{text-align:center;margin-top:24px}
 <button class="secondary" id="mailsave">Save</button><button id="mailread">Read alerts now</button></div>
 <p class="muted" id="mailstatus"></p></section>
 <section class="panel wide"><h2>Add papers you downloaded yourself</h2>
-<p>For council websites that block this app, download papers in your own browser and save them into this council's inbox folder. Then choose the meeting they belong to and add them. Files whose names match papers listed on that meeting page are linked to them, so the meeting shows them as saved.</p>
+<p>For council websites that block this app, download papers in your own browser and save them into this council's inbox folder. Then choose the meeting they belong to and add them. Files whose names match papers listed on that meeting page are linked to them, so the meeting shows them as saved. You can also save the meeting page itself (Ctrl+S, Webpage, HTML only): it is kept with the papers, and if it says the meeting was cancelled or postponed, the Coverage tab records that.</p>
 <div class="bar"><button class="secondary" id="openinbox">Open inbox folder</button><button class="secondary" id="refreshinbox">Refresh list</button><span class="muted" id="inboxpath"></span></div>
 <div id="inboxfiles" style="margin:10px 0"></div>
 <div class="bar" style="align-items:flex-end"><div><label class="field" for="inboxcommittee">Committee</label><select id="inboxcommittee"></select></div>
@@ -749,12 +749,12 @@ $('decisioncsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"
 
 // ---------- COVERAGE ----------
 let coverageShown=[];
-const coverageLabels={needs:['Needs collecting','late'],not_due:['Not due yet','upcoming'],done:['Done','saved']};
+const coverageLabels={needs:['Needs collecting','late'],not_due:['Not due yet','upcoming'],done:['Done','saved'],cancelled:['Cancelled','missing']};
 async function loadCoverage(){
   if(!council())return;const key=council();
   try{const d=await get('/api/coverage',{back:$('coverageback').value});if(key!==council())return;
     const c=d.counts,all=$('coverageall').checked;coverageShown=d.meetings.filter(m=>m.status==='needs');
-    $('coveragesummary').textContent=plural(c.needs,'meeting')+(c.needs===1?' needs':' need')+' collecting, '+c.done+' done, '+c.not_due+' not due yet ('+ukDay(d.window.start)+' to '+ukDay(d.window.end)+').'+(d.decisions_unread?' Officer decisions: '+plural(d.decisions_unread,'notice')+' listed but not read'+(d.decisions_unread_alerted?', '+d.decisions_unread_alerted+' of them from email alerts':'')+'.':'');
+    $('coveragesummary').textContent=plural(c.needs,'meeting')+(c.needs===1?' needs':' need')+' collecting, '+c.done+' done, '+c.not_due+' not due yet'+(c.cancelled?', '+c.cancelled+' cancelled or postponed':'')+' ('+ukDay(d.window.start)+' to '+ukDay(d.window.end)+').'+(d.decisions_unread?' Officer decisions: '+plural(d.decisions_unread,'notice')+' listed but not read'+(d.decisions_unread_alerted?', '+d.decisions_unread_alerted+' of them from email alerts':'')+'.':'');
     $('coveragenext').disabled=!coverageShown.length;
     const list=$('coveragelist');list.replaceChildren();
     for(const m of d.meetings){if(!all&&m.status!=='needs')continue;
@@ -763,7 +763,10 @@ async function loadCoverage(){
       main.append(el('div','Papers due by '+ukDay(m.deadline)+' · '+(m.read?'last read by the app '+when(m.read):'never read by the app')+(m.failed?' · refused '+when(m.failed):'')+(m.marked?' · you checked it '+when(m.marked):'')+' · '+m.saved+' of '+m.papers+' known papers saved'+(m.filed?' ('+m.filed+' filed by hand)':'')+(m.alerts?' · '+plural(m.alerts,'email alert'):''),'meta'));
       main.append(el('div',m.why,'meta'));
       const acts=el('div',undefined,'actions');acts.append(link('Open meeting',m.url));
-      if(m.status==='needs'){const b=el('button',"I've checked it",'link');b.onclick=async()=>{try{await post('coveragemark',{meeting:m.url});loadCoverage()}catch(e){$('notice').textContent=e.message}};acts.append(b)}
+      const markAs=(label,reason)=>{const b=el('button',label,'link');b.onclick=async()=>{try{await post('coveragemark',{meeting:m.url,reason});loadCoverage()}catch(e){$('notice').textContent=e.message}};acts.append(b)};
+      if(m.status==='needs'){markAs("I've checked it",'checked');markAs('Cancelled','cancelled')}
+      else if(m.status==='not_due')markAs('Cancelled','cancelled');
+      else if(m.status==='cancelled')markAs('Not cancelled','clear');
       row.append(el('span'),main,acts);list.append(row)}
     if(!list.children.length)list.append(el('p',c.needs?'':'Nothing needs collecting in this period.','muted'));
     const t=$('coveragecommittees');t.replaceChildren();

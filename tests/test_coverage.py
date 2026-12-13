@@ -37,7 +37,7 @@ class CoverageTests(unittest.TestCase):
             self.assertEqual((s['4']['status'],s['4']['why']),('needs','Never read or filed.'))
             r=coverage.report(a,today=TODAY)
             self.assertEqual([m['url'][-1] for m in r['meetings']][:2],['4','2'])   # soonest meeting first
-            self.assertEqual(r['counts'],dict(needs=2,not_due=1,done=1))
+            self.assertEqual(r['counts'],dict(needs=2,not_due=1,done=1,cancelled=0))
             cab=next(c for c in r['committees'] if c['name']=='Cabinet');self.assertEqual((cab['done'],cab['not_due']),(1,1))
     def test_alert_after_read_and_refusal(self):
         import alerts
@@ -57,5 +57,33 @@ class CoverageTests(unittest.TestCase):
             a.index(lambda m:None,only=['data/raw_documents/Audit Committee/2026-12-15/Report.pdf'])
             s=status(a)['2']
             self.assertEqual((s['status'],s['filed'],s['saved']),('done',1,1))
+
+HEADING='<h2 class="mgSubTitleTxt"><a href="mgCommitteeDetails.aspx?ID=141" title="Link to Planning Committee B">Planning Committee B - Wednesday, 25th November, 2026 6.00 pm, CANCELLED</a></h2>'
+
+class CancelledTests(unittest.TestCase):
+    def test_reading_the_heading(self):
+        self.assertEqual(coverage.cancelled('<html>'+HEADING+'<p>No documents are available for this meeting</p></html>'),'cancelled')
+        self.assertEqual(coverage.cancelled(HEADING.replace('CANCELLED','POSTPONED')),'postponed')
+        self.assertEqual(coverage.cancelled(HEADING.replace(', CANCELLED','')),'')
+        self.assertEqual(coverage.cancelled('<h2 class="mgSubTitleTxt">Review of cancelled contracts, Cabinet</h2>'),'')
+    def test_marking_by_you_and_by_page(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            a=archive(tmp)
+            coverage.mark(a,M+'4','cancelled')
+            s=status(a)['4'];self.assertEqual(s['status'],'cancelled');self.assertIn('by you',s['why'])
+            r=coverage.report(a,today=TODAY);self.assertEqual(r['counts']['cancelled'],1);self.assertEqual(r['counts']['needs'],2)
+            coverage.mark(a,M+'4','checked','page')                   # a page reading never overrides your note
+            self.assertEqual(status(a)['4']['status'],'cancelled')
+            coverage.mark(a,M+'4','clear');self.assertEqual(status(a)['4']['status'],'needs')
+            coverage.mark(a,M+'4','cancelled','page');self.assertIn('meeting page said CANCELLED',status(a)['4']['why'])
+    def test_saved_meeting_page_in_the_inbox(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            a=archive(tmp)
+            (a.inbox/'ModernGov - bristol.gov.uk.html').write_text('<html>'+HEADING+'</html>',encoding='utf-8')
+            self.assertEqual([f['name'] for f in a.inbox_files()],['ModernGov - bristol.gov.uk.html'])
+            r=a.file_inbox(['ModernGov - bristol.gov.uk.html'],'Licensing',M+'4','10 Dec 2026','2026-12-10')
+            self.assertEqual((r['pages'],r['cancelled'],r['moved']),(1,'cancelled',[]))
+            self.assertTrue((Path(tmp)/'data/raw_documents/Licensing/2026-12-10/ModernGov - bristol.gov.uk.html').is_file())
+            self.assertEqual(status(a)['4']['status'],'cancelled')
 
 if __name__=='__main__':unittest.main()

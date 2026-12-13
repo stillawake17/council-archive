@@ -740,6 +740,11 @@ class Archive:
                                 except Exception as e:
                                     complete=False;failures.append(f'{u}: {e}')
                             resolve(self,m['url'])
+                            import coverage
+                            off=coverage.cancelled(html)
+                            if off:
+                                coverage.mark(self,m['url'],off,'page')
+                                log(f"The meeting page says this meeting was {off}: {m['committee']} · {m['label']}")
                             added,first=self.record_observation(m['url'],m['committee'],m['label'],found,html,now(),item_pages,complete)
                             if self.removed:
                                 summary['removed']+=self.removed
@@ -808,7 +813,7 @@ class Archive:
 
     def inbox_files(self):
         return [dict(name=p.name,size=p.stat().st_size) for p in sorted(self.inbox.iterdir(),key=lambda p:p.name.lower())
-                if p.is_file() and p.suffix.lower()=='.pdf']
+                if p.is_file() and p.suffix.lower() in ('.pdf','.html','.htm')]
 
     def file_inbox(self, names, committee, meeting_url='', meeting='', held=''):
         """Move chosen inbox PDFs to raw_documents/<committee>/<meeting date>/. A file whose name matches a paper
@@ -823,9 +828,18 @@ class Archive:
         if meeting_url:
             for p in self.papers(meeting_urls=[meeting_url]):
                 known.setdefault(unquote(urlparse(p['url']).path.rsplit('/',1)[-1]).lower(),p)
-        moved=[];matched=0;skipped=[]
+        moved=[];matched=0;skipped=[];pages=0;off=''
         for name in dict.fromkeys(names):
             source=self.inbox/Path(name).name
+            if source.parent==self.inbox and source.is_file() and source.suffix.lower() in ('.html','.htm'):
+                # A meeting page saved from the browser: kept with the papers as a record, and read for a cancellation.
+                import coverage
+                html=source.read_text(encoding='utf-8',errors='replace');off=off or coverage.cancelled(html)
+                target=folder/source.name;n=1
+                while target.exists():target=folder/f'{source.stem} ({n}){source.suffix}';n+=1
+                source.replace(target);pages+=1
+                if off and meeting_url:coverage.mark(self,meeting_url,off,'page')
+                continue
             if source.parent!=self.inbox or not source.is_file() or source.suffix.lower()!='.pdf' or not is_pdf(source):
                 skipped.append(name);continue
             target=folder/source.name;n=1
@@ -838,7 +852,7 @@ class Archive:
                     matched+=1;linked=paper['url']
                 else:linked=''
             if linked:resolve(self,linked)
-        return dict(moved=moved,matched=matched,skipped=skipped,folder=str(folder))
+        return dict(moved=moved,matched=matched,skipped=skipped,folder=str(folder),pages=pages,cancelled=off)
 
     def lookup_saved(self, docs):
         saved=set()
