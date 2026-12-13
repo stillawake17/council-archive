@@ -263,6 +263,9 @@ class Handler(BaseHTTPRequestHandler):
             elif p.path=='/api/alerts':
                 import alerts
                 self.respond(dict(alerts.public(alerts.load_settings(MAIL)),**alerts.summary(a)))
+            elif p.path=='/api/coverage':
+                import coverage
+                self.respond(coverage.report(a,int(one('back','60')),int(one('ahead','56'))))
             elif p.path=='/api/runs':self.respond(a.runs())
             elif p.path=='/api/ocr':
                 import ocr
@@ -375,6 +378,13 @@ class Handler(BaseHTTPRequestHandler):
                 if action=='add':
                     if state['running']:return self.respond({'error':'Wait for the current task to finish.'},409)
                     return self.respond(add_profile(data))
+                if action=='coveragemark':
+                    import coverage
+                    a=archives.get(data.get('council',''))
+                    if not a:raise ValueError('Choose a council first.')
+                    url=str(data.get('meeting',''))
+                    if url not in a.meeting_rows():raise ValueError('That meeting is not in the meeting list.')
+                    coverage.mark(a,url);return self.respond({'marked':True})
                 if action=='alertsettings':
                     import alerts
                     address=str(data.get('address','')).strip()

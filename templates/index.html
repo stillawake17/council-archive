@@ -168,6 +168,7 @@ main>p.muted{text-align:center;margin-top:24px}
 <main>
 <nav class="tabs" aria-label="Sections">
 <button data-view="new" aria-current="page">New papers<span class="badge" id="newbadge" hidden></span></button>
+<button data-view="coverage">Coverage</button>
 <button data-view="browse">Committees &amp; meetings</button>
 <button data-view="search">Search</button>
 <button data-view="late">Late &amp; removed</button>
@@ -238,6 +239,18 @@ main>p.muted{text-align:center;margin-top:24px}
 <section class="panel"><div class="bar"><h2 style="margin:0" id="searchsummary">Your archive</h2><span class="spacer"></span><button class="secondary" id="searchselect">Select all on this page</button></div>
 <div id="results"></div>
 <div class="bar" style="margin-top:12px"><button class="secondary" id="prev">Previous</button><span id="pageinfo"></span><button class="secondary" id="next">Next</button></div></section>
+</section>
+
+<!-- COVERAGE -->
+<section id="view-coverage" hidden><section class="panel">
+<div class="bar"><h2 style="margin:0">What still needs collecting</h2><span class="spacer"></span>
+<label class="field" for="coverageback" style="margin:0">Meetings</label><select id="coverageback"><option value="30">Last 30 days and next 8 weeks</option><option value="60" selected>Last 60 days and next 8 weeks</option><option value="180">Last 6 months and next 8 weeks</option></select></div>
+<p id="coveragesummary" class="muted"></p>
+<div class="bar"><button id="coveragenext">Open the next meeting needing collection</button><label class="bar" style="gap:6px"><input type="checkbox" id="coverageall"> Show meetings that are done or not due yet</label></div>
+<p class="muted">Opens the meeting page in your usual browser. Save its papers into the inbox and add them under Tools, or, if the archive already has everything on it, click “I've checked it”. A meeting drops off this list once it has been read or filed after its deadline with no newer email alerts.</p>
+<div id="coveragelist"></div>
+</section>
+<section class="panel"><h2>By committee</h2><div class="tablewrap"><table><thead><tr><th>Committee</th><th>Need collecting</th><th>Done</th><th>Not due yet</th><th>Last read by the app</th><th>Refused since</th></tr></thead><tbody id="coveragecommittees"></tbody></table></div></section>
 </section>
 
 <!-- LATE PAPERS -->
@@ -734,6 +747,32 @@ $('decisioncsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"
   const text='\ufeff'+[head,...rows].map(r=>r.map(q).join(',')).join('\r\n'),blob=new Blob([text],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download=council()+'-officer-decisions-'+isoDay(new Date())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 
+// ---------- COVERAGE ----------
+let coverageShown=[];
+const coverageLabels={needs:['Needs collecting','late'],not_due:['Not due yet','upcoming'],done:['Done','saved']};
+async function loadCoverage(){
+  if(!council())return;const key=council();
+  try{const d=await get('/api/coverage',{back:$('coverageback').value});if(key!==council())return;
+    const c=d.counts,all=$('coverageall').checked;coverageShown=d.meetings.filter(m=>m.status==='needs');
+    $('coveragesummary').textContent=plural(c.needs,'meeting')+(c.needs===1?' needs':' need')+' collecting, '+c.done+' done, '+c.not_due+' not due yet ('+ukDay(d.window.start)+' to '+ukDay(d.window.end)+').'+(d.decisions_unread?' Officer decisions: '+plural(d.decisions_unread,'notice')+' listed but not read'+(d.decisions_unread_alerted?', '+d.decisions_unread_alerted+' of them from email alerts':'')+'.':'');
+    $('coveragenext').disabled=!coverageShown.length;
+    const list=$('coveragelist');list.replaceChildren();
+    for(const m of d.meetings){if(!all&&m.status!=='needs')continue;
+      const row=el('div',undefined,'paper'),main=el('div'),title=el('div',undefined,'title'),[label,cls]=coverageLabels[m.status];
+      title.append(link((m.committee||'Committee unknown')+' · '+m.label,m.url),document.createTextNode(' '),el('span',label,'pill '+cls));main.append(title);
+      main.append(el('div','Papers due by '+ukDay(m.deadline)+' · '+(m.read?'last read by the app '+when(m.read):'never read by the app')+(m.failed?' · refused '+when(m.failed):'')+(m.marked?' · you checked it '+when(m.marked):'')+' · '+m.saved+' of '+m.papers+' known papers saved'+(m.filed?' ('+m.filed+' filed by hand)':'')+(m.alerts?' · '+plural(m.alerts,'email alert'):''),'meta'));
+      main.append(el('div',m.why,'meta'));
+      const acts=el('div',undefined,'actions');acts.append(link('Open meeting',m.url));
+      if(m.status==='needs'){const b=el('button',"I've checked it",'link');b.onclick=async()=>{try{await post('coveragemark',{meeting:m.url});loadCoverage()}catch(e){$('notice').textContent=e.message}};acts.append(b)}
+      row.append(el('span'),main,acts);list.append(row)}
+    if(!list.children.length)list.append(el('p',c.needs?'':'Nothing needs collecting in this period.','muted'));
+    const t=$('coveragecommittees');t.replaceChildren();
+    for(const x of d.committees){const tr=el('tr');for(const v of[x.name||'Committee unknown',x.needs,x.done,x.not_due,x.read?when(x.read):'never',x.failed?when(x.failed):''])tr.append(el('td',String(v)));t.append(tr)}
+  }catch(e){$('coveragesummary').textContent=e.message}
+}
+$('coverageback').onchange=loadCoverage;$('coverageall').onchange=loadCoverage;
+$('coveragenext').onclick=()=>{const m=coverageShown[0];if(m)window.open(m.url,'_blank','noopener')};
+
 // ---------- LATE PAPERS ----------
 let lateShown=[];
 function day(s){return s?new Date(s+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'}):''}
@@ -835,9 +874,9 @@ async function refreshOCR(){const key=council();try{const d=await get('/api/ocr'
 
 // ---------- views, councils ----------
 function show(v){view=v;for(const b of document.querySelectorAll('nav.tabs button')){if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
-  for(const s of['new','browse','search','late','decisions','tools'])$('view-'+s).hidden=s!==v;
+  for(const s of['new','coverage','browse','search','late','decisions','tools'])$('view-'+s).hidden=s!==v;
   try{localStorage.setItem('archive-view',v)}catch(e){}
-  if(v==='new')loadNews();if(v==='browse')loadMeetings();if(v==='search')search();if(v==='late'){loadLate();loadRemoved()}if(v==='decisions')loadDecisions();if(v==='tools')loadTools()}
+  if(v==='new')loadNews();if(v==='browse')loadMeetings();if(v==='search')search();if(v==='late'){loadLate();loadRemoved()}if(v==='coverage')loadCoverage();if(v==='decisions')loadDecisions();if(v==='tools')loadTools()}
 for(const b of document.querySelectorAll('nav.tabs button'))b.onclick=()=>show(b.dataset.view);
 $('council').onchange=async()=>{watchDirty=false;picked.clear();pickedMeetings.clear();refreshTray();browseCommittee=null;offset=0;try{localStorage.setItem('archive-council',council())}catch(e){}$('notice').textContent='';await status();await loadCommittees();show(view)};
 async function councils(preferred){const d=await get('/api/councils');
@@ -849,7 +888,7 @@ async function councils(preferred){const d=await get('/api/councils');
   await status();await loadCommittees();
   let v='new';try{v=localStorage.getItem('archive-view')||'new'}catch(e){}
   if(v==='new'&&!status0.latest_check)$('newwindow').value='30d';
-  show(['new','browse','search','late','tools'].includes(v)?v:'new')}
+  show(['new','coverage','browse','search','late','decisions','tools'].includes(v)?v:'new')}
 $('addtoggle').onclick=()=>{$('adderror').hidden=true;$('adddialog').showModal()};$('canceladd').onclick=()=>$('adddialog').close();
 $('preset').onchange=()=>{$('custom').hidden=$('preset').value!=='custom'};
 const slugify=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50);
