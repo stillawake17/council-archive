@@ -324,10 +324,11 @@ main>p.muted{text-align:center;margin-top:24px}
 <p>For council websites that block this app, download papers in your own browser and save them into this council's inbox folder. Then choose the meeting they belong to and add them. Files whose names match papers listed on that meeting page are linked to them, so the meeting shows them as saved. You can also save the meeting page itself (Ctrl+S, Webpage, HTML only): it is kept with the papers, and if it says the meeting was cancelled or postponed, the Coverage tab records that.</p>
 <div class="bar"><button class="secondary" id="openinbox">Open inbox folder</button><button class="secondary" id="refreshinbox">Refresh list</button><span class="muted" id="inboxpath"></span></div>
 <div id="inboxfiles" style="margin:10px 0"></div>
-<div class="bar" style="align-items:flex-end"><div><label class="field" for="inboxcommittee">Committee</label><select id="inboxcommittee"></select></div>
-<div class="grow"><label class="field" for="inboxmeeting">Meeting</label><select id="inboxmeeting" style="width:100%"></select></div>
+<div class="bar" style="align-items:flex-end"><div class="grow" style="min-width:0;flex-basis:260px"><label class="field" for="inboxcommittee">Committee</label><select id="inboxcommittee" style="width:100%;max-width:100%"></select></div>
+<div class="grow" style="min-width:0;flex-basis:260px"><label class="field" for="inboxmeeting">Meeting</label><select id="inboxmeeting" style="width:100%;max-width:100%"></select></div>
 <div id="inboxdatebox" hidden><label class="field" for="inboxdate">Meeting date</label><input type="date" id="inboxdate"></div>
 <button id="inboxfile">Add to archive</button></div>
+<p id="inboxresult" role="status" hidden style="margin:10px 0 0;padding:8px 12px;border-radius:8px"></p>
 <p class="muted">Tip: set your browser to ask where to save each file, then pick the inbox folder. The PDFs are moved out of the inbox into the committee's folder and added to search.</p></section>
 <section class="panel"><h2>Add copied PDFs to search</h2><p>Downloads are added to search automatically. Use this if you copied PDFs into the archive folder yourself.</p><button id="index" class="secondary">Add saved PDFs to search</button></section>
 <section class="panel"><h2>Check the website connection</h2><p>Reads up to 6 listing pages and 3 meeting pages to confirm the council site responds. Nothing is downloaded.</p><button id="sitecheck" class="secondary">Check website</button></section>
@@ -531,6 +532,7 @@ async function status(){
     if($('log').textContent!==logText&&!(sel&&!sel.isCollapsed&&$('log').contains(sel.anchorNode))){$('log').textContent=logText;$('log').scrollTop=$('log').scrollHeight}
     if(d.running&&d.action==='ocr'&&view==='tools')refreshOCR();
     if(view==='tools')inboxButton();
+    if(!d.running)inboxFinished(d.inbox_result);
     if(wasRunning&&!d.running)await afterJob();else if(!d.running)refreshPickedIds();
     wasRunning=d.running;
   }catch(e){$('jobtext').textContent='Cannot reach the archive. Check that the launcher window is still open.'}
@@ -855,14 +857,21 @@ $('inboxcommittee').onchange=async()=>{const s=$('inboxmeeting');s.replaceChildr
     const today=isoDay(new Date());inboxMeetings.sort((a,b)=>Math.abs(new Date(a.date||'1900-01-01')-new Date(today))-Math.abs(new Date(b.date||'1900-01-01')-new Date(today)));
     s.append(...inboxMeetings.map(m=>new Option((m.label||'Date unknown')+(m.papers?' · '+plural(m.papers,'known paper'):''),m.url)),new Option('A meeting not listed here…',''));
   }catch(e){$('notice').textContent=e.message}inboxDate()};
-function inboxDate(){$('inboxdatebox').hidden=!!$('inboxmeeting').value}
+function inboxDate(){$('inboxdatebox').hidden=!!$('inboxmeeting').value||!$('inboxcommittee').value}
 $('inboxmeeting').onchange=inboxDate;
 $('openinbox').onclick=async()=>{try{await post('openinbox',{})}catch(e){$('notice').textContent=e.message}};
 $('refreshinbox').onclick=loadInbox;
 $('inboxfile').onclick=()=>{const files=[...document.querySelectorAll('#inboxfiles input:checked')].map(b=>b.dataset.inbox),committee=$('inboxcommittee').value,url=$('inboxmeeting').value,m=inboxMeetings.find(x=>x.url===url);
   if(!committee){$('notice').textContent='Choose a committee.';return}
   if(!url&&!$('inboxdate').value){$('notice').textContent='Choose a meeting, or enter its date.';return}
+  inboxWaiting=Date.now()/1000;inboxShow('Adding '+plural(files.length,'file')+'…',null);
   job('inbox',{files,committee,meeting_url:url,meeting:m?m.label:'',date:m?(m.date||''):$('inboxdate').value})};
+let inboxWaiting=0;
+function inboxShow(text,ok){const b=$('inboxresult');b.hidden=!text;b.textContent=text||'';
+  b.style.background=ok===null?'var(--sunken)':ok?'var(--good-soft)':'var(--warn-soft)';b.style.color=ok===null?'var(--ink-2)':ok?'var(--good)':'var(--warn)'}
+function inboxFinished(r){if(!inboxWaiting||!r||r.council!==council()||!(r.at>=inboxWaiting-5))return;inboxWaiting=0;
+  inboxShow((r.ok?'✓ ':'')+r.text,r.ok);
+  if(r.ok){$('inboxcommittee').value='';$('inboxmeeting').replaceChildren();inboxMeetings=[];$('inboxdate').value='';inboxDate();loadInbox()}}
 async function loadRuns(){try{const rows=await get('/api/runs');const t=$('runs');t.replaceChildren();
   for(const r of rows){const tr=el('tr');for(const v of[when(r.started)+(r.auto?' (automatic)':''),r.kind==='fetch'?'Download selected papers':r.kind==='decisions'?'Check officer decisions':'Check meetings',r.scope,r.meetings,r.added+(r.baseline?' (+'+r.baseline+' first check)':''),r.downloaded,(r.failed||0)+(r.note?' · '+r.note:'')])tr.append(el('td',String(v)));t.append(tr)}
   if(!rows.length)t.append(Object.assign(el('tr'),{innerHTML:'<td colspan="7">No checks yet.</td>'}))}catch(e){}}

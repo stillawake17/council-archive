@@ -125,6 +125,15 @@ def work(action,key,data=None,auto=False):
             if r.get('pages'):log(f"Kept {r['pages']} saved meeting page(s) with the papers."+(f" The page says the meeting was {r['cancelled']}." if r.get('cancelled') else ''))
             if r['skipped']:log(f"Left in the inbox (not a readable PDF, or already moved): {', '.join(r['skipped'])}")
             if r['moved']:a.index(log,only=r['moved'])
+            where=data.get('meeting') or data.get('date') or 'date unknown'
+            text=(f"Added {len(r['moved'])} paper{'s' if len(r['moved'])!=1 else ''} to {data['committee']}, {where}" if r['moved'] else 'No papers were added')
+            if r['moved'] and data.get('meeting_url'):
+                text+=((f"; {'it did not match' if len(r['moved'])==1 else 'none matched'} a paper listed on the meeting page, so {'it is' if len(r['moved'])==1 else 'they are'} searchable but not linked to the meeting") if not r['matched'] else
+                       f"; {r['matched']} matched {'a paper' if r['matched']==1 else 'papers'} listed on the meeting page")
+            text+='.'
+            if r.get('pages'):text+=f" Kept {r['pages']} saved meeting page{'s' if r['pages']!=1 else ''}."+(f" It says the meeting was {r['cancelled'].lower()}." if r.get('cancelled') else '')
+            if r['skipped']:text+=f" Left in the inbox (not a readable PDF): {', '.join(r['skipped'])}."
+            with lock:state['inbox_result']=dict(council=key,text=text,ok=bool(r['moved'] or r.get('pages')),at=time.time())
         elif action=='alerts':
             import alerts
             alerts.run(list(archives.values()),MAIL,log,full=bool(data.get('full')))
@@ -150,7 +159,10 @@ def work(action,key,data=None,auto=False):
             if auto and action=='check' and profiles[key].get('auto_decisions',True) and a.profile.get('system')=='moderngov' and decisions.tracked(a) and not stop_requested.is_set():
                 # Automatic checks also cover officer decisions, once this archive has started tracking them.
                 decisions.check(a,log,progress,stop_requested.is_set,auto=True,download=bool(data.get('download',True)))
-    except Exception as e:log('Stopped: '+str(e))
+    except Exception as e:
+        log('Stopped: '+str(e))
+        if action=='inbox':
+            with lock:state['inbox_result']=dict(council=key,text='Could not add the papers: '+str(e),ok=False,at=time.time())
     finally:
         with lock:state['running']=False
 
@@ -240,7 +252,7 @@ class Handler(BaseHTTPRequestHandler):
             a=archives.get(key)
             if not a:raise ValueError('Choose or add a council first.')
             if p.path=='/api/status':
-                with lock:result=dict(running=state['running'],job_council=state['council'],messages=list(state['messages']),action=state.get('action',''),label=LABELS.get(state.get('action',''),''),auto=state.get('auto',False),progress=dict(state.get('progress',{})),started=state.get('started'),stop_requested=stop_requested.is_set())
+                with lock:result=dict(running=state['running'],job_council=state['council'],messages=list(state['messages']),action=state.get('action',''),label=LABELS.get(state.get('action',''),''),auto=state.get('auto',False),progress=dict(state.get('progress',{})),started=state.get('started'),stop_requested=stop_requested.is_set(),inbox_result=dict(state.get('inbox_result') or {}))
                 result.update(a.stats());result['root']=str(a.root);result['name']=profiles[key]['name'];result.update(a.storage())
                 result.update(latest_check=a.latest_check(),latest_attempt=a.latest_attempt(),new_unsaved=a.news_count(),
                     auto_check_hours=profiles[key].get('auto_check_hours',0),auto_download=profiles[key].get('auto_download',True),
