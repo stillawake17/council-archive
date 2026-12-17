@@ -25,6 +25,20 @@ class ExportTests(unittest.TestCase):
                 self.assertNotIn('/',name);self.assertEqual(z.read(name),self.payload)
             self.assertNotEqual(names[0],names[1])
         self.assertEqual((self.root/'paper.pdf').read_bytes(),self.payload)
+    def test_names_stay_short(self):
+        long=dict(id=22283,path='x.pdf',title='Minutes of the Meeting of the Neighbourhood Partnership held on 24th January 2012 and a great deal more , item 12. PDF 1.5 MB',
+            committee='Children and Young People Policy Committee',meeting='20 March 2012')
+        name=exports.pdf_name(long)
+        self.assertLessEqual(len(name),exports.NAME_LIMIT)
+        self.assertTrue(name.startswith('2012-03-20 - Minutes of the Meeting'));self.assertTrue(name.endswith(' - 22283.pdf'))
+        self.assertIn('Children and Young People',name);self.assertNotIn('MB',name)
+        self.assertEqual(exports.pdf_name(dict(long,title='Budget report , item 8. PDF 323 KB',committee='Audit')),'2012-03-20 - Budget report, item 8 - Audit - 22283.pdf')
+        self.assertEqual(exports.pdf_name(dict(long,title='???',committee='',meeting='')),'Council paper - 22283.pdf')
+        self.assertLessEqual(len(exports.pdf_name(dict(long,title='x'*300,committee='y'*300))),exports.NAME_LIMIT)
+        zipped=exports.zip_name('parks / budget '*9+'Bristol City Council papers 2026-12-17')
+        self.assertLessEqual(len(zipped),exports.ZIP_LIMIT+4);self.assertTrue(zipped.endswith(' 2026-12-17.zip'))
+        self.assertTrue(exports.zip_name('Homes and Housing Delivery Policy Committee papers '*2+'part 2').endswith(' part 2.zip'))
+        self.assertEqual(exports.zip_name('Audit papers'),'Audit papers.zip')
     def test_validation(self):
         for ids in ([],[True],['1'],[0],[999],list(range(1,502))):
             with self.assertRaises(ValueError):exports.bundle(self.a,ids)

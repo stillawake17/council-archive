@@ -9,7 +9,7 @@ FROZEN=getattr(sys,'frozen',False)
 if FROZEN:os.environ.setdefault('PLAYWRIGHT_BROWSERS_PATH','0')
 from archive import Archive, local_store, UPCOMING_DAYS
 from readers import PRESETS
-from exports import pdf_name, disposition, source, bundle, meeting_bundle
+from exports import pdf_name, zip_name, clean, disposition, source, bundle, meeting_bundle
 
 TOKEN=secrets.token_urlsafe(32)
 BASE=Path(getattr(sys,'_MEIPASS','') or Path(__file__).parent).resolve()   # program files: templates, version
@@ -344,8 +344,8 @@ class Handler(BaseHTTPRequestHandler):
                 a=archives.get(data.get('council',''))
                 if not a:raise ValueError('Choose a council first.')
                 tmp,size=bundle(a,data.get('ids'))
-                name=re.sub(r'[<>:"/\\|?*\x00-\x1f]',' ',str(data.get('name') or ''))[:120].strip(' .') or profiles.get(data['council'],{}).get('name','Council')+' papers '+date.today().isoformat()
-                name+='.zip'
+                name=clean(data.get('name')) or profiles.get(data['council'],{}).get('name','Council')+' papers '+date.today().isoformat()
+                name=zip_name(name)
                 with tmp:
                     self.send_response(200)
                     self.send_header('Content-Type','application/zip')
@@ -364,7 +364,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not a:raise ValueError('Choose a council first.')
                 tmp,size,info=meeting_bundle(a,data.get('meeting',''))
                 name=' '.join(x for x in [info['committee'],info['date'] or info['meeting']] if x) or 'Meeting papers'
-                name=re.sub(r'[<>:"/\\|?*\x00-\x1f]',' ',name)[:120].strip(' .')+'.zip'
+                name=zip_name(name)
                 with tmp:
                     self.send_response(200)
                     self.send_header('Content-Type','application/zip')

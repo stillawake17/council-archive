@@ -9,15 +9,38 @@ from datetime import datetime
 MAX_FILES=500
 MAX_BYTES=2*1024*1024*1024
 
+# Windows refuses paths over about 260 characters, and unzipping adds the folder and the
+# ZIP's own name, so every name made here is kept well inside that.
+NAME_LIMIT=100
+COMMITTEE_LIMIT=30
+ZIP_LIMIT=60
+
+def clean(text):
+    """Text without the characters Windows does not allow in file names."""
+    return re.sub(r'\s+',' ',re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f]',' ',str(text or ''))).strip(' .')
+
+def shorten(text,limit):
+    """Cut to the limit, at the end of a word where there is one nearby."""
+    if len(text)<=limit:return text
+    cut=text[:limit+1].rfind(' ')
+    return text[:cut if cut>=limit*0.6 else limit].rstrip(' .,;:-_(&')
+
+def zip_name(name):
+    """A short ZIP name that keeps a date or part number at its end."""
+    name=clean(name);end=re.search(r'( \d{4}-\d{2}-\d{2})?( part \d+)?$',name);end=end.group()
+    return shorten(name[:len(name)-len(end)],ZIP_LIMIT-len(end))+end+'.zip'
+
 def pdf_name(row):
     from planning import meeting_date
-    title=str(row['title'] or Path(row['path']).stem)
-    title=re.sub(r'\.pdf$','',title,flags=re.I)
-    parts=[meeting_date(row['meeting']),title,row['committee'] or '']
-    name=' - '.join(str(p) for p in parts if p)
-    name=re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f]',' ',name)
-    name=re.sub(r'\s+',' ',name).strip(' .')[:160].rstrip(' .') or 'Council paper'
-    return f'{name} - {row["id"]}.pdf'
+    title=re.sub(r'\.pdf$','',str(row['title'] or Path(row['path']).stem),flags=re.I)
+    # Council link text often ends with the file type and size: "Report , item 8. PDF 6 MB".
+    title=re.sub(r'[\s.,]*\bPDF\s+[\d.,]+\s*[KMG]?B\s*$','',title,flags=re.I)
+    title=re.sub(r'\s+,',',',clean(title))
+    date=clean(meeting_date(row['meeting']));end=f' - {row["id"]}.pdf'
+    committee=shorten(clean(row['committee']),COMMITTEE_LIMIT)
+    room=NAME_LIMIT-len(end)-sum(len(p)+3 for p in (date,committee) if p)
+    name=' - '.join(p for p in (date,shorten(title,room),committee) if p) or 'Council paper'
+    return name+end
 
 def disposition(name,attachment=False):
     fallback=name.encode('ascii','ignore').decode() or 'Council paper.pdf'
