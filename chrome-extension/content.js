@@ -120,7 +120,7 @@
   }
 
   async function registerPage(look, url) {
-    const saved = [], problems = [], changed = [];
+    const saved = [], problems = [], changed = [], readNow = new Set();
     let read = 0;
     $('bar').hidden = !look.notices.length; $('bar').max = Math.max(1, look.notices.length); $('bar').value = 0;
     for (const [i, n] of look.notices.entries()) {
@@ -130,7 +130,7 @@
         const r = await fetch(n.url, {credentials: 'include'});
         if (!r.ok) throw new Error('the website answered ' + r.status);
         const got = await app('notice', {url: n.url, html: await r.text()});
-        read++; if (got.result === 'changed') changed.push(n.title);
+        read++; readNow.add(n.url); if (got.result === 'changed') changed.push(n.title);
         await wait(PAUSE);
         await savePapers(got.todo, (j, p) => `Officer decisions\nNotice ${i + 1} of ${look.notices.length}: saving ${p.title}`, {notice_url: got.notice.url}, saved, problems);
       } catch (e) { problems.push(n.title + ': ' + e.message); await wait(PAUSE); }
@@ -138,15 +138,17 @@
     }
     const done = await app('done', {url, paths: saved});
     const lines = ['Officer decisions register', `${plural(look.listed, 'notice')} listed on the page, recorded at ${clock()}` + (look.new ? `; ${look.new} not seen before.` : '.')];
-    if (look.missing) lines.push(`${plural(look.missing, 'notice')} seen before ${look.missing === 1 ? 'is' : 'are'} no longer listed.`);
+    if (look.missing) lines.push(`${plural(look.missing, 'notice')} seen before ${look.missing === 1 ? 'is' : 'are'} no longer listed (named below).`);
     lines.push(`Read ${plural(read, 'notice')} and saved ${plural(saved.length, 'attachment')}.`);
     if (changed.length) lines.push(`${plural(changed.length, 'notice')} changed since last read: ${changed.join('; ')}.`);
     const left = look.remaining + (look.notices.length - read);
-    lines.push(left > 0 ? `${plural(left, 'notice')} still to read: click the button again for the next ${Math.min(left, 20)}.` : 'Every notice the archive knows about has now been read.');
+    lines.push(left > 0 ? `${plural(left, 'notice')} still to read: click the button again for the next ${Math.min(left, 20)}.` : 'No more notices to read for now.');
     if (stop) lines.push('Stopped. Click the button again to carry on.');
     lines.push(searchLine(done, saved));
     say(lines.filter(Boolean).join('\n'), problems.length || stop ? 'warn' : 'ok');
     if (problems.length) list(`${problems.length} could not be saved:`, problems);
+    if (look.gone && look.gone.length) list('No longer listed on the register. To see these again, open the Officer decisions tab and tick "Only notices no longer on the register":',
+      look.gone.map(n => `${n.number}: ${n.title || 'untitled'}${n.read ? '' : readNow.has(n.url) ? ' (its page still opened, and is now saved)' : ' (text not saved)'}`));
   }
 
   (async () => {

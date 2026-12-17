@@ -114,9 +114,14 @@ def decision_list(a, url, html, watch=()):
                               (u, decisions.number(u), title, shown, checked)).rowcount: new.append(u)
         folder = a.work / 'decision_pages' / 'register'; folder.mkdir(parents=True, exist_ok=True)
         (folder / (checked.replace(':', '-') + '.html')).write_text(html, encoding='utf-8')
+    gone = []
+    if missing:
+        with a.connect() as db:
+            gone = [dict(r, read=bool(r['read'])) for r in
+                    db.execute('SELECT number,title,url,read FROM decisions WHERE missing_since=? ORDER BY number', (checked,))]
     resolve(a, url)
     nxt = decisions.next_unread(a, NOTICE_LIMIT, watch)
-    return dict(listed=len(found), new=len(new), missing=missing,
+    return dict(listed=len(found), new=len(new), missing=missing, gone=gone,
                 notices=[dict(url=r['url'], title=r['title'] or f"Decision {r['number']}") for r in nxt['notices']],
                 remaining=nxt['remaining'])
 

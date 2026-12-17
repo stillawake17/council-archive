@@ -271,7 +271,7 @@ class Handler(BaseHTTPRequestHandler):
             elif p.path=='/api/decisions':
                 import decisions
                 self.respond(decisions.listing(a,one('window','all'),one('q'),profiles[key].get('watch',[]),one('watched')=='1',
-                    one('key')=='1',one('slow')=='1',one('lag')=='1'))
+                    one('key')=='1',one('slow')=='1',one('lag')=='1',one('gone')=='1'))
             elif p.path=='/api/removals':self.respond(a.removals())
             elif p.path=='/api/inbox':self.respond(dict(folder=str(a.inbox),files=a.inbox_files()))
             elif p.path=='/api/alerts':

@@ -108,6 +108,18 @@ class RecordingTests(unittest.TestCase):
         self.assertEqual([r['number'] for r in decisions.listing(self.a,query='judicial review')['decisions']],[3522])
         d=decisions.listing(self.a,watch=['VxRail','Temple Quarter'],watched=True)
         self.assertEqual({r['number']:r['watch'] for r in d['decisions']},{3408:['VxRail'],3523:['Temple Quarter']})   # 3523 matched on its listed title
+    def test_unlisted_and_unread_notices_can_be_found(self):
+        decisions.record_list(self.a,self.found,'2026-11-24T09:00:00+00:00','2026-08-26','2026-12-24')
+        self.read(3528,'2026-11-24T09:00:05+00:00')
+        numbers=lambda **k:[r['number'] for r in decisions.listing(self.a,**k)['decisions']]
+        self.assertEqual(numbers(query='responsive VOID'),[3511,3510,3509])          # never read: found by its title
+        self.assertEqual(numbers(query='"direct award 4" responsive'),[3509])
+        self.assertEqual(numbers(query='3509'),[3509]);self.assertEqual(numbers(query='3528'),[3528])
+        self.assertEqual(numbers(query='responsive zebra'),[]);self.assertEqual(numbers(gone_only=True),[])
+        unread=decisions.listing(self.a)['unread']
+        decisions.record_list(self.a,[x for x in self.found if x[0]!=notice_url(3509)],'2026-11-26T09:00:00+00:00','2026-08-26','2026-12-26')
+        self.assertEqual(numbers(gone_only=True),[3509])
+        self.assertEqual(decisions.listing(self.a)['unread'],unread-1)     # not counted as listed and waiting to be read
     def test_attached_pdfs_are_queued_until_saved(self):
         decisions.record_list(self.a,self.found,'2026-11-24T09:00:00+00:00','2026-08-26','2026-12-24')
         self.read(3522,'2026-11-24T09:01:00+00:00')

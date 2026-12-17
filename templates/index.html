@@ -305,6 +305,7 @@ main>p.muted{text-align:center;margin-top:24px}
 <label class="bar" style="gap:6px"><input type="checkbox" id="decisionkey"> Only key decisions</label>
 <label class="bar" style="gap:6px"><input type="checkbox" id="decisionslow"> Only notices published 7 or more days after the decision</label>
 <label class="bar" style="gap:6px"><input type="checkbox" id="decisionlag"> Only notices missing from the register after their stated publication date</label>
+<label class="bar" style="gap:6px"><input type="checkbox" id="decisiongone"> Only notices no longer on the register</label>
 </div>
 <p id="decisionsummary" class="muted"></p>
 <div id="decisionlist"></div>
@@ -723,7 +724,7 @@ function decisionRow(r){
   if(r.alerted)main.append(el('div','In the council\'s email alert of '+when(r.alerted),'meta'));
   main.append(el('div',(r.loaded&&!r.previous_check&&r.first_seen===r.loaded?'Loaded from a page you saved, '+when(r.loaded):appeared(r))+(r.lag?' · A check on '+when(r.previous_check)+' did not find it, although the notice says it was published on '+ukDay(r.published)+'.':''),'meta'));
   if(r.changed)main.append(el('p','Changed on the council site '+when(r.changed)+(r.changes?': '+r.changes:'')+'. Earlier versions are kept in the archive folder.','warning'));
-  if(r.missing_since)main.append(el('p','Not on the register at the check made '+when(r.missing_since)+'. Your saved copy is kept.','warning'));
+  if(r.missing_since)main.append(el('p','Not on the register at the check made '+when(r.missing_since)+(r.read?'. Your saved copy is kept.':'. Its text was never read, so only the title is held. Try the council site link: the page may still open.'),'warning'));
   if(r.watch&&r.watch.length)main.append(el('p','Mentions: '+r.watch.join(', '),'excerpt'));
   if(r.decision)main.append(el('p',r.decision.length>400?r.decision.slice(0,400)+'…':r.decision,'excerpt'));
   if(r.purpose||r.alternatives||Object.keys(r.other||{}).length){const more=el('details'),sum=el('summary','Full notice text');more.append(sum);
@@ -737,7 +738,7 @@ function decisionRow(r){
   const spacer=el('span');row.append(spacer,main,acts);card.append(row);return card}
 async function loadDecisions(){
   if(!council())return;const key=council(),seq=++decisionSeq;
-  try{const d=await get('/api/decisions',{window:$('decisionwindow').value,q:$('decisionq').value,watched:$('decisionwatched').checked?'1':'',key:$('decisionkey').checked?'1':'',slow:$('decisionslow').checked?'1':'',lag:$('decisionlag').checked?'1':''});
+  try{const d=await get('/api/decisions',{window:$('decisionwindow').value,q:$('decisionq').value,watched:$('decisionwatched').checked?'1':'',key:$('decisionkey').checked?'1':'',slow:$('decisionslow').checked?'1':'',lag:$('decisionlag').checked?'1':'',gone:$('decisiongone').checked?'1':''});
     if(key!==council()||seq!==decisionSeq)return;
     decisionsShown=d.decisions;const list=$('decisionlist');list.replaceChildren();
     const r=d.run;$('decisionstatus').textContent=r&&r.note==='Loaded from saved pages'?'Saved pages loaded '+ago(r.started)+': '+plural(r.added,'notice')+' added from register pages, '+plural(r.meetings,'notice page')+' read, '+r.downloaded+' PDF(s) added'+(r.failed?', '+r.failed+' file(s) not loaded (see the Activity log)':'')+'.':r?'Last checked '+ago(r.started)+': '+plural(r.added,'new notice')+', '+plural(r.meetings,'notice page')+' read'+(r.downloaded?', '+r.downloaded+' PDF(s) downloaded':'')+(r.failed?', '+plural(r.failed,'problem'):'')+(r.note?' · '+r.note:'')+'.':'Not checked yet. The first check records what is on the register now, as a starting point.';
@@ -749,7 +750,7 @@ async function loadDecisions(){
     for(const x of d.decisions)list.append(decisionRow(x));
   }catch(e){$('decisionsummary').textContent=e.message}
 }
-for(const id of['decisionwindow','decisionwatched','decisionkey','decisionslow','decisionlag'])$(id).onchange=loadDecisions;
+for(const id of['decisionwindow','decisionwatched','decisionkey','decisionslow','decisionlag','decisiongone'])$(id).onchange=loadDecisions;
 let decisionTimer;$('decisionq').oninput=()=>{clearTimeout(decisionTimer);decisionTimer=setTimeout(loadDecisions,300)};
 $('decisionscheck').onclick=()=>job('decisions');
 $('decisionsopen').onclick=async()=>{try{const d=await post('opendecisions',{count:10});

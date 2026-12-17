@@ -132,6 +132,18 @@ class DecisionButtonTests(unittest.TestCase):
                 self.assertEqual(db.execute("SELECT count(*) FROM decision_lists").fetchone()[0],1)   # date range read from the address
                 self.assertTrue(db.execute("SELECT read FROM decisions WHERE number=3528").fetchone()[0])
 
+    def test_register_names_notices_no_longer_listed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            a=Archive(tmp,BPROFILE);url=BRISTOL+'ieDecisionDetails.aspx?ID=1'
+            first=browser_save.look(a,REGISTER,dpage('bristol-officer-decisions.html'));self.assertEqual(first['gone'],[])
+            with a.connect() as db:
+                day=db.execute('SELECT max(listed_date) FROM decisions').fetchone()[0]
+                db.execute("INSERT INTO decisions(url,number,title,published,first_seen) VALUES(?,1,'Withdrawn notice',?,'x')",(url,day))
+            r=browser_save.look(a,REGISTER,dpage('bristol-officer-decisions.html'))
+            self.assertEqual((r['missing'],r['gone']),(1,[dict(number=1,title='Withdrawn notice',url=url,read=False)]))
+            again=browser_save.look(a,REGISTER,dpage('bristol-officer-decisions.html'))   # only newly missing notices are named
+            self.assertEqual((again['missing'],again['gone']),(0,[]))
+
     def test_register_without_range_records_without_flagging_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
             a=Archive(tmp,BPROFILE)

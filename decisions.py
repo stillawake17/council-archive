@@ -514,6 +514,15 @@ def matches(db, query, urls=None):
     except Exception: return set()
 
 
+def title_matches(row, query):
+    """Find a notice by its number, or, if its text was never read (so is not indexed), by the words in its title."""
+    if query.strip() == str(row['number']): return True
+    if row['read']: return False
+    words = [' '.join((x or y).casefold().split()) for x, y in re.findall(r'"([^"]+)"|(\S+)', query[:1000])]
+    title = ' '.join((row['title'] or '').casefold().split())
+    return bool(words) and all(w in title for w in words)
+
+
 REOPEN_DAYS = 7   # a notice opened for saving is offered again after this long if it still has not been loaded
 
 
@@ -538,7 +547,7 @@ def next_unread(a, count=10, watch=(), when=None):
     return dict(notices=chosen, remaining=len(waiting) - len(chosen), unread=len(rows))
 
 
-def listing(a, window='all', query='', watch=(), watched=False, key_only=False, slow_only=False, lag_only=False, limit=1000):
+def listing(a, window='all', query='', watch=(), watched=False, key_only=False, slow_only=False, lag_only=False, gone_only=False, limit=1000):
     """Notices for the Officer decisions tab, newest first, with the evidence for each."""
     from late import local_day
     run = latest_run(a)
@@ -554,7 +563,7 @@ def listing(a, window='all', query='', watch=(), watched=False, key_only=False, 
         rows = [dict(r) for r in db.execute('SELECT * FROM decisions' + (' WHERE ' + ' AND '.join(where) if where else '')
                                              + " ORDER BY COALESCE(NULLIF(published,''),listed_date) DESC, number DESC", args)]
         if query.strip():
-            hits = matches(db, query); rows = [r for r in rows if r['url'] in hits]
+            hits = matches(db, query); rows = [r for r in rows if r['url'] in hits or title_matches(r, query)]
         flagged = {t: matches(db, t) for t in watch}
     lookup = a.lookup([d['url'] for r in rows for d in json.loads(r['documents'] or '[]')])
     result = []
@@ -571,9 +580,10 @@ def listing(a, window='all', query='', watch=(), watched=False, key_only=False, 
         if key_only and r['key_decision'].lower() != 'yes': continue
         if slow_only and not (r['gap_days'] is not None and r['gap_days'] >= SLOW_DAYS): continue
         if lag_only and not r['lag']: continue
+        if gone_only and not r['missing_since']: continue
         result.append(r)
     with a.connect() as db: known = bool(db.execute('SELECT 1 FROM decisions LIMIT 1').fetchone())
     return dict(decisions=result[:limit], total=len(result), run=run, tracked=tracked(a) or known, folder=str(saved_folder(a)),
                 register=urljoin(a.profile['meetings_url'], 'mgListOfficerDecisions.aspx?bcr=1&BAM=0'),
                 mentions=sum(bool(r['watch']) for r in result), slow_days=SLOW_DAYS,
-                unread=sum(1 for r in rows if not r['read']))
+                unread=sum(1 for r in rows if not r['read'] and not r['missing_since']))
