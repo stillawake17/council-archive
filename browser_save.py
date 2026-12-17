@@ -65,6 +65,10 @@ def kind(url):
     import decisions
     if decisions.is_decision(url): return 'notice'
     if 'mglistofficerdecisions.aspx' in url.lower(): return 'register'
+    import plans
+    if plans.is_list(url): return 'plans'
+    if plans.number(url): return 'plan'
+    if plans.is_plan_index(url): return 'planindex'
     return 'meeting'
 
 
@@ -76,6 +80,9 @@ def look(a, url, html, watch=()):
     k = kind(url)
     if k == 'notice': return dict(notice(a, url, html), kind='notice')
     if k == 'register': return dict(decision_list(a, url, html, watch), kind='register')
+    if k == 'plan': return dict(plan_item(a, url, html), kind='plan')
+    if k == 'plans': return dict(plan_list(a, url, html, watch), kind='plans')
+    if k == 'planindex': raise ValueError('The app reads forward plans from one list covering every committee. In the app, open Decisions › Forthcoming and click Open the list, then use the button there.')
     m = meeting(a, url, html)
     reader = Reader(a.profile['system'])
     items = list(dict.fromkeys(canonical(u) for u, t in parse_links(html, url) if reader.more_documents(u, t)))
@@ -143,6 +150,29 @@ def notice(a, url, html):
                 result=result, todo=todo, already=len(n['documents']) - len(todo))
 
 
+def plan_list(a, url, html, watch=()):
+    """The forthcoming decisions list: recorded now, with the next items whose own pages the browser should read."""
+    import plans
+    from archive import now
+    from problems import resolve
+    _moderngov(a)
+    r = plans.record_list(a, html, now()); resolve(a, url)
+    rows = plans.to_read(a, watch)
+    return dict(r, items=[dict(url=x['url'], title=x['title']) for x in rows[:plans.ITEM_LIMIT]], remaining=max(0, len(rows) - plans.ITEM_LIMIT))
+
+
+def plan_item(a, url, html):
+    """One forthcoming decision's own page. Returns its documents not yet saved."""
+    import plans
+    from archive import now
+    from problems import resolve
+    _moderngov(a)
+    row, result = plans.record_item(a, url, html, now()); resolve(a, row['url'])
+    saved = a.lookup_saved({d['url']: 1 for d in row['documents']})
+    todo = [dict(url=d['url'], title=d['title'] or row['title']) for d in row['documents'] if d['url'] not in saved]
+    return dict(item=dict(url=row['url'], title=row['title'], due=row['due_text']), result=result, todo=todo, already=len(row['documents']) - len(todo))
+
+
 def record(a, url, html, items, failed=0):
     """Second step: record what the page and its items listed, now, and return the papers not yet saved."""
     from readers import Reader, parse_links
@@ -170,16 +200,22 @@ def record(a, url, html, items, failed=0):
                 cancelled=off, todo=todo, already=len(found) - len(todo))
 
 
-def save_paper(a, meeting_url, url, title, data, notice_url=''):
+def save_paper(a, meeting_url, url, title, data, notice_url='', plan_url=''):
     """File one PDF the browser fetched from the council website, as a check's download would.
-    notice_url: the PDF is attached to this officer decision notice rather than listed on a meeting page."""
+    notice_url, plan_url: the PDF is attached to this officer decision notice, or to this forthcoming decision,
+    rather than listed on a meeting page."""
     from archive import canonical, clean_filename, now
     from problems import resolve
     body = base64.b64decode(data or '', validate=True)
     if not body.startswith(b'%PDF-'): raise ValueError('The council website did not send a PDF for ' + (title or url) + '.')
     url = canonical(url)
     with a.connect() as db:
-        if notice_url:
+        if plan_url:
+            import plans, json
+            r = db.execute('SELECT number,title,due,documents FROM plan_items WHERE number=?', (plans.number(plan_url),)).fetchone()
+            doc = next((d for d in json.loads(r['documents']) if d['url'] == url), None) if r else None
+            listed = doc and dict(title=doc['title'] or r['title'], **plans.paper(dict(r)))
+        elif notice_url:
             import decisions, json
             r = db.execute('SELECT url,number,title,decided,listed_date,documents FROM decisions WHERE url=?', (canonical(notice_url),)).fetchone()
             doc = next((d for d in json.loads(r['documents'] or '[]') if d['url'] == url), None) if r else None
@@ -187,7 +223,7 @@ def save_paper(a, meeting_url, url, title, data, notice_url=''):
         else:
             listed = db.execute('SELECT title,committee,meeting FROM observations WHERE url=? AND meeting_url=?', (url, meeting_url)).fetchone()
         known = db.execute('SELECT path FROM downloads WHERE url=?', (url,)).fetchone()
-    if not listed: raise ValueError('That paper is not linked from this ' + ('notice.' if notice_url else 'meeting page.'))
+    if not listed: raise ValueError('That paper is not linked from this ' + ('item.' if plan_url else 'notice.' if notice_url else 'meeting page.'))
     if known and (a.root / known['path']).is_file():
         return dict(path=known['path'], existing=True)
     out = a.root / 'data' / 'raw_documents' / 'web_downloads'; out.mkdir(parents=True, exist_ok=True)

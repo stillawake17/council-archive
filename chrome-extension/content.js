@@ -1,5 +1,5 @@
 // Injected into the page you are looking at, only when you click the button: a meeting page, an officer decision
-// notice or the officer decisions register. It reads the page, then what it links to (agenda items' full lists of
+// notice, the officer decisions register or the forthcoming decisions list. It reads the page, then what it links to (agenda items' full lists of
 // documents, notices, PDFs), one at a time with a pause,
 // using your own browser session, and hands them to Council Archive on this computer.
 (() => {
@@ -151,12 +151,57 @@
       look.gone.map(n => `${n.number}: ${n.title || 'untitled'}${n.read ? '' : readNow.has(n.url) ? ' (its page still opened, and is now saved)' : ' (text not saved)'}`));
   }
 
+  async function planPage(look, url) {
+    const n = look.item, saved = [], problems = [];
+    await savePapers(look.todo, (i, p) => `${n.title}\nSaving document ${i + 1} of ${look.todo.length}: ${p.title}`, {plan_url: n.url}, saved, problems);
+    const done = await app('done', {url, paths: saved});
+    const lines = [n.title, look.result === 'same' ? 'Already in the archive and unchanged.' : look.result === 'changed' ? `Recorded at ${clock()}: it has CHANGED since the archive last read it.` : `Forthcoming decision recorded at ${clock()}.`];
+    if (look.todo.length || look.already) lines.push(`Saved ${plural(saved.length, 'new document')}` + (look.already ? `; ${look.already} already in the archive.` : '.'));
+    lines.push(searchLine(done, saved));
+    say(lines.filter(Boolean).join('\n'), problems.length ? 'warn' : 'ok');
+    if (problems.length) list(`${problems.length} could not be saved:`, problems);
+  }
+
+  async function plansPage(look, url) {
+    const saved = [], problems = [];
+    let read = 0;
+    $('bar').hidden = !look.items.length; $('bar').max = Math.max(1, look.items.length); $('bar').value = 0;
+    for (const [i, n] of look.items.entries()) {
+      if (stop) break;
+      say(`Forthcoming decisions\nReading item ${i + 1} of ${look.items.length}: ${n.title}`);
+      try {
+        const r = await fetch(n.url, {credentials: 'include'});
+        if (!r.ok) throw new Error('the website answered ' + r.status);
+        const got = await app('planitem', {url: n.url, html: await r.text()});
+        read++;
+        await wait(PAUSE);
+        await savePapers(got.todo, (j, p) => `Forthcoming decisions\nItem ${i + 1} of ${look.items.length}: saving ${p.title}`, {plan_url: got.item.url}, saved, problems);
+      } catch (e) { problems.push(n.title + ': ' + e.message); await wait(PAUSE); }
+      $('bar').value = i + 1;
+    }
+    const done = await app('done', {url, paths: saved});
+    const lines = ['Forthcoming decisions', `${plural(look.listed, 'item')} listed on the page, recorded at ${clock()}.`];
+    if (look.first) lines.push('This is the first time the archive has read this list, so later reads will be compared with it.');
+    if (!look.complete) lines.push('The page is filtered, so items missing from it were not counted as gone.');
+    lines.push(`Read ${plural(read, 'item page')} and saved ${plural(saved.length, 'document')}.`);
+    const left = look.remaining + (look.items.length - read);
+    if (left > 0) lines.push(`${plural(left, 'item page')} still to read: click the button again.`);
+    lines.push(searchLine(done, saved));
+    say(lines.filter(Boolean).join('\n'), problems.length || stop ? 'warn' : 'ok');
+    if (look.new.length) list('New since the last read:', look.new);
+    if (look.changed.length) list('Changed since the last read:', look.changed);
+    if (look.gone.length) list('No longer on the list (decided, withdrawn or renamed):', look.gone);
+    if (problems.length) list(`${problems.length} could not be read or saved:`, problems);
+  }
+
   (async () => {
     try {
       const url = location.href, html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML.replace(host.outerHTML, '');
       const look = await app('look', {url, html});
       if (look.kind === 'notice') await noticePage(look, url);
       else if (look.kind === 'register') await registerPage(look, url);
+      else if (look.kind === 'plans') await plansPage(look, url);
+      else if (look.kind === 'plan') await planPage(look, url);
       else await meetingPage(look, url, html);
     } catch (e) {
       say(e.message, 'warn');

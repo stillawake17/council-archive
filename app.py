@@ -272,6 +272,10 @@ class Handler(BaseHTTPRequestHandler):
                 import decisions
                 self.respond(decisions.listing(a,one('window','all'),one('q'),profiles[key].get('watch',[]),one('watched')=='1',
                     one('key')=='1',one('slow')=='1',one('lag')=='1',one('gone')=='1',max(1,min(1000,int(one('limit','1000'))))))
+            elif p.path=='/api/plans':
+                import plans
+                if a.profile.get('system')!='moderngov':raise ValueError('Forthcoming decisions can only be read from ModernGov websites.')
+                self.respond(plans.listing(a,one('window','listed'),one('q'),profiles[key].get('watch',[]),one('watched')=='1',max(1,min(1000,int(one('limit','1000'))))))
             elif p.path=='/api/removals':self.respond(a.removals())
             elif p.path=='/api/inbox':self.respond(dict(folder=str(a.inbox),files=a.inbox_files()))
             elif p.path=='/api/alerts':
@@ -469,6 +473,7 @@ def browser_step(step,data):
         if step=='look':
             r=browser_save.look(a,url,html,profiles[key].get('watch',[]))
             if r['kind']=='register':log(f"Chrome button: officer decisions register: {r['listed']} notice(s) listed, {r['new']} new; reading {len(r['notices'])}.")
+            if r['kind']=='plans':log(f"Chrome button: forthcoming decisions: {r['listed']} item(s) listed, {len(r['new'])} new, {len(r['changed'])} changed, {len(r['gone'])} gone; reading {len(r['items'])}.")
             return dict(r,council=profiles[key]['name'])
         items={str(k):str(v) for k,v in (data.get('items') or {}).items()}
         r=browser_save.record(a,url,html,items,int(data.get('failed') or 0))
@@ -478,11 +483,15 @@ def browser_step(step,data):
         url=str(data.get('url',''));key=browser_save.council_for(url,archives)
         if not key:raise ValueError('Unknown council.')
         return browser_save.notice(archives[key],url,str(data.get('html','')))
+    if step=='planitem':
+        url=str(data.get('url',''));key=browser_save.council_for(url,archives)
+        if not key:raise ValueError('Unknown council.')
+        return browser_save.plan_item(archives[key],url,str(data.get('html','')))
     if step=='paper':
-        where=str(data.get('notice_url') or data.get('meeting_url',''))
+        where=str(data.get('plan_url') or data.get('notice_url') or data.get('meeting_url',''))
         key=browser_save.council_for(where,archives)
         if not key:raise ValueError('Unknown council.')
-        return browser_save.save_paper(archives[key],str(data.get('meeting_url','')),str(data['url']),str(data.get('title','')),str(data.get('data','')),str(data.get('notice_url','')))
+        return browser_save.save_paper(archives[key],str(data.get('meeting_url','')),str(data['url']),str(data.get('title','')),str(data.get('data','')),str(data.get('notice_url','')),str(data.get('plan_url','')))
     if step=='done':
         with lock:state['browser_seq']=state.get('browser_seq',0)+1   # tells open app pages to refresh what they show
         key=browser_save.council_for(str(data.get('meeting_url') or data.get('url','')),archives)

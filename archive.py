@@ -146,6 +146,8 @@ class Archive:
         import alerts
         alerts.initialise(self)
         decisions.merge_duplicates(self)
+        import plans
+        plans.initialise(self)
         import coverage
         coverage.initialise(self)
         self.repair_names()

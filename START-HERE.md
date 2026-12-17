@@ -20,7 +20,7 @@ The menu on the left has six sections. Each section's options run across the top
 - **Late and removed** lists papers that appeared after the deadline and papers that have gone from a meeting page.
 - **Add downloaded papers** files papers you saved yourself into the right meeting.
 
-**Decisions** (ModernGov councils only) follows the council's register of decisions taken by officers under delegated powers. See [Officer decisions](#officer-decisions) below.
+**Decisions** (ModernGov councils only) follows the council's register of decisions taken by officers under delegated powers. See [Officer decisions](#officer-decisions) below. **Forthcoming** shows what the council plans to decide and when: see [Forthcoming decisions](#forthcoming-decisions).
 
 **Search** looks inside papers and decision notices already in your archive, together or separately. Open **Narrow the papers** to filter by committee and meeting date, or to change the order.
 
@@ -109,6 +109,14 @@ Once you have checked officer decisions once, automatic checks include them. Unt
 None of these flags proves a rule was broken. The law asks for officer decision records to be made available, but the timing rules depend on the kind of decision and on your council's constitution.
 
 Not every ModernGov council publishes an officer decisions register. If yours does not, the check says so and records nothing. The register's address and layout were checked for Bristol only.
+
+## Forthcoming decisions
+
+ModernGov councils list the decisions they plan to make, with the date each is due. Open **Decisions → Forthcoming**, click **Open the list**, then click the Council Archive button in Chrome. The app records every item on the list, then reads up to 20 items' own pages with any documents attached. The automatic checks do not read this list.
+
+Each later read is compared with the one before, so the app can show items that are new, have moved to another date or have gone. An item can leave the list because it was decided, withdrawn, renamed or listed again under a new number, so a disappearance is not proof that a rule was broken. If you filter the council's page, the items it shows are recorded but nothing is counted as gone.
+
+Forward plan items named in the council's email alerts are kept too, under **Only seen in email alerts**. Once you have read the list for the first time, **To do** suggests reading it again each week.
 
 ## Coverage limits
 

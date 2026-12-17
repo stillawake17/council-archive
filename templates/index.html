@@ -215,6 +215,17 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 </section>
 
 <!-- DECISIONS -->
+<section data-pane="decisions/forthcoming" class="panel">
+<p>What the council says it plans to decide, and when. Open the list, then click the Council Archive button in Chrome's toolbar.</p>
+<div class="bar"><a class="button" href="#" id="planslink" target="_blank" rel="noopener">Open the list</a><span class="muted" id="plansread"></span></div>
+<div class="bar low" style="margin-top:22px"><div class="grow"><label class="field" for="plansq">Find an item</label><input id="plansq" type="search" placeholder="Words from the title or details"></div>
+<div><label class="field" for="planswindow">Show</label><select id="planswindow"><option value="listed">On the list now</option><option value="recent">New, changed or gone in the last 30 days</option><option value="gone">No longer on the list</option><option value="alerts">Only seen in email alerts</option><option value="all">Everything</option></select></div>
+<button class="secondary" id="planscsv">Save list (.csv)</button></div>
+<div class="bar wide"><label class="bar"><input type="checkbox" id="planswatched"> Mentions my watch-words</label></div>
+<p id="planssummary" class="muted"></p>
+<details class="how"><summary>How this works</summary><p>Each time you read the list, the app compares it with the last time and records items that are new, have changed or have gone. “Appeared between” means the item was absent at one read and present at the next.</p><p>An item can leave the list because the decision was made, or because it was withdrawn, renamed or listed again under a new number. Going from the list is not proof that a rule was broken.</p><p>Items only seen in email alerts were published on a forward plan, but were not on the list when you read it. Many are old.</p></details>
+<div id="planslist"></div>
+</section>
 <section data-pane="decisions/register" class="panel">
 <h2>Read it in Chrome</h2>
 <p>Open the register, then click the Council Archive button in Chrome's toolbar. It records every notice listed and reads the next 20 unread ones with their PDFs. Click again for the next 20.</p>
@@ -252,7 +263,7 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 <div><label class="field" for="searchsort">Order</label><select id="searchsort"><option value="relevance">Best match</option><option value="newest">Newest meetings first</option><option value="oldest">Oldest meetings first</option></select></div></div>
 <label class="bar" style="margin-top:10px"><input type="checkbox" id="issues"> Only papers needing attention</label><p class="muted">Date filters leave out papers with no known meeting date.</p></details>
 <p class="muted">Put phrases in quotation marks. Search covers what is already in your archive. In papers, separate words must be on the same page.</p></form>
-<div class="panel" data-pane="search/all search/decisions" id="searchdecisions"><h2 id="dsearchsummary">Decisions</h2><div id="dresults"></div></div>
+<div class="panel" data-pane="search/all search/decisions" id="searchdecisions"><h2 id="dsearchsummary">Decisions</h2><div id="dresults"></div><div id="presults"></div></div>
 <div class="panel" data-pane="search/all search/papers"><div class="bar"><h2 style="margin:0" id="searchsummary">Papers</h2><span class="spacer"></span><button class="secondary" id="searchselect">Select all on this page</button></div>
 <div id="results"></div><div class="bar" style="margin-top:12px"><button class="secondary" id="prev">Previous</button><span id="pageinfo"></span><button class="secondary" id="next">Next</button></div></div>
 </section>
@@ -263,7 +274,7 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 <p>Saves a council page and its papers in one click, for websites that block this app. Keep this app open while you use it.</p>
 <div class="bar"><button class="secondary" id="openbutton">Open the Chrome button folder</button><span class="muted" id="buttonpath"></span></div>
 <details class="how"><summary>Set it up once</summary><ol style="padding-left:20px"><li>Click <b>Open the Chrome button folder</b> above.</li><li>In Chrome, go to <code>chrome://extensions</code> and turn on <b>Developer mode</b> (top right).</li><li>Click <b>Load unpacked</b> and choose the folder that opened.</li><li>Click the jigsaw icon in Chrome's toolbar and pin <b>Council Archive: save this meeting</b>.</li><li>After updating this app, click the reload arrow on the button's card in <code>chrome://extensions</code>.</li></ol></details>
-<details class="how"><summary>Where you can use it</summary><ul style="padding-left:20px"><li><b>A meeting page:</b> saves every paper, including those only on an agenda item's full list of documents. A cancelled meeting is noted on the Meetings page.</li><li><b>The officer decisions register:</b> records the notices listed, then reads the next 20 unread notices and their PDFs.</li><li><b>One officer decision notice:</b> saves that notice and its PDFs.</li></ul><p>It saves one paper at a time with a short pause, using your own browser, and records when you saw the page and what it listed, as evidence of when things were published.</p></details></div>
+<details class="how"><summary>Where you can use it</summary><ul style="padding-left:20px"><li><b>A meeting page:</b> saves every paper, including those only on an agenda item's full list of documents. A cancelled meeting is noted on the Meetings page.</li><li><b>The officer decisions register:</b> records the notices listed, then reads the next 20 unread notices and their PDFs.</li><li><b>The forthcoming decisions list:</b> records what is planned and when, then reads each item's details and documents. Open it from Decisions › Forthcoming.</li><li><b>One officer decision notice:</b> saves that notice and its PDFs.</li></ul><p>It saves one paper at a time with a short pause, using your own browser, and records when you saw the page and what it listed, as evidence of when things were published.</p></details></div>
 <div class="panel"><h2>Watch-words <span class="muted" id="watchcount"></span></h2>
 <p>Papers and notices that mention these words or phrases are flagged. Put one on each line.</p>
 <textarea id="watchterms" rows="4" style="width:100%" aria-label="Watch-words, one per line" placeholder="Ashton Court&#10;exempt&#10;Temple Quarter"></textarea>
@@ -657,7 +668,7 @@ async function searchDecisions(){
     if(!d.total)box.append(el('p','No decision notices match.','muted'));
     if(d.total>d.decisions.length){if(some){const b=el('button','Show all '+d.total.toLocaleString()+' notices','secondary');b.onclick=()=>show('search','decisions');box.append(b)}else box.append(el('p','The first '+d.decisions.length+' are shown. Add a word to narrow it.','muted'))}
   }catch(e){$('notice').textContent=e.message}}
-function runSearch(){if(tab!=='decisions')search();if(tab!=='papers')searchDecisions()}
+function runSearch(){if(tab!=='decisions')search();if(tab!=='papers'&&status0.system!=='cmis'){searchDecisions();searchPlans()}}
 $('searchform').onsubmit=e=>{e.preventDefault();offset=0;runSearch()};
 for(const id of['searchsort','issues','searchfrom','searchto'])$(id).onchange=()=>{offset=0;search()};
 searchPicker.onchange=()=>{offset=0;search()};
@@ -665,6 +676,50 @@ $('prev').onclick=()=>{offset=Math.max(0,offset-30);search()};$('next').onclick=
 $('searchselect').onclick=()=>{for(const r of searchResults)selectPaper({url:r.url,doc_id:r.id,title:r.title},true);refreshTray()};
 
 // ---------- OFFICER DECISIONS ----------
+// ---------- FORTHCOMING DECISIONS ----------
+let plansShown=[],plansSeq=0;
+function planRow(r){
+  const card=el('article',undefined,'result'),row=el('div',undefined,'paper decision'),main=el('div'),title=el('div',undefined,'title');
+  title.append(link(r.title||('Item '+r.number),r.url));
+  if(r.previous_check&&Date.now()-new Date(r.first_seen)<30*864e5)title.append(' ',el('span','New','pill new'));
+  if(/^y/i.test(r.key_decision))title.append(' ',el('span','Key decision','pill upcoming'));
+  if(/^y/i.test(r.urgent))title.append(' ',el('span','Urgent','pill late'));
+  if(r.missing_since)title.append(' ',el('span','No longer on the list','pill late'));
+  main.append(title);
+  if(r.due_text)main.append(el('div','Decision due '+(r.due&&/^\d/.test(r.due_text)?ukDay(r.due):r.due?r.due_text.replace(/[\d/]+\s*$/,'')+ukDay(r.due):r.due_text)+(r.maker?', '+r.maker:'')));
+  main.append(el('div',[r.published?'Notice published '+ukDay(r.published):'',r.status].filter(Boolean).join(' · '),'meta'));
+  main.append(el('div',r.previous_check?'Appeared between '+when(r.previous_check)+' and '+when(r.first_seen):r.alerted?'In the council\'s email alert of '+when(r.alerted):'First seen '+when(r.first_seen),'meta'));
+  for(const c of r.changes)main.append(el('p',['details','documents'].includes(c.field)?'The '+c.field+' changed, seen '+when(c.detected)+'. Earlier versions are kept in the archive folder.':'The '+c.field+' changed from “'+(c.before||'blank')+'” to “'+(c.after||'blank')+'”, seen '+when(c.detected)+'.','warning'));
+  if(r.missing_since)main.append(el('p','Not on the list when you read it '+when(r.missing_since)+'. It may have been decided, withdrawn or renamed.','warning'));
+  for(const d of r.decisions){const p=el('p','Decision notice: ');p.append(link(d.number+' '+(d.title||''),d.url),d.published?', published '+ukDay(d.published):'');main.append(p)}
+  if(r.watch.length)main.append(el('p','Mentions: '+r.watch.join(', '),'excerpt'));
+  if(r.other.Summary)main.append(el('p',r.other.Summary.length>400?r.other.Summary.slice(0,400)+'…':r.other.Summary,'excerpt'));
+  const facts=Object.entries(r.other).filter(([k,v])=>k!=='Summary'||v.length>400);if(facts.length){const more=el('details');more.append(el('summary','Full details'));for(const[k,v]of facts)more.append(el('h4',k),el('p',v));main.append(more)}
+  if(r.documents.length){const att=el('div','Documents: ','attached');for(const d of r.documents){const name=cleanTitle(d.title).name;att.append(d.doc_id?link(name,pdfUrl(d.doc_id)):link(name+' (on the council site; not in your archive yet)',d.url),' ')}main.append(att)}
+  const acts=el('div',undefined,'actions'),find=el('button','Search for this','link');find.onclick=()=>{$('q').value=r.title.replace(/"/g,'');show('search','all')};
+  acts.append(find,link('Council site',r.url));row.append(main,acts);card.append(row);return card}
+async function loadPlans(){
+  if(!council())return;const key=council(),seq=++plansSeq,list=$('planslist'),w=$('planswindow').value;
+  try{const d=await get('/api/plans',{window:w,q:$('plansq').value,watched:$('planswatched').checked?'1':''});
+    if(key!==council()||seq!==plansSeq)return;plansShown=d.items;$('planslink').href=d.page;
+    $('plansread').textContent=d.last_read?'Last read '+ago(d.last_read)+', '+when(d.last_read)+'.'+(d.unread?' '+plural(d.unread,'item page')+' still to read.':''):'Not read yet.';
+    list.replaceChildren(...d.items.map(planRow));
+    $('planssummary').textContent=!d.last_read&&w==='listed'?(d.counts.alerts?plural(d.counts.alerts,'item')+' from your email alerts '+(d.counts.alerts===1?'is':'are')+' under “Only seen in email alerts”.':''):plural(d.total,'item')+' shown'+(d.total>d.items.length?' (first '+d.items.length+')':'')+(w==='listed'?', soonest first':'')+'.';
+  }catch(e){if(key===council()){list.replaceChildren();$('planssummary').textContent=e.message}}}
+for(const id of['planswindow','planswatched'])$(id).onchange=loadPlans;
+let plansTimer;$('plansq').oninput=()=>{clearTimeout(plansTimer);plansTimer=setTimeout(loadPlans,300)};
+$('planscsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const head=['Number','Title','Decision due','Decision maker','Notice published','Status','Urgent','Key decision','First seen','Previous read','No longer on the list since','In email alert','Changes','Decision notices','Watch-words','Council page'];
+  const rows=plansShown.map(r=>[r.number,r.title,r.due_text,r.maker,r.published,r.status,r.urgent,r.key_decision,r.first_seen,r.previous_check,r.missing_since,r.alerted,r.changes.map(c=>c.detected+' '+c.field+(['details','documents'].includes(c.field)?'':': '+c.before+' > '+c.after)).join('; '),r.decisions.map(d=>d.number).join(' '),r.watch.join('; '),r.url]);
+  const url=URL.createObjectURL(new Blob(['\ufeff'+[head,...rows].map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'})),a=el('a');
+  a.href=url;a.download=council()+'-forthcoming-decisions-'+isoDay(new Date())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+async function searchPlans(){
+  const q=$('q').value.trim(),box=$('presults');box.replaceChildren();if(!q||!council())return;const key=council();
+  try{const d=await get('/api/plans',{window:'all',q,limit:50});if(key!==council()||q!==$('q').value.trim()||view!=='search'||!d.total)return;
+    box.replaceChildren(el('h2','Forthcoming and past plan items: '+plural(d.total,'item')),...d.items.slice(0,tab==='all'?5:50).map(planRow));
+    if(tab==='all'&&d.total>5){const b=el('button','Show more','secondary');b.onclick=()=>show('search','decisions');box.append(b)}
+  }catch(e){}}
+
 let decisionsShown=[],decisionSeq=0;
 function ukDay(s){return s&&/^\d{4}-\d{2}-\d{2}$/.test(s)?day(s):(s||'')}
 function decisionRow(r){
@@ -678,6 +733,7 @@ function decisionRow(r){
   const gap=r.gap_days===null||r.gap_days===undefined?'':r.gap_days===0?'published the same day':'published '+plural(r.gap_days,'day')+' after the decision';
   main.append(el('div',[r.maker,r.decided?'Decided '+ukDay(r.decided):'',r.published?'Published '+ukDay(r.published):'',gap].filter(Boolean).join(' · '),'meta'));
   main.append(el('div',[r.status,r.call_in?'Subject to call-in: '+r.call_in:'',r.read?'':'Notice not read yet'].filter(Boolean).join(' · '),'meta'));
+  if(r.plan){const p=el('div','From the forthcoming decisions list: ','meta');p.append(link('item '+r.plan.number,r.plan.url),(r.plan.published?', notice published '+ukDay(r.plan.published):'')+(r.plan.due_text?', due '+r.plan.due_text:''));main.append(p)}
   if(r.alerted)main.append(el('div','In the council\'s email alert of '+when(r.alerted),'meta'));
   main.append(el('div',(r.loaded&&!r.previous_check&&r.first_seen===r.loaded?'Loaded from a page you saved, '+when(r.loaded):appeared(r))+(r.lag?' · A check on '+when(r.previous_check)+' did not find it, although the notice says it was published on '+ukDay(r.published)+'.':''),'meta'));
   if(r.changed)main.append(el('p','Changed on the council site '+when(r.changed)+(r.changes?': '+r.changes:'')+'. Earlier versions are kept in the archive folder.','warning'));
@@ -865,7 +921,7 @@ const SECTIONS={
   todo:['To do',[['next','What to do next'],['finds','New finds']]],
   meetings:['Meetings',[['needs','Needs collecting'],['soon','Not due yet'],['done','Done'],['all','All meetings']]],
   papers:['Papers',[['new','New'],['late','Late and removed'],['add','Add downloaded papers']]],
-  decisions:['Decisions',[['all','All notices'],['gone','No longer listed'],['late','Published late'],['register','Read the register']]],
+  decisions:['Decisions',[['all','All notices'],['forthcoming','Forthcoming'],['gone','No longer listed'],['late','Published late'],['register','Read the register']]],
   search:['Search',[['all','Everything'],['papers','Papers'],['decisions','Decisions']]],
   tools:['Tools',[['setup','Set-up'],['problems','Problems'],['upkeep','Upkeep'],['history','History']]]};
 function at(place){return view+'/'+tab===place}
@@ -883,7 +939,7 @@ function show(v,t,{keep=false}={}){
   const place='#'+v+'/'+t;if(!keep&&location.hash!==place)history.pushState(null,'',place);if(moved)window.scrollTo(0,0);
   return loadView()}
 function loadView(){
-  const what={todo:loadTodo,meetings:tab==='all'?loadAllMeetings:loadCoverage,papers:{new:loadNews,late:()=>{loadLate();loadRemoved()},add:loadInbox}[tab],decisions:loadDecisions,search:runSearch,
+  const what={todo:loadTodo,meetings:tab==='all'?loadAllMeetings:loadCoverage,papers:{new:loadNews,late:()=>{loadLate();loadRemoved()},add:loadInbox}[tab],decisions:tab==='forthcoming'?loadPlans:loadDecisions,search:runSearch,
     tools:{setup:loadMail,problems:loadProblems,upkeep:refreshOCR,history:()=>{loadRuns();loadReplacements()}}[tab]}[view];
   return what&&what()}
 function fromAddress(){const[v,t]=location.hash.slice(1).split('/');show(v,t,{keep:true})}
@@ -904,6 +960,7 @@ async function loadTodo(){
     if(!d.known)jobs.push(['Build the list of meetings','This council is new to the archive. The first step reads its committees and meetings.',()=>{const b=el('button','Build the list');b.onclick=()=>job('rescan');return b}]);
     if(d.meetings)jobs.push(['Collect papers for '+plural(d.meetings,'meeting'),'Next: '+(d.next.committee||'Committee unknown')+', '+d.next.label+'. Open its page, then click the Council Archive button in Chrome.',cls=>{const a=link('Open meeting page',d.next.url);a.className='button'+cls;return d.meetings>1?[a,goTo('See all '+d.meetings,'meetings','needs','link')]:[a,goTo('Already done?','meetings','needs','link')]}]);
     if(x&&x.due)jobs.push(['Read the decisions register',(x.last_read?'Last read '+ago(x.last_read)+'.':'Not read yet.')+(x.unread?' '+plural(x.unread,'notice')+' listed but not read.':'')+' Open it, then click the Council Archive button in Chrome.',cls=>{const a=link('Open the register',registerUrl());a.className='button'+cls;return[a,goTo('Other ways','decisions','register','link')]}]);
+    const f=d.plans;if(f&&f.due)jobs.push(['Read the forthcoming decisions list','Last read '+ago(f.last_read)+'.'+(f.unread?' '+plural(f.unread,'item page')+' still to read.':'')+' Open it, then click the Council Archive button in Chrome.',cls=>{const a=link('Open the list',new URL('mgDelegatedDecisions.aspx?RP=0&K=0&DM=0&HD=0&DS=1&Next=true&H=0&META=mgforthcomingdecisions&V=0&bcr=1',profiles.find(p=>p.id===council()).meetings_url).href);a.className='button'+cls;return[a,goTo('See items','decisions','forthcoming','link')]}]);
     if(d.inbox)jobs.push(['File '+plural(d.inbox,'downloaded paper'),'Waiting in your inbox folder until you choose the meeting.',cls=>goTo('File papers','papers','add',cls.trim())]);
     if(d.news.unsaved)jobs.push(['Save '+plural(d.news.unsaved,'new paper'),'Found in the last 7 days but not yet in your archive.',cls=>goTo('See new papers','papers','new',cls.trim())]);
     next.replaceChildren();
@@ -918,6 +975,7 @@ async function loadTodo(){
     if(d.removed)found.push(task(plural(d.removed,'paper')+' removed from meeting pages','Not counting routine agenda packs.',goTo('See removed papers','papers','late')));
     if(x&&x.new)found.push(task(plural(x.new,'new decision notice'),x.changed?plural(x.changed,'notice')+' also changed on the council site.':'First seen this week.',goTo('See decisions','decisions','all')));
     if(x&&x.gone_new)found.push(task(plural(x.gone_new,'decision')+' no longer on the register','Noticed this week. '+x.gone+' in total.',goTo('See which','decisions','gone')));
+    if(f&&(f.new||f.changed||f.gone))found.push(task('Forthcoming decisions: '+[f.new?f.new+' new':'',f.changed?f.changed+' changed':'',f.gone?f.gone+' no longer listed':''].filter(Boolean).join(', '),'Noticed this week.',goTo('See which','decisions','forthcoming')));
     finds.replaceChildren(...(found.length?found:[el('p','Nothing new in the last 7 days.','muted')]));
   }catch(e){if(key===council())next.replaceChildren(el('p',e.message,'warning'))}}
 // The register's address sits beside the council's other pages.

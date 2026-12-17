@@ -45,6 +45,9 @@ def initialise(a):
         if 'loaded' not in [r[1] for r in db.execute('PRAGMA table_info(decisions)')]:
             # When a notice came from a page saved by hand rather than from a check of the website.
             db.execute("ALTER TABLE decisions ADD COLUMN loaded TEXT DEFAULT ''")
+        if 'issue' not in [r[1] for r in db.execute('PRAGMA table_info(decisions)')]:
+            # The council's issue number, shared with the forthcoming decisions list when a notice was made from it.
+            db.execute('ALTER TABLE decisions ADD COLUMN issue INTEGER')
     saved_folder(a).mkdir(parents=True, exist_ok=True)
 
 
@@ -179,6 +182,8 @@ def parse_notice(html, base):
     for u, t in parse_links(body, base):
         if reader.document(u): docs.setdefault(canonical(u), t or 'Decision document')
     notice['documents'] = [dict(url=u, title=t) for u, t in docs.items()]
+    issue = re.search(r'(?i)mgIssueHistoryHome\.aspx\?(?:[^"\'>]*?&(?:amp;)?)?IId=(\d+)', html)
+    notice['issue'] = int(issue.group(1)) if issue else None
     notice['recognised'] = bool(notice['maker'] or notice['decided'] or notice['published']) and 'decision' in html.lower()
     return notice
 
@@ -264,6 +269,7 @@ def record_notice(a, url, notice, html, checked):
             db.execute('INSERT INTO decision_text VALUES(?,?,?)', (url, notice['title'] or old['title'], body))
         else:
             db.execute('UPDATE decisions SET read=? WHERE url=?', (checked, url))
+        if notice.get('issue'): db.execute('UPDATE decisions SET issue=? WHERE url=?', (notice['issue'], url))
     return result
 
 
@@ -582,6 +588,8 @@ def listing(a, window='all', query='', watch=(), watched=False, key_only=False, 
         if lag_only and not r['lag']: continue
         if gone_only and not r['missing_since']: continue
         result.append(r)
+    import plans
+    plans.annotate(a, result[:limit])
     with a.connect() as db: known = bool(db.execute('SELECT 1 FROM decisions LIMIT 1').fetchone())
     return dict(decisions=result[:limit], total=len(result), run=run, tracked=tracked(a) or known, folder=str(saved_folder(a)),
                 register=urljoin(a.profile['meetings_url'], 'mgListOfficerDecisions.aspx?bcr=1&BAM=0'),

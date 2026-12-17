@@ -19,9 +19,15 @@ def summary(a, watch=(), today=None):
     removed = [r for r in a.removals() if r['missing_since'] >= since and not r['routine'] and not r['returned']]
     return dict(
         meetings=len(needs), next=needs[0] if needs else None, known=bool(a.meeting_rows()),
-        inbox=len(a.inbox_files()), decisions=_decisions(a, since),
+        inbox=len(a.inbox_files()), decisions=_decisions(a, since), plans=_plans(a, since),
         news=dict(total=news['total'], mentions=news['mentions'], unsaved=sum(not p['saved'] and not p.get('removed') for p in news['papers'])),
         late=sum(p['status'] == 'late' for p in papers), unclear=sum(p['status'] != 'late' for p in papers), removed=len(removed))
+
+
+def _plans(a, since):
+    """The forthcoming decisions list, or None if this council's website has no such list."""
+    import plans
+    return plans.counts(a, since) if a.profile.get('system') == 'moderngov' else None
 
 
 def _decisions(a, since):
