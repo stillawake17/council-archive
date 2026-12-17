@@ -1,24 +1,28 @@
 """Forthcoming decisions: what a ModernGov council says it plans to decide, and when.
 
-The list (mgDelegatedDecisions.aspx, status "Forthcoming decisions") gives each item's title, when notice of it
-was published, its status and when the decision is due. Each item has its own page (mgIssueHistoryHome.aspx?IId=n).
-The council's email alerts also name forward plan items, by the same number. Decision notices carry an
-issue number too, so the few made directly from an item here can be linked to it without guessing from titles.
+The source is the council's forward plans. mgPlansHome.aspx links to each committee's page (mgListPlans.aspx), which
+lists the plans it has published in a year; each plan (mgListPlanItems.aspx?PlanId=n) lists its items and has a printed
+PDF copy. A plan's page stays live after it is published: outcomes are filled in and items can be added. Each item has
+its own page (mgIssueHistoryHome.aspx?IId=n). The council's email alerts name items by the same number.
 
-Everything is read from pages the user opened in their own browser, through the Chrome button. A read of the list
-only counts as a check, and items are only counted as gone, if the page was showing the whole list."""
+The council's "forthcoming decisions" list (mgDelegatedDecisions.aspx) is read too, but only for what it adds. It shows
+items from recently updated plans, not everything planned, so an item missing from it means nothing.
+
+Everything is read from pages the user opened in their own browser, through the Chrome button."""
 import hashlib, html as entities, json, re
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import urljoin, urlparse, parse_qsl
 
-ITEM_LIMIT = 20      # item pages read per click, as for decision notices
+ITEM_LIMIT = 20      # plans or item pages read per click, as for decision notices
 REREAD_DAYS = 14     # an item still on the list is read again after this long, to catch added documents and edits
-CHECK_DAYS = 7       # suggest reading the list again after this many days
-COMMITTEE = 'Forthcoming decisions'
-LIST = 'mgDelegatedDecisions.aspx?RP=0&K=0&DM=0&HD=0&DS=1&Next=true&H=0&META=mgforthcomingdecisions&V=0&bcr=1'
+CHECK_DAYS = 7       # suggest reading the plans again after this many days
+RECENT_DAYS = 30
+COMMITTEE = 'Forward plans'
+HOME = 'mgPlansHome.aspx?bcr=1'
 LISTED = ('title', 'published', 'urgent', 'status', 'due_text')     # what the list itself shows
+UNDECIDED = ('', 'for determination')
 NAMES = dict(title='title', published='notice date', urgent='urgent', status='status', due_text='due date',
-             maker='decision maker', key_decision='key decision', other='details', documents='documents')
+             maker='decision maker', restriction='restriction', officer='lead officer', key_decision='key decision', other='details', documents='documents')
 
 
 def initialise(a):
@@ -31,7 +35,17 @@ def initialise(a):
             alerted TEXT DEFAULT '', read TEXT DEFAULT '', fingerprint TEXT DEFAULT '', changed TEXT DEFAULT '');
         CREATE TABLE IF NOT EXISTS plan_checks(checked TEXT, listed INTEGER);
         CREATE TABLE IF NOT EXISTS plan_changes(number INTEGER, detected TEXT, field TEXT, before TEXT, after TEXT);
+        CREATE TABLE IF NOT EXISTS plan_docs(id INTEGER PRIMARY KEY, url TEXT, committee TEXT DEFAULT '', title TEXT DEFAULT '',
+            period TEXT DEFAULT '', pdf TEXT DEFAULT '', first_seen TEXT, read TEXT DEFAULT '', fingerprint TEXT DEFAULT '');
+        CREATE TABLE IF NOT EXISTS plan_entries(plan INTEGER, number INTEGER, due_text TEXT DEFAULT '', first_seen TEXT,
+            previous_check TEXT DEFAULT '', missing_since TEXT DEFAULT '', PRIMARY KEY(plan, number));
         ''')
+        if 'plan' not in [c[1] for c in db.execute('PRAGMA table_info(plan_items)')]:
+            for c in ("restriction TEXT DEFAULT ''", "officer TEXT DEFAULT ''", 'plan INTEGER DEFAULT 0'): db.execute('ALTER TABLE plan_items ADD COLUMN ' + c)
+            # Version 2.1.0 took the forthcoming list for the whole list, so what it noted as gone or newly appeared was unsound.
+            db.execute("UPDATE plan_items SET missing_since='', previous_check=''")
+            db.execute("UPDATE plan_items SET status='' WHERE lower(status)='for determination'")
+            db.execute('DELETE FROM plan_checks')
 
 
 # ---- Reading the council's pages ----
@@ -46,7 +60,19 @@ def number(url):
 
 def item_url(home, n): return urljoin(home, f'mgIssueHistoryHome.aspx?IId={n}&Opt=0')
 def is_list(url): return urlparse(url).path.lower().endswith('/mgdelegateddecisions.aspx')
-def is_plan_index(url): return urlparse(url).path.lower().rsplit('/', 1)[-1] in ('mgplanshome.aspx', 'mglistplans.aspx', 'mglistplanitems.aspx')
+
+
+def index_kind(url):
+    """'home' (every committee), 'committee' (its plans for a year), 'plan' (one plan's items), or None."""
+    return {'mgplanshome.aspx': 'home', 'mglistplans.aspx': 'committee', 'mglistplanitems.aspx': 'plan'}.get(urlparse(url).path.lower().rsplit('/', 1)[-1])
+
+
+def plan_number(url):
+    v = {k.lower(): v for k, v in parse_qsl(urlparse(url).query)}.get('planid', '')
+    return int(v) if v.isdigit() and index_kind(url) == 'plan' else None
+
+
+def plan_url(home, n): return urljoin(home, f'mgListPlanItems.aspx?PlanId={n}')
 
 
 def _chosen(html, name):
@@ -61,21 +87,60 @@ def _chosen(html, name):
 
 def _field(html, name):
     m = re.search(r'(?is)<input\b[^>]*\bname\s*=\s*["\']%s["\'][^>]*>' % name, html)
-    if not m: return None, ''
-    v = re.search(r'(?is)\bvalue\s*=\s*"([^"]*)"', m.group())
-    return m.group(), entities.unescape(v.group(1)).strip() if v else ''
+    v = m and re.search(r'(?is)\bvalue\s*=\s*"([^"]*)"', m.group())
+    return entities.unescape(v.group(1)).strip() if v else ''
 
 
-def showing(html, today=None):
-    """What the page is set to show: 'all' forthcoming decisions, 'some' of them (filtered), or 'other' decisions."""
-    if _chosen(html, 'DecStatus') != '1': return 'other'
-    tag, _ = _field(html, 'KeyDec')
-    if tag and re.search(r'(?i)\schecked\b', tag): return 'some'
-    if _field(html, 'TitleContains')[1] or _chosen(html, 'DecMaker') not in ('0', None): return 'some'
-    from decisions import uk_date
-    days = [uk_date(d) for d in re.findall(r'\d{1,2}/\d{1,2}/\d{4}', _field(html, 'DateRange')[1])]
-    if len(days) == 2 and not days[0] <= (today or date.today()).isoformat() <= days[1]: return 'some'
-    return 'all'
+def _links(html, home):
+    """[(address, text, what follows it inside its list entry)] for every link on the page."""
+    from decisions import text
+    for href, label, rest in re.findall(r'(?is)<a\b[^>]*\bhref\s*=\s*"([^"]*)"[^>]*>(.*?)</a>((?:(?!<a\b|</li>).)*)', html):
+        yield urljoin(home, entities.unescape(href)), text(label), text(rest)
+
+
+def parse_home(html, home):
+    """[(address of a committee's plans, committee)]"""
+    return list({u: (u, t) for u, t, _ in _links(html, home) if index_kind(u) == 'committee' and t}.values())
+
+
+def parse_committee(html, home):
+    """(committee, [plans]) from a committee's page of plans."""
+    from decisions import text
+    head = re.search(r'(?is)<h2[^>]*class="[^"]*mgSubTitleTxt[^"]*"[^>]*>(.*?)</h2>', html)
+    committee = re.sub(r',\s*\d{4}\s*$', '', text(head.group(1))) if head else ''
+    plans = {plan_number(u): dict(id=plan_number(u), title=t, period=rest) for u, t, rest in _links(html, home) if plan_number(u) and t}
+    return committee, list(plans.values())
+
+
+def parse_plan(html, home):
+    """One plan: its number, title, committee, printed copy and items. 'whole' is False if the page is filtered."""
+    from decisions import text, uk_date
+    from archive import canonical
+    n = _field(html, 'hPlanId')
+    head = re.search(r'(?is)<h2[^>]*class="[^"]*mgSubTitleTxt[^"]*"[^>]*>(.*?)</h2>', html)
+    name = ' '.join(text(head.group(1)).split()) if head else ''
+    m = re.match(r'(.*?)\s*\((\d\d/\d\d/\d{4}) to (\d\d/\d\d/\d{4}),\s*(.+)\)$', name)
+    out = dict(id=int(n) if n.isdigit() else None, title=m.group(1) if m else name, committee=m.group(4) if m else '', items=[], pdf='')
+    out['pdf'] = next((canonical(u) for u, t, _ in _links(html, home) if '.pdf' in u.lower() and 'printed plan' in (t + u).lower()), '')
+    out['whole'] = _chosen(html, 'WardId') in ('0', '', None) and _chosen(html, 'DeptId') in ('0', '', None) and _chosen(html, 'ShowItems') in ('All', '', None)
+    table = re.search(r'(?is)<table\b[^>]*mgItemTable.*?</table>', html)
+    for row in re.split(r'(?i)<td\b[^>]*mgItemNumberCell', table.group())[1:] if table else []:
+        link = next(((number(u), t) for u, t, _ in _links(row, home) if number(u)), None)
+        if not link: continue
+        facts = {}
+        for label, value in re.findall(r'(?is)<span[^>]*class="[^"]*mgMainTxt[^"]*"[^>]*>(.*?)</span>(.*?)</p>', row):
+            facts[' '.join(text(label).rstrip(': ').split()).lower()] = ' '.join(text(value).split())
+        due = facts.get('decision due') or facts.get('decision', '')
+        day = re.search(r'\d{1,2} [A-Za-z]{3,9} \d{4}', due)
+        if day:
+            try: day = datetime.strptime(' '.join([day.group().split()[0], day.group().split()[1][:3], day.group().split()[2]]), '%d %b %Y').strftime('%d/%m/%Y')
+            except ValueError: day = None
+        due_text = re.sub(r'\d{1,2} [A-Za-z]{3,9} \d{4}', day, due) if day else due     # written as the forthcoming list writes it
+        published = facts.get('notice of proposed decision first published', '')
+        out['items'].append(dict(number=link[0], title=link[1], maker=facts.get('decision maker', ''), due_text=due_text, due=uk_date(due_text),
+                                 officer=facts.get('lead officer', ''), status='' if facts.get('decision status', '').lower() in UNDECIDED else facts['decision status'], published=uk_date(published) or published,
+                                 restriction=re.sub(r'\s*-\s*(view reasons)?\s*$', '', facts.get('anticipated restriction', ''))))
+    return out
 
 
 def parse_list(html, home):
@@ -96,6 +161,7 @@ def parse_list(html, home):
         for k, i in where.items(): item[k] = text(cells[i]) if i is not None and i < len(cells) else ''
         item['published'] = uk_date(item['published']) or item['published']
         item['due'] = uk_date(item['due_text'])
+        if item['status'].lower() in UNDECIDED: item['status'] = ''     # plans leave it blank; the list says "For Determination"
         found.setdefault(n, item)
     return list(found.values())
 
@@ -143,34 +209,105 @@ def _changes(db, n, before, after, fields, checked):
     return [m[2] for m in moved]
 
 
-def record_list(a, html, checked, today=None):
-    """Record the list as the user sees it. Only a page showing the whole list is a check others are compared with."""
-    what = showing(html, today)
-    if what == 'other':
-        raise ValueError('This page is not set to show forthcoming decisions, so nothing was recorded. Open it from Decisions › Forthcoming in the app.')
+def record_list(a, html, checked):
+    """Record the council's "forthcoming decisions" list. It shows only some of what is planned, so nothing is counted as gone."""
+    if _chosen(html, 'DecStatus') != '1':
+        raise ValueError('This page is not set to show forthcoming decisions, so nothing was recorded. Set Decision status to Forthcoming decisions, or open the forward plans from the app.')
     home = a.profile['meetings_url']; items = parse_list(html, home)
     if not items:
         raise ValueError('No forthcoming decisions were found on this page, so nothing was recorded. If it has Summary and Details tabs, choose Summary.')
-    folder = a.work / 'plan_pages' / 'list'; folder.mkdir(parents=True, exist_ok=True)
-    (folder / (checked.replace(':', '-') + '.html')).write_text(html, encoding='utf-8')
-    from_alerts(a)
-    new = []; changed = []; gone = []
+    _keep(a, 'list', checked, html); from_alerts(a)
+    new = []; changed = []
     with a.connect() as db:
-        last = db.execute('SELECT max(checked) FROM plan_checks').fetchone()[0] or ''
         for i in items:
             old = db.execute('SELECT * FROM plan_items WHERE number=?', (i['number'],)).fetchone()
             if not old:
-                db.execute('INSERT INTO plan_items(number,url,first_seen,previous_check) VALUES(?,?,?,?)',
-                           (i['number'], item_url(home, i['number']), checked, last if what == 'all' else ''))
-                new.append(i['title'])
-            elif old['listed'] and _changes(db, i['number'], old, i, LISTED, checked): changed.append(i['title'])
-            db.execute("UPDATE plan_items SET title=?,published=?,urgent=?,status=?,due=?,due_text=?,listed=?,missing_since='' WHERE number=?",
+                db.execute('INSERT INTO plan_items(number,url,first_seen) VALUES(?,?,?)', (i['number'], item_url(home, i['number']), checked)); new.append(i['title'])
+            elif (old['listed'] or old['plan']) and _changes(db, i['number'], old, i, LISTED, checked): changed.append(i['title'])
+            db.execute('UPDATE plan_items SET title=?,published=?,urgent=?,status=?,due=?,due_text=?,listed=? WHERE number=?',
                        (i['title'], i['published'], i['urgent'], i['status'], i['due'], i['due_text'], checked, i['number']))
-        if what == 'all':
-            for r in db.execute("SELECT number,title FROM plan_items WHERE listed<>'' AND listed<? AND missing_since=''", (checked,)).fetchall():
-                db.execute('UPDATE plan_items SET missing_since=? WHERE number=?', (checked, r['number'])); gone.append(r['title'])
-            db.execute('INSERT INTO plan_checks VALUES(?,?)', (checked, len(items)))
-    return dict(listed=len(items), new=new if last else [], first=not last, changed=changed, gone=gone, complete=what == 'all')
+    return dict(listed=len(items), new=new, changed=changed)
+
+
+def _keep(a, folder, checked, html):
+    folder = a.work / 'plan_pages' / folder; folder.mkdir(parents=True, exist_ok=True)
+    (folder / (checked.replace(':', '-') + '.html')).write_text(html, encoding='utf-8')
+
+
+def record_home(a, html, checked):
+    """The page linking to every committee's plans. Reading it counts as the regular check."""
+    found = parse_home(html, a.profile['meetings_url'])
+    if not found: raise ValueError('No committees were found on this forward plans page, so nothing was recorded.')
+    with a.connect() as db: db.execute('INSERT INTO plan_checks VALUES(?,?)', (checked, len(found)))
+    return [dict(url=u, title=t) for u, t in found]
+
+
+def record_committee(a, html, checked):
+    """A committee's page of plans. Returns (committee, number of plans not seen before)."""
+    home = a.profile['meetings_url']; committee, found = parse_committee(html, home)
+    if not committee: raise ValueError('This page did not look like a list of forward plans, so nothing was recorded.')
+    new = 0
+    with a.connect() as db:
+        for p in found:
+            new += db.execute('INSERT OR IGNORE INTO plan_docs(id,url,first_seen) VALUES(?,?,?)', (p['id'], plan_url(home, p['id']), checked)).rowcount
+            db.execute('UPDATE plan_docs SET committee=?,title=?,period=? WHERE id=?', (committee, p['title'], p['period'], p['id']))
+    return committee, new
+
+
+def record_plan(a, html, checked):
+    """One plan and its items, as they stand now. Returns (plan, titles added to it since it was last read, titles removed, titles changed)."""
+    home = a.profile['meetings_url']; p = parse_plan(html, home)
+    if not p['id'] or not p['title']: raise ValueError('This page did not look like a forward plan, so nothing was recorded.')
+    from_alerts(a)
+    added = []; removed = []; changed = []; fp = hashlib.sha256(json.dumps(p, sort_keys=True).encode()).hexdigest()
+    with a.connect() as db:
+        db.execute('INSERT OR IGNORE INTO plan_docs(id,url,first_seen) VALUES(?,?,?)', (p['id'], plan_url(home, p['id']), checked))
+        doc = db.execute('SELECT * FROM plan_docs WHERE id=?', (p['id'],)).fetchone(); before = doc['read']
+        for i in p['items']:
+            n = i['number']; old = db.execute('SELECT * FROM plan_items WHERE number=?', (n,)).fetchone()
+            if not old: db.execute('INSERT INTO plan_items(number,url,first_seen) VALUES(?,?,?)', (n, item_url(home, n), checked))
+            # An older plan may show older details, so it never overwrites what a newer one said.
+            if not old or p['id'] >= old['plan']:
+                if old and (old['plan'] or old['listed']):
+                    # The list does not give these details, so they are only compared between plans.
+                    fields = ['title', 'published', 'due_text', 'status'] + (['maker', 'restriction', 'officer'] if old['plan'] else [])
+                    if _changes(db, n, old, i, fields, checked): changed.append(i['title'])
+                db.execute('UPDATE plan_items SET title=?,maker=?,published=?,status=?,due=?,due_text=?,restriction=?,officer=?,plan=? WHERE number=?',
+                           (i['title'], i['maker'], i['published'], i['status'], i['due'], i['due_text'], i['restriction'], i['officer'], p['id'], n))
+            if db.execute('INSERT OR IGNORE INTO plan_entries(plan,number,first_seen,previous_check) VALUES(?,?,?,?)', (p['id'], n, checked, before if p['whole'] else '')).rowcount and before and p['whole']:
+                added.append(i['title'])
+            db.execute("UPDATE plan_entries SET due_text=?,missing_since='' WHERE plan=? AND number=?", (i['due_text'], p['id'], n))
+        if p['whole'] and p['items']:
+            present = {i['number'] for i in p['items']}
+            for r in db.execute("SELECT e.number,i.title FROM plan_entries e JOIN plan_items i ON i.number=e.number WHERE e.plan=? AND e.missing_since=''", (p['id'],)).fetchall():
+                if r['number'] in present: continue
+                db.execute('UPDATE plan_entries SET missing_since=? WHERE plan=? AND number=?', (checked, p['id'], r['number'])); removed.append(r['title'])
+        if p['whole']:
+            db.execute("UPDATE plan_docs SET title=?,committee=COALESCE(NULLIF(?,''),committee),pdf=?,read=?,fingerprint=? WHERE id=?",
+                       (p['title'], p['committee'], p['pdf'], checked, fp, p['id']))
+        else: db.execute("UPDATE plan_docs SET title=?,pdf=? WHERE id=?", (p['title'], p['pdf'], p['id']))
+    if doc['fingerprint'] != fp: _keep(a, f"plan-{p['id']}", checked, html)
+    return p, added, removed, changed
+
+
+def plans_to_read(a, committee='', when=None):
+    """Plans to read next: each committee's latest, then older ones never read, newest first. The latest is read
+    again each time, because the council keeps its page up to date, but not twice within the hour."""
+    hour = ((when or datetime.now(timezone.utc)) - timedelta(hours=1)).isoformat()
+    with a.connect() as db: rows = [dict(r) for r in db.execute('SELECT id,url,title,committee,read FROM plan_docs ORDER BY id DESC')]
+    if committee: rows = [r for r in rows if r['committee'] == committee]
+    latest = {}
+    for r in rows: latest.setdefault(r['committee'], r['id'])
+    first = [r for r in rows if r['id'] == latest[r['committee']] and r['read'] < hour]
+    return first + [r for r in rows if r['id'] != latest[r['committee']] and not r['read']]
+
+
+def printed(a, n):
+    """The printed copy of a plan, labelled for the archive and Search, or None."""
+    with a.connect() as db: r = db.execute('SELECT * FROM plan_docs WHERE id=?', (n,)).fetchone()
+    if not r or not r['pdf']: return None
+    day = re.search(r'\d{1,2} [A-Za-z]+ \d{4}', r['title'])
+    return dict(url=r['pdf'], title=r['title'], committee=COMMITTEE, meeting=day.group() if day else r['period'])
 
 
 def to_read(a, watch=(), when=None):
@@ -178,8 +315,8 @@ def to_read(a, watch=(), when=None):
     Those mentioning a watch-word come first, then the soonest due."""
     old = ((when or datetime.now(timezone.utc)) - timedelta(days=REREAD_DAYS)).isoformat()
     with a.connect() as db:
-        rows = [dict(r) for r in db.execute("SELECT number,url,title,due FROM plan_items WHERE listed<>'' AND missing_since='' "
-                                            "AND (read='' OR read<? OR changed>read)", (old,))]
+        rows = [dict(r) for r in db.execute("SELECT number,url,title,due FROM plan_items WHERE listed<>'' AND (due='' OR due>=?) "
+                                            "AND (read='' OR read<? OR changed>read)", ((when or datetime.now(timezone.utc)).date().isoformat(), old))]
     words = [w.lower() for w in watch]
     rows.sort(key=lambda r: (not any(w in r['title'].lower() for w in words), r['due'] or '9999', r['number']))
     return rows
@@ -190,7 +327,7 @@ def record_item(a, url, html, checked):
     n = number(url); home = a.profile['meetings_url']; i = parse_item(html, url)
     if not n or not i['recognised']: raise ValueError('This page did not look like a forthcoming decision, so nothing was recorded.')
     from_alerts(a)
-    data = dict(maker=i['maker'], key_decision=i['key_decision'], other=json.dumps(i['other'], ensure_ascii=False),
+    data = dict(key_decision=i['key_decision'], other=json.dumps(i['other'], ensure_ascii=False),
                 documents=json.dumps(i['documents'], ensure_ascii=False))
     fp = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
     with a.connect() as db:
@@ -198,11 +335,10 @@ def record_item(a, url, html, checked):
         old = db.execute('SELECT * FROM plan_items WHERE number=?', (n,)).fetchone()
         result = 'new' if not old['fingerprint'] else 'changed' if old['fingerprint'] != fp else 'same'
         if result != 'same':
-            folder = a.work / 'plan_pages' / str(n); folder.mkdir(parents=True, exist_ok=True)
-            (folder / (checked.replace(':', '-') + '.html')).write_text(html, encoding='utf-8')
+            _keep(a, str(n), checked, html)
             if result == 'changed': _changes(db, n, old, data, data, checked)
-        db.execute('UPDATE plan_items SET maker=?,key_decision=?,other=?,documents=?,fingerprint=?,read=? WHERE number=?',
-                   (*data.values(), fp, checked, n))
+        db.execute("UPDATE plan_items SET key_decision=?,other=?,documents=?,fingerprint=?,read=?,maker=COALESCE(NULLIF(maker,''),?) WHERE number=?",
+                   (*data.values(), fp, checked, i['maker'], n))
         row = dict(db.execute('SELECT * FROM plan_items WHERE number=?', (n,)).fetchone(), documents=i['documents'])
     return row, result
 
@@ -228,44 +364,67 @@ def from_alerts(a):
 
 # ---- What the page shows ----
 
-WINDOWS = ('listed', 'recent', 'gone', 'alerts', 'all')
+WINDOWS = ('coming', 'recent', 'past', 'dropped', 'alerts', 'all')
 
 
-def listing(a, window='listed', query='', watch=(), watched=False, limit=1000):
+def listing(a, window='coming', query='', watch=(), watched=False, limit=1000, committee='', private=False, today=None):
     """Forthcoming decisions with the evidence for each, and any officer decision notice made from them."""
+    from decisions import days_between
     if window not in WINDOWS: raise ValueError('Choose which items to show.')
     from_alerts(a)
-    since = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+    today = (today or date.today()).isoformat()
+    since = (datetime.now(timezone.utc) - timedelta(days=RECENT_DAYS)).isoformat()
     with a.connect() as db:
         rows = [dict(r) for r in db.execute('SELECT * FROM plan_items')]
-        moves = {}
+        moves = {}; made = {}; entries = {}; latest = {}
         for c in db.execute('SELECT * FROM plan_changes ORDER BY detected'): moves.setdefault(c['number'], []).append(dict(c))
-        made = {}
         for d in db.execute('SELECT number,title,url,published,issue FROM decisions WHERE issue IS NOT NULL ORDER BY number'):
             made.setdefault(d['issue'], []).append(dict(d))
+        docs = {r['id']: dict(r) for r in db.execute('SELECT id,url,title,committee,read FROM plan_docs ORDER BY id DESC')}
+        for e in db.execute('SELECT * FROM plan_entries ORDER BY plan DESC'): entries.setdefault(e['number'], []).append(dict(e))
         last = db.execute('SELECT max(checked) FROM plan_checks').fetchone()[0] or ''
-    state = lambda r: 'gone' if r['missing_since'] else 'listed' if r['listed'] else 'alerts' if r['alerted'] else 'seen'
-    counts = {s: sum(state(r) == s for r in rows) for s in ('listed', 'gone', 'alerts')}
+    for p in docs.values():
+        if p['read']: latest.setdefault(p['committee'], p['id'])
+    def state(r):
+        seen = entries.get(r['number'], [])
+        if not seen and not r['listed']: return 'alerts'
+        open_ = r['status'].lower() in UNDECIDED
+        held = [e for e in seen if not e['missing_since'] and docs[e['plan']]['read']]
+        # Left out of the committee's latest plan, or taken off a plan, without the council showing an outcome.
+        newest = {latest.get(docs[e['plan']]['committee']) for e in seen} - {None}
+        if open_ and newest and not any(e['plan'] in newest for e in held) and r['listed'] < min(docs[n]['read'] for n in newest): return 'dropped'
+        return 'past' if (r['due'] and r['due'] < today) or not open_ else 'coming'
+    for r in rows: r['state'] = state(r)
+    counts = {s: sum(r['state'] == s for r in rows) for s in ('coming', 'past', 'dropped', 'alerts')}
+    committees = sorted({r['maker'] for r in rows if r['maker'] and r['state'] != 'alerts'})
     words = [' '.join((x or y).casefold().split()) for x, y in re.findall(r'"([^"]+)"|(\S+)', query[:1000])]
-    lookup = a.lookup([d['url'] for r in rows for d in json.loads(r['documents'])])
     out = []
     for r in rows:
-        r['state'] = state(r)
         if window == 'recent':
-            if not (r['changed'] >= since or r['missing_since'] >= since or (r['previous_check'] and r['first_seen'] >= since)): continue
+            if r['state'] == 'alerts' or not (r['changed'] >= since or r['published'] >= since[:10]): continue
         elif window != 'all' and r['state'] != window: continue
+        if committee and r['maker'] != committee: continue
+        if private and 'exempt' not in r['restriction'].lower(): continue
         r['other'] = json.loads(r['other'])
-        body = ' '.join([str(r['number']), r['title'], r['maker'], *r['other'].values()]).casefold()
+        body = ' '.join([str(r['number']), r['title'], r['maker'], r['officer'], *r['other'].values()]).casefold()
         if not all(w in body for w in words): continue
         r['watch'] = [t for t in watch if t.casefold() in body]
         if watched and not r['watch']: continue
-        r['documents'] = [dict(d, doc_id=lookup.get(d['url'])) for d in json.loads(r['documents'])]
+        r['documents'] = json.loads(r['documents'])
         r['changes'] = moves.get(r['number'], []); r['decisions'] = made.get(r['number'], [])
+        r['new'] = r['published'] >= since[:10]
+        r['notice_days'] = days_between(r['published'], r['due']) if re.match(r'\d', r['due_text']) else None
+        r['plans'] = [dict(title=docs[e['plan']]['title'], url=docs[e['plan']]['url'], due_text=e['due_text'], first_seen=e['first_seen'],
+                           previous_check=e['previous_check'], missing_since=e['missing_since']) for e in entries.get(r['number'], [])]
         r.pop('fingerprint'); out.append(r)
-    if window == 'listed': out.sort(key=lambda r: (r['due'] or '9999', r['title']))
+    if window == 'coming': out.sort(key=lambda r: (r['due'] or '9999', r['maker'], r['title']))
+    elif window in ('past', 'dropped'): out.sort(key=lambda r: (r['due'], r['number']), reverse=True)
     else: out.sort(key=lambda r: (r['published'] or r['first_seen'][:10], r['number']), reverse=True)
-    return dict(items=out[:limit], total=len(out), last_read=last, counts=counts, page=urljoin(a.profile['meetings_url'], LIST),
-                unread=len(to_read(a)), mentions=sum(bool(r['watch']) for r in out))
+    shown = out[:limit]
+    lookup = a.lookup([d['url'] for r in shown for d in r['documents']])
+    for r in shown: r['documents'] = [dict(d, doc_id=lookup.get(d['url'])) for d in r['documents']]
+    return dict(items=shown, total=len(out), last_read=last, counts=counts, committees=committees, page=urljoin(a.profile['meetings_url'], HOME),
+                plans=sum(bool(p['read']) for p in docs.values()), unread=sum(not p['read'] for p in docs.values()), mentions=sum(bool(r['watch']) for r in out))
 
 
 def annotate(a, notices):
@@ -277,11 +436,10 @@ def annotate(a, notices):
 
 
 def counts(a, since):
-    """For the To do page. 'due' stays false until the list has been read once, so nobody is nagged to start."""
+    """For the To do page. 'due' stays false until the plans have been read once, so nobody is nagged to start."""
     with a.connect() as db:
         last = db.execute('SELECT max(checked) FROM plan_checks').fetchone()[0] or ''
-        one = lambda where: db.execute('SELECT count(*) FROM plan_items WHERE ' + where, (since,)).fetchone()[0]
-        out = dict(last_read=last, new=one("listed<>'' AND previous_check<>'' AND first_seen>=?"), changed=one('changed>=?'), gone=one('missing_since>=?'))
-    out['unread'] = len(to_read(a)) if last else 0
-    out['due'] = bool(last) and (out['unread'] > 0 or (datetime.now(timezone.utc) - datetime.fromisoformat(last)).days >= CHECK_DAYS)
+        one = lambda where, *args: db.execute('SELECT count(*) FROM plan_items WHERE ' + where, args).fetchone()[0]
+        out = dict(last_read=last, new=one('plan>0 AND published>=? AND first_seen>=?', since[:10], since), changed=one('changed>=?', since))
+    out['due'] = bool(last) and (datetime.now(timezone.utc) - datetime.fromisoformat(last)).days >= CHECK_DAYS
     return out

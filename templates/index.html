@@ -216,14 +216,15 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 
 <!-- DECISIONS -->
 <section data-pane="decisions/forthcoming" class="panel">
-<p>What the council says it plans to decide, and when. Open the list, then click the Council Archive button in Chrome's toolbar.</p>
-<div class="bar"><a class="button" href="#" id="planslink" target="_blank" rel="noopener">Open the list</a><span class="muted" id="plansread"></span></div>
-<div class="bar low" style="margin-top:22px"><div class="grow"><label class="field" for="plansq">Find an item</label><input id="plansq" type="search" placeholder="Words from the title or details"></div>
-<div><label class="field" for="planswindow">Show</label><select id="planswindow"><option value="listed">On the list now</option><option value="recent">New, changed or gone in the last 30 days</option><option value="gone">No longer on the list</option><option value="alerts">Only seen in email alerts</option><option value="all">Everything</option></select></div>
+<p>What the council says it plans to decide, and when. Open the forward plans, then click the Council Archive button in Chrome's toolbar.</p>
+<div class="bar"><a class="button" href="#" id="planslink" target="_blank" rel="noopener">Open the forward plans</a><span class="muted" id="plansread"></span></div>
+<div class="bar low" style="margin-top:22px"><div class="grow"><label class="field" for="plansq">Find an item</label><input id="plansq" type="search" placeholder="Title or officer's name"></div>
+<div><label class="field" for="plansmaker">Decision maker</label><select id="plansmaker" style="max-width:230px"><option value="">All</option></select></div>
+<div><label class="field" for="planswindow">Show</label><select id="planswindow" style="max-width:230px"><option value="coming">Still to be decided</option><option value="recent">New or changed in the last 30 days</option><option value="dropped">Dropped without an outcome</option><option value="past">Decided or past due</option><option value="alerts">Only seen in email alerts</option><option value="all">Everything</option></select></div>
 <button class="secondary" id="planscsv">Save list (.csv)</button></div>
-<div class="bar wide"><label class="bar"><input type="checkbox" id="planswatched"> Mentions my watch-words</label></div>
+<div class="bar wide"><label class="bar"><input type="checkbox" id="plansprivate"> Exempt items</label><label class="bar"><input type="checkbox" id="planswatched"> Mentions my watch-words</label></div>
 <p id="planssummary" class="muted"></p>
-<details class="how"><summary>How this works</summary><p>Each time you read the list, the app compares it with the last time and records items that are new, have changed or have gone. “Appeared between” means the item was absent at one read and present at the next.</p><p>An item can leave the list because the decision was made, or because it was withdrawn, renamed or listed again under a new number. Going from the list is not proof that a rule was broken.</p><p>Items only seen in email alerts were published on a forward plan, but were not on the list when you read it. Many are old.</p></details>
+<details class="how"><summary>How this works</summary><p>Each committee publishes a new forward plan every few weeks. The button finds every committee's plans for this year, reads the latest one, then works back through older ones, 20 at a time. It also saves the printed PDF of each plan, so Search covers them. For earlier years, open a committee's page on the council site, choose the year, then click the button there.</p><p>The council keeps its plan pages up to date after publishing them: outcomes are filled in and items are added. The app reads the latest plans again each time and records what changed. The printed PDF is the copy that was there when the app first saved it.</p><p>“Dropped without an outcome” means an item was in an earlier plan, is not in that committee's latest one, and showed no decision when last read. It may have been withdrawn, renamed or listed again under a new number, so this is not proof that a rule was broken.</p></details>
 <div id="planslist"></div>
 </section>
 <section data-pane="decisions/register" class="panel">
@@ -274,7 +275,7 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 <p>Saves a council page and its papers in one click, for websites that block this app. Keep this app open while you use it.</p>
 <div class="bar"><button class="secondary" id="openbutton">Open the Chrome button folder</button><span class="muted" id="buttonpath"></span></div>
 <details class="how"><summary>Set it up once</summary><ol style="padding-left:20px"><li>Click <b>Open the Chrome button folder</b> above.</li><li>In Chrome, go to <code>chrome://extensions</code> and turn on <b>Developer mode</b> (top right).</li><li>Click <b>Load unpacked</b> and choose the folder that opened.</li><li>Click the jigsaw icon in Chrome's toolbar and pin <b>Council Archive: save this meeting</b>.</li><li>After updating this app, click the reload arrow on the button's card in <code>chrome://extensions</code>.</li></ol></details>
-<details class="how"><summary>Where you can use it</summary><ul style="padding-left:20px"><li><b>A meeting page:</b> saves every paper, including those only on an agenda item's full list of documents. A cancelled meeting is noted on the Meetings page.</li><li><b>The officer decisions register:</b> records the notices listed, then reads the next 20 unread notices and their PDFs.</li><li><b>The forthcoming decisions list:</b> records what is planned and when, then reads each item's details and documents. Open it from Decisions › Forthcoming.</li><li><b>One officer decision notice:</b> saves that notice and its PDFs.</li></ul><p>It saves one paper at a time with a short pause, using your own browser, and records when you saw the page and what it listed, as evidence of when things were published.</p></details></div>
+<details class="how"><summary>Where you can use it</summary><ul style="padding-left:20px"><li><b>A meeting page:</b> saves every paper, including those only on an agenda item's full list of documents. A cancelled meeting is noted on the Meetings page.</li><li><b>The officer decisions register:</b> records the notices listed, then reads the next 20 unread notices and their PDFs.</li><li><b>The forward plans:</b> reads each committee's latest plan, then older ones, 20 at a time, and saves the printed copies. Open them from Decisions › Forthcoming.</li><li><b>A forthcoming decision's own page:</b> saves its details and any documents.</li><li><b>One officer decision notice:</b> saves that notice and its PDFs.</li></ul><p>It saves one paper at a time with a short pause, using your own browser, and records when you saw the page and what it listed, as evidence of when things were published.</p></details></div>
 <div class="panel"><h2>Watch-words <span class="muted" id="watchcount"></span></h2>
 <p>Papers and notices that mention these words or phrases are flagged. Put one on each line.</p>
 <textarea id="watchterms" rows="4" style="width:100%" aria-label="Watch-words, one per line" placeholder="Ashton Court&#10;exempt&#10;Temple Quarter"></textarea>
@@ -681,16 +682,23 @@ let plansShown=[],plansSeq=0;
 function planRow(r){
   const card=el('article',undefined,'result'),row=el('div',undefined,'paper decision'),main=el('div'),title=el('div',undefined,'title');
   title.append(link(r.title||('Item '+r.number),r.url));
-  if(r.previous_check&&Date.now()-new Date(r.first_seen)<30*864e5)title.append(' ',el('span','New','pill new'));
+  if(r.new)title.append(' ',el('span','New','pill new'));
+  if(/exempt/i.test(r.restriction))title.append(' ',el('span',r.restriction,'pill late'));
   if(/^y/i.test(r.key_decision))title.append(' ',el('span','Key decision','pill upcoming'));
   if(/^y/i.test(r.urgent))title.append(' ',el('span','Urgent','pill late'));
-  if(r.missing_since)title.append(' ',el('span','No longer on the list','pill late'));
+  if(r.state==='dropped')title.append(' ',el('span','Dropped','pill upcoming'));
   main.append(title);
-  if(r.due_text)main.append(el('div','Decision due '+(r.due&&/^\d/.test(r.due_text)?ukDay(r.due):r.due?r.due_text.replace(/[\d/]+\s*$/,'')+ukDay(r.due):r.due_text)+(r.maker?', '+r.maker:'')));
-  main.append(el('div',[r.published?'Notice published '+ukDay(r.published):'',r.status].filter(Boolean).join(' · '),'meta'));
-  main.append(el('div',r.previous_check?'Appeared between '+when(r.previous_check)+' and '+when(r.first_seen):r.alerted?'In the council\'s email alert of '+when(r.alerted):'First seen '+when(r.first_seen),'meta'));
+  if(r.due_text)main.append(el('div',(r.status&&r.state==='past'?'Decision date ':'Decision due ')+(r.due&&/^\d/.test(r.due_text)?ukDay(r.due):r.due?r.due_text.replace(/[\d/]+\s*$/,'')+ukDay(r.due):r.due_text)+(r.maker?', '+r.maker:'')));
+  if(r.status)main.append(el('div','Outcome: '+r.status));
+  main.append(el('div',[r.published?'Notice published '+ukDay(r.published)+(r.notice_days>0?', '+plural(r.notice_days,'day')+' before the decision date':''):'',r.officer?'Lead officer: '+r.officer:''].filter(Boolean).join(' · '),'meta'));
+  if(r.plans.length){const p=el('div','In '+(r.plans.length===1?'':plural(r.plans.length,'plan')+', latest ')+'','meta');p.append(link(r.plans[0].title,r.plans[0].url));main.append(p)}
+  else main.append(el('div',r.alerted?'In the council\'s email alert of '+when(r.alerted):'First seen '+when(r.first_seen),'meta'));
+  for(const p of r.plans){
+    if(p.previous_check)main.append(el('p','Added to “'+p.title+'” after it was published: absent '+when(p.previous_check)+', there '+when(p.first_seen)+'.','warning'));
+    if(p.missing_since)main.append(el('p','Removed from “'+p.title+'”: missing when you read it '+when(p.missing_since)+'.','warning'));
+    if(p.due_text&&p.due_text!==r.due_text)main.append(el('div','Due '+p.due_text+' in “'+p.title+'”','meta'))}
   for(const c of r.changes)main.append(el('p',['details','documents'].includes(c.field)?'The '+c.field+' changed, seen '+when(c.detected)+'. Earlier versions are kept in the archive folder.':'The '+c.field+' changed from “'+(c.before||'blank')+'” to “'+(c.after||'blank')+'”, seen '+when(c.detected)+'.','warning'));
-  if(r.missing_since)main.append(el('p','Not on the list when you read it '+when(r.missing_since)+'. It may have been decided, withdrawn or renamed.','warning'));
+  if(r.state==='dropped')main.append(el('p','Not in the committee\'s latest plan, and no outcome was shown when last read. It may have been withdrawn, renamed or listed again under a new number.','warning'));
   for(const d of r.decisions){const p=el('p','Decision notice: ');p.append(link(d.number+' '+(d.title||''),d.url),d.published?', published '+ukDay(d.published):'');main.append(p)}
   if(r.watch.length)main.append(el('p','Mentions: '+r.watch.join(', '),'excerpt'));
   if(r.other.Summary)main.append(el('p',r.other.Summary.length>400?r.other.Summary.slice(0,400)+'…':r.other.Summary,'excerpt'));
@@ -700,17 +708,17 @@ function planRow(r){
   acts.append(find,link('Council site',r.url));row.append(main,acts);card.append(row);return card}
 async function loadPlans(){
   if(!council())return;const key=council(),seq=++plansSeq,list=$('planslist'),w=$('planswindow').value;
-  try{const d=await get('/api/plans',{window:w,q:$('plansq').value,watched:$('planswatched').checked?'1':''});
-    if(key!==council()||seq!==plansSeq)return;plansShown=d.items;$('planslink').href=d.page;
-    $('plansread').textContent=d.last_read?'Last read '+ago(d.last_read)+', '+when(d.last_read)+'.'+(d.unread?' '+plural(d.unread,'item page')+' still to read.':''):'Not read yet.';
+  try{const d=await get('/api/plans',{window:w,q:$('plansq').value,watched:$('planswatched').checked?'1':'',maker:$('plansmaker').value,private:$('plansprivate').checked?'1':''});
+    if(key!==council()||seq!==plansSeq)return;plansShown=d.items;const m=$('plansmaker'),was=m.value;m.replaceChildren(...['',...d.committees].map(c=>{const o=el('option',c||'All');o.value=c;return o}));m.value=d.committees.includes(was)?was:'';if(was&&!m.value)return loadPlans();$('planslink').href=d.page;
+    $('plansread').textContent=d.last_read?'Last read '+ago(d.last_read)+', '+when(d.last_read)+'.'+' '+plural(d.plans,'plan')+' in your archive'+(d.unread?', '+d.unread+' older to read: click the button again.':'.'):'Not read yet.';
     list.replaceChildren(...d.items.map(planRow));
-    $('planssummary').textContent=!d.last_read&&w==='listed'?(d.counts.alerts?plural(d.counts.alerts,'item')+' from your email alerts '+(d.counts.alerts===1?'is':'are')+' under “Only seen in email alerts”.':''):plural(d.total,'item')+' shown'+(d.total>d.items.length?' (first '+d.items.length+')':'')+(w==='listed'?', soonest first':'')+'.';
+    $('planssummary').textContent=!d.last_read&&w==='coming'&&!d.total?(d.counts.alerts?plural(d.counts.alerts,'item')+' from your email alerts '+(d.counts.alerts===1?'is':'are')+' under “Only seen in email alerts”.':''):plural(d.total,'item')+' shown'+(d.total>d.items.length?' (first '+d.items.length+')':'')+(w==='coming'?', soonest first':'')+'.';
   }catch(e){if(key===council()){list.replaceChildren();$('planssummary').textContent=e.message}}}
-for(const id of['planswindow','planswatched'])$(id).onchange=loadPlans;
+for(const id of['planswindow','planswatched','plansmaker','plansprivate'])$(id).onchange=loadPlans;
 let plansTimer;$('plansq').oninput=()=>{clearTimeout(plansTimer);plansTimer=setTimeout(loadPlans,300)};
 $('planscsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const head=['Number','Title','Decision due','Decision maker','Notice published','Status','Urgent','Key decision','First seen','Previous read','No longer on the list since','In email alert','Changes','Decision notices','Watch-words','Council page'];
-  const rows=plansShown.map(r=>[r.number,r.title,r.due_text,r.maker,r.published,r.status,r.urgent,r.key_decision,r.first_seen,r.previous_check,r.missing_since,r.alerted,r.changes.map(c=>c.detected+' '+c.field+(['details','documents'].includes(c.field)?'':': '+c.before+' > '+c.after)).join('; '),r.decisions.map(d=>d.number).join(' '),r.watch.join('; '),r.url]);
+  const head=['Number','Title','Decision due','Decision maker','Lead officer','Restriction','Notice published','Days of notice','Outcome','Dropped','Key decision','First seen','Plans','In email alert','Changes','Decision notices','Watch-words','Council page'];
+  const rows=plansShown.map(r=>[r.number,r.title,r.due_text,r.maker,r.officer,r.restriction,r.published,r.notice_days,r.status,r.state==='dropped'?'yes':'',r.key_decision,r.first_seen,r.plans.map(p=>p.title).join('; '),r.alerted,r.changes.map(c=>c.detected+' '+c.field+(['details','documents'].includes(c.field)?'':': '+c.before+' > '+c.after)).join('; '),r.decisions.map(d=>d.number).join(' '),r.watch.join('; '),r.url]);
   const url=URL.createObjectURL(new Blob(['\ufeff'+[head,...rows].map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'})),a=el('a');
   a.href=url;a.download=council()+'-forthcoming-decisions-'+isoDay(new Date())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 async function searchPlans(){
@@ -733,7 +741,7 @@ function decisionRow(r){
   const gap=r.gap_days===null||r.gap_days===undefined?'':r.gap_days===0?'published the same day':'published '+plural(r.gap_days,'day')+' after the decision';
   main.append(el('div',[r.maker,r.decided?'Decided '+ukDay(r.decided):'',r.published?'Published '+ukDay(r.published):'',gap].filter(Boolean).join(' · '),'meta'));
   main.append(el('div',[r.status,r.call_in?'Subject to call-in: '+r.call_in:'',r.read?'':'Notice not read yet'].filter(Boolean).join(' · '),'meta'));
-  if(r.plan){const p=el('div','From the forthcoming decisions list: ','meta');p.append(link('item '+r.plan.number,r.plan.url),(r.plan.published?', notice published '+ukDay(r.plan.published):'')+(r.plan.due_text?', due '+r.plan.due_text:''));main.append(p)}
+  if(r.plan){const p=el('div','From the forward plans: ','meta');p.append(link('item '+r.plan.number,r.plan.url),(r.plan.published?', notice published '+ukDay(r.plan.published):'')+(r.plan.due_text?', due '+r.plan.due_text:''));main.append(p)}
   if(r.alerted)main.append(el('div','In the council\'s email alert of '+when(r.alerted),'meta'));
   main.append(el('div',(r.loaded&&!r.previous_check&&r.first_seen===r.loaded?'Loaded from a page you saved, '+when(r.loaded):appeared(r))+(r.lag?' · A check on '+when(r.previous_check)+' did not find it, although the notice says it was published on '+ukDay(r.published)+'.':''),'meta'));
   if(r.changed)main.append(el('p','Changed on the council site '+when(r.changed)+(r.changes?': '+r.changes:'')+'. Earlier versions are kept in the archive folder.','warning'));
@@ -960,7 +968,7 @@ async function loadTodo(){
     if(!d.known)jobs.push(['Build the list of meetings','This council is new to the archive. The first step reads its committees and meetings.',()=>{const b=el('button','Build the list');b.onclick=()=>job('rescan');return b}]);
     if(d.meetings)jobs.push(['Collect papers for '+plural(d.meetings,'meeting'),'Next: '+(d.next.committee||'Committee unknown')+', '+d.next.label+'. Open its page, then click the Council Archive button in Chrome.',cls=>{const a=link('Open meeting page',d.next.url);a.className='button'+cls;return d.meetings>1?[a,goTo('See all '+d.meetings,'meetings','needs','link')]:[a,goTo('Already done?','meetings','needs','link')]}]);
     if(x&&x.due)jobs.push(['Read the decisions register',(x.last_read?'Last read '+ago(x.last_read)+'.':'Not read yet.')+(x.unread?' '+plural(x.unread,'notice')+' listed but not read.':'')+' Open it, then click the Council Archive button in Chrome.',cls=>{const a=link('Open the register',registerUrl());a.className='button'+cls;return[a,goTo('Other ways','decisions','register','link')]}]);
-    const f=d.plans;if(f&&f.due)jobs.push(['Read the forthcoming decisions list','Last read '+ago(f.last_read)+'.'+(f.unread?' '+plural(f.unread,'item page')+' still to read.':'')+' Open it, then click the Council Archive button in Chrome.',cls=>{const a=link('Open the list',new URL('mgDelegatedDecisions.aspx?RP=0&K=0&DM=0&HD=0&DS=1&Next=true&H=0&META=mgforthcomingdecisions&V=0&bcr=1',profiles.find(p=>p.id===council()).meetings_url).href);a.className='button'+cls;return[a,goTo('See items','decisions','forthcoming','link')]}]);
+    const f=d.plans;if(f&&f.due)jobs.push(['Read the forward plans','Last read '+ago(f.last_read)+'. Open them, then click the Council Archive button in Chrome.',cls=>{const a=link('Open the plans',new URL('mgPlansHome.aspx?bcr=1',profiles.find(p=>p.id===council()).meetings_url).href);a.className='button'+cls;return[a,goTo('See items','decisions','forthcoming','link')]}]);
     if(d.inbox)jobs.push(['File '+plural(d.inbox,'downloaded paper'),'Waiting in your inbox folder until you choose the meeting.',cls=>goTo('File papers','papers','add',cls.trim())]);
     if(d.news.unsaved)jobs.push(['Save '+plural(d.news.unsaved,'new paper'),'Found in the last 7 days but not yet in your archive.',cls=>goTo('See new papers','papers','new',cls.trim())]);
     next.replaceChildren();
@@ -975,7 +983,7 @@ async function loadTodo(){
     if(d.removed)found.push(task(plural(d.removed,'paper')+' removed from meeting pages','Not counting routine agenda packs.',goTo('See removed papers','papers','late')));
     if(x&&x.new)found.push(task(plural(x.new,'new decision notice'),x.changed?plural(x.changed,'notice')+' also changed on the council site.':'First seen this week.',goTo('See decisions','decisions','all')));
     if(x&&x.gone_new)found.push(task(plural(x.gone_new,'decision')+' no longer on the register','Noticed this week. '+x.gone+' in total.',goTo('See which','decisions','gone')));
-    if(f&&(f.new||f.changed||f.gone))found.push(task('Forthcoming decisions: '+[f.new?f.new+' new':'',f.changed?f.changed+' changed':'',f.gone?f.gone+' no longer listed':''].filter(Boolean).join(', '),'Noticed this week.',goTo('See which','decisions','forthcoming')));
+    if(f&&(f.new||f.changed))found.push(task('Forthcoming decisions: '+[f.new?f.new+' new':'',f.changed?f.changed+' changed':''].filter(Boolean).join(', '),'Noticed this week.',goTo('See which','decisions','forthcoming')));
     finds.replaceChildren(...(found.length?found:[el('p','Nothing new in the last 7 days.','muted')]));
   }catch(e){if(key===council())next.replaceChildren(el('p',e.message,'warning'))}}
 // The register's address sits beside the council's other pages.

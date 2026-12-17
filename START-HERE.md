@@ -112,11 +112,13 @@ Not every ModernGov council publishes an officer decisions register. If yours do
 
 ## Forthcoming decisions
 
-ModernGov councils list the decisions they plan to make, with the date each is due. Open **Decisions → Forthcoming**, click **Open the list**, then click the Council Archive button in Chrome. The app records every item on the list, then reads up to 20 items' own pages with any documents attached. The automatic checks do not read this list.
+ModernGov councils publish forward plans listing the decisions each committee expects to make. Open **Decisions → Forthcoming**, click **Open the forward plans**, then click the Council Archive button in Chrome. The app finds every committee's plans for the year, reads each committee's latest plan, then works back through older ones, up to 20 plans a click. It saves the printed PDF of each plan too, so Search covers them. The automatic checks do not read forward plans.
 
-Each later read is compared with the one before, so the app can show items that are new, have moved to another date or have gone. An item can leave the list because it was decided, withdrawn, renamed or listed again under a new number, so a disappearance is not proof that a rule was broken. If you filter the council's page, the items it shows are recorded but nothing is counted as gone.
+For each item the app keeps the date it is due, the committee, the lead officer, whether it is exempt from publication, the date notice was published and the outcome once the council fills it in. For an earlier year, open a committee's page on the council site, choose the year, then click the button there.
 
-Forward plan items named in the council's email alerts are kept too, under **Only seen in email alerts**. Once you have read the list for the first time, **To do** suggests reading it again each week.
+The council keeps plan pages up to date after publishing them, so the latest plan of each committee is read again each time. The app records items added to or removed from a plan since you last read it, and dates that moved. **Dropped without an outcome** shows items that were in an earlier plan but not in that committee's latest one, with no decision shown. An item can be dropped because it was withdrawn, renamed or listed again under a new number, so this is not proof that a rule was broken.
+
+The council's separate "forthcoming decisions" list can be read with the button as well, but it only covers recently updated plans. Forward plan items named in the council's email alerts are kept under **Only seen in email alerts**. Once you have read the plans for the first time, **To do** suggests reading them again each week.
 
 ## Coverage limits
 

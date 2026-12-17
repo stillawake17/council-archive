@@ -1,5 +1,5 @@
 // Injected into the page you are looking at, only when you click the button: a meeting page, an officer decision
-// notice, the officer decisions register or the forthcoming decisions list. It reads the page, then what it links to (agenda items' full lists of
+// notice, the officer decisions register, the forward plans or the forthcoming decisions list. It reads the page, then what it links to (agenda items' full lists of
 // documents, notices, PDFs), one at a time with a pause,
 // using your own browser session, and hands them to Council Archive on this computer.
 (() => {
@@ -151,6 +151,49 @@
       look.gone.map(n => `${n.number}: ${n.title || 'untitled'}${n.read ? '' : readNow.has(n.url) ? ' (its page still opened, and is now saved)' : ' (text not saved)'}`));
   }
 
+  // Forward plans. From the page of all committees: read each committee's page, then its latest plan, then older ones.
+  async function forwardPlans(look, url) {
+    const saved = [], problems = [], added = [], removed = [], changed = [];
+    let read = 0, todo = [], remaining = 0;
+    const get = async (u) => { const r = await fetch(u, {credentials: 'include'}); if (!r.ok) throw new Error('the website answered ' + r.status); return r.text(); };
+    const note = async (p) => {
+      read++; added.push(...p.added.map((t) => `${t} (${p.plan})`)); removed.push(...p.removed.map((t) => `${t} (${p.plan})`)); changed.push(...p.changed);
+      await savePapers(p.todo, () => `Forward plans\nSaving the printed copy: ${p.plan}`, {plan_url: p.url}, saved, problems);
+    };
+    if (look.scope === 'plan') await note({...look, url});
+    else {
+      const committees = look.committees || [];
+      $('bar').hidden = false; $('bar').max = Math.max(1, committees.length); $('bar').value = 0;
+      for (const [i, c] of committees.entries()) {
+        if (stop) break;
+        say(`Forward plans\nFinding plans (${i + 1} of ${committees.length}): ${c.title}`);
+        try { await app('forwardplans', {url: c.url, html: await get(c.url)}); } catch (e) { problems.push(c.title + ': ' + e.message); }
+        $('bar').value = i + 1; await wait(PAUSE);
+      }
+      if (!stop) ({plans: todo, remaining} = await app('plansnext', {url, committee: look.committee || ''}));
+      $('bar').max = Math.max(1, todo.length); $('bar').value = 0;
+      for (const [i, p] of todo.entries()) {
+        if (stop) break;
+        say(`Forward plans\nReading plan ${i + 1} of ${todo.length}: ${p.title}`);
+        try { const r = await app('forwardplans', {url: p.url, html: await get(p.url)}); await wait(PAUSE); await note({...r, url: p.url}); }
+        catch (e) { problems.push(p.title + ': ' + e.message); await wait(PAUSE); }
+        $('bar').value = i + 1;
+      }
+    }
+    const done = await app('done', {url, paths: saved});
+    const lines = ['Forward plans' + (look.committee ? ' · ' + look.committee : ''), `Read ${plural(read, 'plan')} at ${clock()} and saved ${plural(saved.length, 'printed copy').replace('copys', 'copies')}.`];
+    if (look.scope === 'plan' && !look.whole) lines.push('The page is filtered, so items missing from it were not counted as removed.');
+    const left = remaining + (todo.length - read);
+    if (look.scope !== 'plan') lines.push(left > 0 ? `${plural(left, 'older plan')} still to read: click the button again for the next ${Math.min(left, 20)}.` : 'No more plans to read for now.');
+    if (stop) lines.push('Stopped. Click the button again to carry on.');
+    lines.push(searchLine(done, saved));
+    say(lines.filter(Boolean).join('\n'), problems.length || stop ? 'warn' : 'ok');
+    if (added.length) list('Added to a plan since you last read it:', added);
+    if (removed.length) list('Removed from a plan since you last read it:', removed);
+    if (changed.length) list('Changed since you last read them:', changed);
+    if (problems.length) list(`${problems.length} could not be read or saved:`, problems);
+  }
+
   async function planPage(look, url) {
     const n = look.item, saved = [], problems = [];
     await savePapers(look.todo, (i, p) => `${n.title}\nSaving document ${i + 1} of ${look.todo.length}: ${p.title}`, {plan_url: n.url}, saved, problems);
@@ -181,16 +224,13 @@
     }
     const done = await app('done', {url, paths: saved});
     const lines = ['Forthcoming decisions', `${plural(look.listed, 'item')} listed on the page, recorded at ${clock()}.`];
-    if (look.first) lines.push('This is the first time the archive has read this list, so later reads will be compared with it.');
-    if (!look.complete) lines.push('The page is filtered, so items missing from it were not counted as gone.');
     lines.push(`Read ${plural(read, 'item page')} and saved ${plural(saved.length, 'document')}.`);
+    lines.push('This list only covers recently updated plans. For everything planned, open the forward plans from Decisions › Forthcoming in the app.');
     const left = look.remaining + (look.items.length - read);
     if (left > 0) lines.push(`${plural(left, 'item page')} still to read: click the button again.`);
     lines.push(searchLine(done, saved));
     say(lines.filter(Boolean).join('\n'), problems.length || stop ? 'warn' : 'ok');
-    if (look.new.length) list('New since the last read:', look.new);
     if (look.changed.length) list('Changed since the last read:', look.changed);
-    if (look.gone.length) list('No longer on the list (decided, withdrawn or renamed):', look.gone);
     if (problems.length) list(`${problems.length} could not be read or saved:`, problems);
   }
 
@@ -200,6 +240,7 @@
       const look = await app('look', {url, html});
       if (look.kind === 'notice') await noticePage(look, url);
       else if (look.kind === 'register') await registerPage(look, url);
+      else if (look.kind === 'forwardplans') await forwardPlans(look, url);
       else if (look.kind === 'plans') await plansPage(look, url);
       else if (look.kind === 'plan') await planPage(look, url);
       else await meetingPage(look, url, html);

@@ -68,7 +68,7 @@ def kind(url):
     import plans
     if plans.is_list(url): return 'plans'
     if plans.number(url): return 'plan'
-    if plans.is_plan_index(url): return 'planindex'
+    if plans.index_kind(url): return 'forwardplans'
     return 'meeting'
 
 
@@ -82,7 +82,7 @@ def look(a, url, html, watch=()):
     if k == 'register': return dict(decision_list(a, url, html, watch), kind='register')
     if k == 'plan': return dict(plan_item(a, url, html), kind='plan')
     if k == 'plans': return dict(plan_list(a, url, html, watch), kind='plans')
-    if k == 'planindex': raise ValueError('The app reads forward plans from one list covering every committee. In the app, open Decisions › Forthcoming and click Open the list, then use the button there.')
+    if k == 'forwardplans': return dict(forward_plans(a, url, html), kind='forwardplans')
     m = meeting(a, url, html)
     reader = Reader(a.profile['system'])
     items = list(dict.fromkeys(canonical(u) for u, t in parse_links(html, url) if reader.more_documents(u, t)))
@@ -161,6 +161,32 @@ def plan_list(a, url, html, watch=()):
     return dict(r, items=[dict(url=x['url'], title=x['title']) for x in rows[:plans.ITEM_LIMIT]], remaining=max(0, len(rows) - plans.ITEM_LIMIT))
 
 
+def forward_plans(a, url, html):
+    """A forward plans page. The page of all committees: which committees' pages the browser should read. One committee's
+    page: recorded now. One plan: recorded now, with its printed copy if that is not yet saved."""
+    import plans
+    from archive import now
+    from problems import resolve
+    _moderngov(a); scope = plans.index_kind(url)
+    if scope == 'home': out = dict(committees=plans.record_home(a, html, now()))
+    elif scope == 'committee':
+        committee, new = plans.record_committee(a, html, now()); out = dict(committee=committee, new=new)
+    else:
+        p, added, removed, changed = plans.record_plan(a, html, now())
+        pdf = plans.printed(a, p['id']); saved = pdf and a.lookup_saved({pdf['url']: 1})
+        out = dict(plan=p['title'], listed=len(p['items']), whole=p['whole'], added=added, removed=removed, changed=changed,
+                   todo=[dict(url=pdf['url'], title=pdf['title'])] if pdf and not saved else [])
+    resolve(a, url)
+    return dict(out, scope=scope)
+
+
+def plans_next(a, committee=''):
+    """The next plans for the browser to read."""
+    import plans
+    rows = plans.plans_to_read(a, committee)
+    return dict(plans=[dict(url=r['url'], title=r['title']) for r in rows[:plans.ITEM_LIMIT]], remaining=max(0, len(rows) - plans.ITEM_LIMIT))
+
+
 def plan_item(a, url, html):
     """One forthcoming decision's own page. Returns its documents not yet saved."""
     import plans
@@ -202,8 +228,8 @@ def record(a, url, html, items, failed=0):
 
 def save_paper(a, meeting_url, url, title, data, notice_url='', plan_url=''):
     """File one PDF the browser fetched from the council website, as a check's download would.
-    notice_url, plan_url: the PDF is attached to this officer decision notice, or to this forthcoming decision,
-    rather than listed on a meeting page."""
+    notice_url, plan_url: the PDF is attached to this officer decision notice, or to this forthcoming decision or
+    forward plan, rather than listed on a meeting page."""
     from archive import canonical, clean_filename, now
     from problems import resolve
     body = base64.b64decode(data or '', validate=True)
@@ -212,9 +238,10 @@ def save_paper(a, meeting_url, url, title, data, notice_url='', plan_url=''):
     with a.connect() as db:
         if plan_url:
             import plans, json
+            copy = plans.printed(a, plans.plan_number(plan_url)) if plans.plan_number(plan_url) else None
             r = db.execute('SELECT number,title,due,documents FROM plan_items WHERE number=?', (plans.number(plan_url),)).fetchone()
             doc = next((d for d in json.loads(r['documents']) if d['url'] == url), None) if r else None
-            listed = doc and dict(title=doc['title'] or r['title'], **plans.paper(dict(r)))
+            listed = copy if copy and copy['url'] == url else doc and dict(title=doc['title'] or r['title'], **plans.paper(dict(r)))
         elif notice_url:
             import decisions, json
             r = db.execute('SELECT url,number,title,decided,listed_date,documents FROM decisions WHERE url=?', (canonical(notice_url),)).fetchone()

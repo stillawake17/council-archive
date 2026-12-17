@@ -275,7 +275,8 @@ class Handler(BaseHTTPRequestHandler):
             elif p.path=='/api/plans':
                 import plans
                 if a.profile.get('system')!='moderngov':raise ValueError('Forthcoming decisions can only be read from ModernGov websites.')
-                self.respond(plans.listing(a,one('window','listed'),one('q'),profiles[key].get('watch',[]),one('watched')=='1',max(1,min(1000,int(one('limit','1000'))))))
+                self.respond(plans.listing(a,one('window','coming'),one('q'),profiles[key].get('watch',[]),one('watched')=='1',max(1,min(1000,int(one('limit','1000')))),
+                    one('maker'),one('private')=='1'))
             elif p.path=='/api/removals':self.respond(a.removals())
             elif p.path=='/api/inbox':self.respond(dict(folder=str(a.inbox),files=a.inbox_files()))
             elif p.path=='/api/alerts':
@@ -473,7 +474,7 @@ def browser_step(step,data):
         if step=='look':
             r=browser_save.look(a,url,html,profiles[key].get('watch',[]))
             if r['kind']=='register':log(f"Chrome button: officer decisions register: {r['listed']} notice(s) listed, {r['new']} new; reading {len(r['notices'])}.")
-            if r['kind']=='plans':log(f"Chrome button: forthcoming decisions: {r['listed']} item(s) listed, {len(r['new'])} new, {len(r['changed'])} changed, {len(r['gone'])} gone; reading {len(r['items'])}.")
+            if r['kind']=='plans':log(f"Chrome button: forthcoming decisions: {r['listed']} item(s) listed, {len(r['new'])} new, {len(r['changed'])} changed; reading {len(r['items'])}.")
             return dict(r,council=profiles[key]['name'])
         items={str(k):str(v) for k,v in (data.get('items') or {}).items()}
         r=browser_save.record(a,url,html,items,int(data.get('failed') or 0))
@@ -483,6 +484,13 @@ def browser_step(step,data):
         url=str(data.get('url',''));key=browser_save.council_for(url,archives)
         if not key:raise ValueError('Unknown council.')
         return browser_save.notice(archives[key],url,str(data.get('html','')))
+    if step in ('forwardplans','plansnext'):
+        url=str(data.get('url',''));key=browser_save.council_for(url,archives)
+        if not key:raise ValueError('Unknown council.')
+        if step=='plansnext':return browser_save.plans_next(archives[key],str(data.get('committee','')))
+        r=browser_save.forward_plans(archives[key],url,str(data.get('html','')))
+        if r['scope']=='plan':log(f"Chrome button: {r['plan']}: {r['listed']} item(s), {len(r['added'])} added, {len(r['removed'])} removed, {len(r['changed'])} changed.")
+        return r
     if step=='planitem':
         url=str(data.get('url',''));key=browser_save.council_for(url,archives)
         if not key:raise ValueError('Unknown council.')
