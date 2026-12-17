@@ -5,8 +5,8 @@ council's system says the item was published, what it is (a report, a supplement
 the committee or decision maker, and a link. The app reads these emails from your own mailbox, so it does not need
 the council website at all.
 
-  - Officer decisions in an alert are added to the Officer decisions tab (as notices listed but not yet read).
-  - Committee reports are matched to the committee's next meeting and give the Late tab an independent publication
+  - Officer decisions in an alert are added to the Decisions page (as notices listed but not yet read).
+  - Committee reports are matched to the committee's next meeting and give the Late and removed page an independent publication
     time from the council itself.
 
 Mail is read with IMAP (for Gmail, with an app password you create yourself). The password is kept only on this
@@ -264,7 +264,7 @@ def run(archives, settings_path, log, full=False):
     for a in archives:
         raws += read_folder(a)
     if not raws:
-        log('No alert emails to read. Enter your mail details under Tools > Council email alerts, or save alert emails as .eml files into data/alert_emails.')
+        log('No alert emails to read. Enter your mail details under Tools > Set-up > Council email alerts, or save alert emails as .eml files into data/alert_emails.')
         return {}
     totals = {}
     for raw in raws:

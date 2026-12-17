@@ -97,10 +97,10 @@
       {meeting_url: m.url}, saved, problems);
     const done = await app('done', {meeting_url: m.url, paths: saved});
     const lines = [`${m.committee} · ${m.label}`, `${plural(rec.listed, 'paper')} listed on the page, recorded at ${clock()}.`];
-    if (rec.cancelled) lines.push(`The page says the meeting was ${rec.cancelled}; the Coverage tab now shows that.`);
+    if (rec.cancelled) lines.push(`The page says the meeting was ${rec.cancelled}; the Meetings page now shows that.`);
     lines.push(`Saved ${plural(saved.length, 'new paper')}` + (rec.already ? `; ${rec.already} already in the archive.` : '.'));
     if (!rec.first && rec.new) lines.push(`${plural(rec.new, 'paper')} appeared since the archive last read this page.`);
-    if (rec.removed) lines.push(`${plural(rec.removed, 'paper')} no longer on the page (see Late & removed).`);
+    if (rec.removed) lines.push(`${plural(rec.removed, 'paper')} no longer on the page (see Papers › Late and removed).`);
     if (failed && !stop) lines.push(`${plural(failed, 'agenda item list')} could not be read, so some papers may be missing.`);
     if (stop) lines.push('Stopped. Click the button again to carry on; papers already saved are skipped.');
     lines.push(searchLine(done, saved));
@@ -147,7 +147,7 @@
     lines.push(searchLine(done, saved));
     say(lines.filter(Boolean).join('\n'), problems.length || stop ? 'warn' : 'ok');
     if (problems.length) list(`${problems.length} could not be saved:`, problems);
-    if (look.gone && look.gone.length) list('No longer listed on the register. To see these again, open the Officer decisions tab and tick "Only notices no longer on the register":',
+    if (look.gone && look.gone.length) list('No longer listed on the register. To see these again, open Decisions › No longer listed in the app:',
       look.gone.map(n => `${n.number}: ${n.title || 'untitled'}${n.read ? '' : readNow.has(n.url) ? ' (its page still opened, and is now saved)' : ' (text not saved)'}`));
   }
 

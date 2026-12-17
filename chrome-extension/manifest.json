@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Council Archive: save this meeting",
-  "version": "1.2",
+  "version": "1.3",
   "description": "Saves the council meeting page, officer decision notice or decisions register you have open, and its papers, into Council Archive on this computer.",
   "action": {
     "default_title": "Save this page's papers to Council Archive",

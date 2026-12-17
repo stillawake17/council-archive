@@ -1,364 +1,306 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Council archive</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23143152'/%3E%3Cpath d='M8 9h16v4H8zm0 6h16v4H8zm0 6h16v4H8z' fill='white'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%232f7fa6'/%3E%3Cpath d='M8 9h16v3H8zm0 6h16v3H8zm0 6h10v3H8z' fill='white'/%3E%3C/svg%3E">
 <style>
+/* Colour is kept for meaning: green done, amber needs attention, red late or gone. Sky marks only where you are. */
 :root{color-scheme:light;
-  --bg:#f4f5f2;--surface:#ffffff;--surface-2:#f8f9f7;--sunken:#eef0ec;
-  --ink:#1d2433;--ink-2:#4a5263;--muted:#6b7282;--line:#e3e6e0;--line-2:#d3d8d0;
-  --accent:#1f5f8b;--accent-ink:#ffffff;--accent-soft:#e7f0f6;--accent-hover:#174b6e;
-  --good:#23704a;--good-soft:#e5f3eb;--warn:#8a5a00;--warn-soft:#fbf1dc;--new:#1f5f8b;--new-soft:#e3eef7;
-  --violet:#5b4397;--violet-soft:#efeaf8;--danger:#b3382c;
-  --shadow:0 1px 2px rgba(29,36,51,.05),0 2px 8px rgba(29,36,51,.04);
-  --shadow-lg:0 12px 32px rgba(29,36,51,.16);
-  --radius:12px;--radius-sm:8px;
+  --bg:#fff;--surface:#fff;--surface-2:#faf8f5;--sunken:#f5f2ed;
+  --ink:#33302d;--ink-2:#4d4843;--muted:#69645e;--line:#e6e2dc;--line-2:#cfc8be;
+  --accent:#286f93;--accent-soft:#e3f1f8;--btn:#33302d;--btn-ink:#fff;--btn-hover:#4d4843;
+  --side:#edf6fb;--side-on:#d3e9f5;--side-bar:#2f7fa6;--side-line:#d8e8f0;
+  --good:#225428;--good-soft:#dff0e0;--warn:#744800;--warn-soft:#fcedcf;--danger:#8a2a20;--danger-soft:#fbe1dd;
+  --shadow-lg:0 8px 28px rgba(51,48,45,.16);--radius:5px;
   --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;
-  --display:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
-  --mono:"Cascadia Mono",Consolas,ui-monospace,monospace}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;
-  --bg:#14171d;--surface:#1c2028;--surface-2:#20252e;--sunken:#171b22;
-  --ink:#e8eaee;--ink-2:#bfc4ce;--muted:#8e95a3;--line:#2b313b;--line-2:#39404c;
-  --accent:#6aaee0;--accent-ink:#0e1a24;--accent-soft:#1e3242;--accent-hover:#8cc2ea;
-  --good:#7fcf9f;--good-soft:#1b3326;--warn:#e8b75c;--warn-soft:#3a2e15;--new:#8cc2ea;--new-soft:#1e3242;
-  --violet:#b9a6ec;--violet-soft:#2c2640;--danger:#f08a7e;
-  --shadow:0 1px 2px rgba(0,0,0,.3);--shadow-lg:0 12px 32px rgba(0,0,0,.5)}}
+  --display:Georgia,"Times New Roman",serif;--mono:"Cascadia Mono",Consolas,ui-monospace,monospace}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--font);padding-bottom:110px;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--font);display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
 a{color:var(--accent);text-underline-offset:2px;text-decoration-thickness:1px}a:hover{text-decoration-thickness:2px}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
-h2{font:600 18px/1.3 var(--display);margin:0 0 14px;letter-spacing:-.01em}h3{font:600 15px/1.35 var(--display);margin:0}p{margin:6px 0}
-.muted{color:var(--muted);font-size:13.5px}label.field{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:5px;letter-spacing:.01em}
+:focus-visible{outline:2px solid var(--side-bar);outline-offset:2px;border-radius:3px}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;color:var(--ink)}h1{font-size:29px;line-height:1.2}h2{font-size:20px;line-height:1.3;margin:0 0 10px}h3{font-size:16.5px;line-height:1.35}
+p{margin:6px 0}code{font:13px var(--mono);overflow-wrap:anywhere}
+.muted{color:var(--muted);font-size:13.5px}label.field{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:4px}
 
-/* Header */
-header{background:var(--surface);border-bottom:1px solid var(--line);padding:14px max(24px,calc((100vw - 1200px)/2));display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-header h1{font:650 19px/1 var(--display);margin:0 auto 0 0;display:flex;align-items:center;gap:10px;letter-spacing:-.01em}
-header h1 .mark{width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink)}
-header label{color:var(--muted);font-size:13px;display:flex;gap:8px;align-items:center}header select{min-width:220px}
+/* Left-hand menu */
+#side{background:var(--side);border-right:1px solid var(--side-line);position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;padding:18px 12px 16px 0}
+#side .who{padding:0 4px 18px 16px}#side .who label{font:400 18px/1.3 var(--display);display:block;margin-bottom:8px}
+#side .who select{width:100%}#side .who button{margin-top:7px;font-size:13px}
+#side nav button{display:flex;width:100%;align-items:center;gap:11px;text-align:left;background:none;border:0;border-left:3px solid transparent;border-radius:0;color:var(--ink);padding:10px 10px 10px 14px;margin-bottom:2px;font-size:15px;font-weight:400}
+#side nav button:hover:not(:disabled){background:color-mix(in srgb,var(--side-on) 50%,transparent)}
+#side nav button[aria-current=page]{background:var(--side-on);border-left-color:var(--side-bar);font-weight:600}
+#side nav svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#side nav .count{margin-left:auto;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+#side .foot{margin-top:auto;padding:18px 4px 0 16px;font-size:12.5px;line-height:1.5;color:var(--ink-2);overflow-wrap:anywhere}#side .foot p{margin:4px 0}
 
 /* Controls */
 button,input,select,textarea{font:inherit;color:var(--ink)}
-input,select,textarea{padding:8px 11px;border:1px solid var(--line-2);border-radius:var(--radius-sm);background:var(--surface);transition:border-color .15s,box-shadow .15s}
+input,select,textarea{padding:7px 10px;border:1px solid var(--line-2);border-radius:var(--radius);background:var(--surface);max-width:100%}
 input:hover,select:hover{border-color:var(--muted)}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;padding:0;margin:0;cursor:pointer}
-button{padding:8px 15px;border-radius:var(--radius-sm);border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,box-shadow .15s}
-button:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
-button.secondary{background:var(--surface);color:var(--ink);border-color:var(--line-2);font-weight:550}
-button.secondary:hover:not(:disabled){background:var(--surface-2);border-color:var(--muted)}
-button.link{background:none;border:0;color:var(--accent);padding:0;font-weight:550;text-decoration:underline;text-underline-offset:2px}
-button.link:hover:not(:disabled){background:none}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--side-bar);box-shadow:0 0 0 3px var(--accent-soft)}
+input[type=checkbox]{accent-color:var(--side-bar);width:16px;height:16px;padding:0;margin:0;cursor:pointer;flex:none}
+button,a.button{display:inline-block;padding:7px 14px;border-radius:var(--radius);border:1px solid var(--btn);background:var(--btn);color:var(--btn-ink);font-weight:600;font-size:14px;line-height:1.5;cursor:pointer;white-space:nowrap;text-decoration:none}
+button:hover:not(:disabled),a.button:hover{background:var(--btn-hover);border-color:var(--btn-hover)}
+button.secondary,a.button.secondary{background:var(--surface);color:var(--ink);border-color:var(--line-2);font-weight:400}
+button.secondary:hover:not(:disabled),a.button.secondary:hover{background:var(--surface-2);border-color:var(--muted)}
+button.link{background:none;border:0;color:var(--accent);padding:0;font-size:inherit;font-weight:400;text-decoration:underline;text-underline-offset:2px}
+button.link:hover:not(:disabled){background:none;text-decoration-thickness:2px}
 button:disabled{opacity:.45;cursor:not-allowed}
-.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.bar.end{justify-content:flex-end}.grow{flex:1;min-width:200px}.spacer{margin-left:auto}
-label.bar{font-size:14px;color:var(--ink-2);cursor:pointer}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.bar.low{align-items:flex-end}.bar.end{justify-content:flex-end}.bar.wide{gap:8px 18px;margin-top:10px}.grow{flex:1;min-width:200px}.spacer{margin-left:auto}
+label.bar{font-size:14px;color:var(--ink-2);cursor:pointer;gap:6px;width:fit-content;max-width:100%}
 
-/* Layout */
-main{max-width:1248px;margin:auto;padding:0 24px 24px}
-.panel{background:var(--surface);padding:22px 24px;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:16px;box-shadow:var(--shadow)}
-.warning{color:var(--warn);background:var(--warn-soft);padding:7px 11px;border-radius:var(--radius-sm);font-size:14px}
+/* Main screen */
+#main{min-width:0;padding-bottom:120px}
+.inner{max-width:1060px;padding:0 36px}
+#head{padding-top:26px;border-bottom:1px solid var(--line);margin-bottom:22px}
+#tabs{display:flex;flex-wrap:wrap;gap:0 26px;margin-top:12px}
+#tabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);font-weight:400;font-size:15px;padding:7px 0 9px;margin-bottom:-1px}
+#tabs button:hover:not(:disabled){background:none;color:var(--ink);border-bottom-color:var(--line-2)}
+#tabs button[aria-current=page]{color:var(--ink);font-weight:600;border-bottom-color:var(--side-bar)}
+.panel{margin-bottom:34px}
+.warning{color:var(--warn);background:var(--warn-soft);padding:7px 11px;border-radius:var(--radius);font-size:14px}
+details>summary{cursor:pointer;width:fit-content}
+details.how,details.more{margin:8px 0 14px}details.how>summary,details.more>summary{color:var(--accent);font-size:13.5px}
+details.how[open],details.more[open]{border-left:3px solid var(--line);padding-left:14px}details.how p,details.how li{font-size:14px;color:var(--ink-2);max-width:75ch}
 
-/* Tabs as a segmented control */
-nav.tabs{display:inline-flex;gap:2px;margin:20px 0 18px;padding:4px;background:var(--sunken);border:1px solid var(--line);border-radius:11px;flex-wrap:wrap}
-nav.tabs button{background:none;color:var(--ink-2);border:0;border-radius:8px;padding:8px 16px;font-weight:600;display:inline-flex;align-items:center}
-nav.tabs button:hover:not(:disabled){background:var(--surface-2);color:var(--ink)}
-nav.tabs button[aria-current=page]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
-.badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--danger);color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;margin-left:7px}
+/* Task in progress */
+#jobbar{position:sticky;top:0;z-index:10;background:var(--accent-soft);border-bottom:1px solid var(--side-line);padding:10px 0}
+#jobbar:not(.running):has(#jobdetail:empty):has(#notice:empty){display:none}#jobbar:not(.running) #jobtext{display:none}
+#jobtext{font-weight:600;font-size:14px}#jobdetail,#notice{font-size:14px;margin:2px 0;overflow-wrap:anywhere}#jobdetail{color:var(--ink-2)}#notice{color:var(--danger);font-weight:600}
+#jobdetail:empty,#notice:empty{display:none}
+#jobbar progress{display:block;width:100%;height:6px;margin:8px 0 4px;appearance:none;border:0;border-radius:3px;background:var(--side-line);overflow:hidden;accent-color:var(--side-bar)}
+#jobbar progress::-webkit-progress-bar{background:var(--side-line)}#jobbar progress::-webkit-progress-value{background:var(--side-bar)}
+#log{font:12.5px/1.6 var(--mono);white-space:pre-wrap;max-height:340px;overflow:auto;overflow-wrap:anywhere;background:var(--sunken);padding:10px 12px;border-radius:var(--radius);color:var(--ink-2)}
 
-/* Status bar */
-#jobbar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-#jobbar .inner{max-width:1248px;margin:auto;padding:10px 24px}
-#jobtext{font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px}
-#jobtext::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--good);flex:none}
-#jobbar:has(#jobprogress:not([hidden])) #jobtext::before{background:var(--accent);animation:pulse 1.2s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.3}}
-#archivestats{font-size:13px}
-#jobbar progress{width:100%;height:6px;margin:8px 0 2px;appearance:none;border:0;border-radius:3px;background:var(--sunken);overflow:hidden;accent-color:var(--accent)}
-#jobbar progress::-webkit-progress-bar{background:var(--sunken)}#jobbar progress::-webkit-progress-value{background:var(--accent);border-radius:3px}
-#jobbar details summary{font-size:13px;color:var(--muted);cursor:pointer;margin-top:2px}
-#notice:empty,#jobdetail:empty{display:none}#notice{color:var(--warn);font-weight:600;font-size:14px}
-#log{font:12.5px/1.6 var(--mono);white-space:pre-wrap;max-height:220px;overflow:auto;overflow-wrap:anywhere;background:var(--sunken);padding:10px 12px;border-radius:var(--radius-sm);color:var(--ink-2)}
+/* Status labels */
+.pill{display:inline-block;font:600 11.5px/1.5 var(--font);padding:2px 8px;border-radius:4px;white-space:nowrap;vertical-align:2px}
+.pill.saved{background:var(--good-soft);color:var(--good)}.pill.missing{background:var(--warn-soft);color:var(--warn)}.pill.late{background:var(--danger-soft);color:var(--danger)}
+.pill.new{background:var(--accent-soft);color:var(--accent)}.pill.upcoming{color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--line-2)}
 
-/* Status pills */
-.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:650;padding:2px 9px;border-radius:999px;white-space:nowrap;vertical-align:2px;letter-spacing:.01em}
-.pill::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
-.pill.saved{background:var(--good-soft);color:var(--good)}.pill.missing{background:var(--warn-soft);color:var(--warn)}
-.pill.late{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
-.pill.new{background:var(--new-soft);color:var(--new)}.pill.upcoming{background:var(--violet-soft);color:var(--violet)}
-
-/* Paper rows */
-.paper{display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;padding:12px 10px;margin:0 -10px;border-radius:var(--radius-sm);align-items:start;transition:background .12s}
-.paper+.paper{border-top:1px solid var(--line)}
-.paper:hover{background:var(--surface-2)}
-.paper:has(input:checked){background:var(--accent-soft)}
-.paper .title{font-weight:600;line-height:1.4}.paper .meta{font-size:13px;color:var(--muted);margin-top:2px}
-.paper .actions{display:flex;gap:14px;font-size:13.5px;flex-wrap:wrap;justify-content:flex-end;padding-top:1px;max-width:260px;overflow-wrap:anywhere}
-.paper .attached{font-size:13.5px;margin-top:6px}.paper .attached a{margin-right:12px}
-.paper input[type=checkbox],.meeting input[type=checkbox]{margin-top:3px}
-.group{border:1px solid var(--line);border-radius:var(--radius);padding:2px 18px 8px;margin-top:14px;background:var(--surface)}
-.grouphead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 0 10px;border-bottom:1px solid var(--line);margin-bottom:2px}
-
-/* Browse */
-.browse{display:grid;grid-template-columns:320px 1fr;gap:16px;align-items:start}
-.browse>.panel:first-child{position:sticky;top:96px}
-#committeelist{max-height:calc(100vh - 230px);overflow:auto;margin:10px -8px 0;padding:0 4px}
-.committee{display:block;width:100%;text-align:left;background:none;color:var(--ink);border:0;border-radius:var(--radius-sm);padding:9px 12px;white-space:normal;font-weight:550;margin-bottom:1px}
-.committee:hover:not(:disabled){background:var(--surface-2)}
-.committee[aria-current=true]{background:var(--accent-soft);color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
-.committee small{display:block;color:var(--muted);font-size:12.5px;font-weight:400;margin-top:1px}
-.meeting{padding:14px 0}.meeting+.meeting{border-top:1px solid var(--line)}
-.meeting .row{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start}
-.meeting .row strong{font-family:var(--display);font-weight:600}
-.meeting .row .bar button{padding:6px 12px;font-size:13.5px}
-.meeting .papers{margin:10px 0 0 30px;padding:4px 16px;border-left:2px solid var(--line-2);background:var(--surface-2);border-radius:0 var(--radius-sm) var(--radius-sm) 0}
+/* Rows: jobs, meetings, papers and notices */
+.task{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;padding:16px 0;border-top:1px solid var(--line)}.task>div{flex:1;min-width:210px}.task:last-child{border-bottom:1px solid var(--line)}
+.task .num{flex:none;width:26px;font:400 24px/1 var(--display);color:var(--muted)}
+.calm{padding:16px 20px;background:var(--good-soft);color:var(--good);border-radius:var(--radius);margin-bottom:18px}.calm h3{color:inherit}
+.meeting{padding:15px 0;border-top:1px solid var(--line)}
+.meeting .row{display:flex;gap:10px 14px;align-items:flex-start}.meeting .info{flex:1;min-width:0}.meeting .row>input{margin-top:5px}
+.meeting .date{font-size:14.5px;margin:2px 0}
+.meeting .acts{display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;margin-top:9px;font-size:14px}
+.meeting .papers{margin:12px 0 0;padding:2px 16px;border-left:3px solid var(--side-on);background:var(--surface-2)}
+.paper{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;padding:12px 0;align-items:start}
+.paper+.paper,.result+.result{border-top:1px solid var(--line)}.paper:has(input:checked){background:var(--accent-soft);box-shadow:0 0 0 8px var(--accent-soft);clip-path:inset(0 -8px)}
+.paper .title{font-family:var(--display);font-size:16px;line-height:1.4;overflow-wrap:anywhere}.paper .meta{font-size:13px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.paper .actions{display:flex;gap:4px 14px;font-size:13.5px;flex-wrap:wrap;justify-content:flex-end;max-width:240px;padding-top:2px}
+.paper .attached{font-size:13.5px;margin-top:6px}.paper .attached a{margin-right:12px}.paper input[type=checkbox]{margin-top:4px}
+.paper.decision{grid-template-columns:minmax(0,1fr) auto}
+.group{margin-top:22px;border-top:1px solid var(--ink)}.grouphead{display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.excerpt{white-space:pre-line;font-size:14px;color:var(--ink-2);border-left:3px solid var(--line);padding:4px 12px;margin-top:8px;overflow-wrap:anywhere}
 
 /* Committee picker */
-.picker{position:relative;display:inline-block}
-.picker>summary{list-style:none;cursor:pointer;padding:8px 34px 8px 12px;border:1px solid var(--line-2);border-radius:var(--radius-sm);background:var(--surface);min-width:220px;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
-.picker>summary:hover{border-color:var(--muted)}
+.picker{position:relative;max-width:100%}
+.picker>summary{list-style:none;padding:7px 34px 7px 11px;border:1px solid var(--line-2);border-radius:var(--radius);background:var(--surface);width:250px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
+.picker>summary:hover{border-color:var(--muted)}.picker>summary::-webkit-details-marker{display:none}
 .picker>summary::after{content:'';position:absolute;right:13px;top:50%;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-70%) rotate(45deg)}
-.picker>summary::-webkit-details-marker{display:none}
-.picker .body{position:absolute;z-index:20;top:calc(100% + 6px);left:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-lg);width:min(420px,90vw);padding:12px}
-#searchpicker .body,#newpicker .body,#latepicker .body{left:auto;right:0}
-.picker .list{max-height:300px;overflow:auto;margin:8px -4px}
-.picker .list label{display:flex;gap:9px;padding:6px 8px;font-size:14px;align-items:flex-start;border-radius:6px;cursor:pointer}
-.picker .list label:hover{background:var(--surface-2)}
-.picker .list input{margin-top:2px}.picker input[type=search]{width:100%}
+.picker .body{position:absolute;z-index:20;top:calc(100% + 5px);left:0;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--radius);box-shadow:var(--shadow-lg);width:min(430px,calc(100vw - 320px));min-width:250px;padding:12px}
+.picker .list{max-height:300px;overflow:auto;margin:8px -4px}.picker .list label{display:flex;gap:9px;padding:6px 8px;font-size:14px;align-items:flex-start;cursor:pointer;border-radius:var(--radius)}
+.picker .list label:hover{background:var(--surface-2)}.picker .list input{margin-top:3px}.picker .list small{display:block;color:var(--muted)}
 
-/* Selection tray: floating */
-#tray{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:15;width:min(1200px,calc(100% - 32px));background:#1d2433;color:#fff;border-radius:14px;box-shadow:var(--shadow-lg)}
-#tray .inner{padding:10px 12px 10px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-#traynote{color:#b9c0cc;font-size:14px}
-#tray button{background:#fff;color:#1d2433;border-color:#fff}#tray button:hover:not(:disabled){background:#e6e9ee;border-color:#e6e9ee}
-#tray button.secondary{background:transparent;color:#fff;border-color:#4a5263}#tray button.secondary:hover:not(:disabled){background:#2c3444}
-#traylist{max-height:40vh;overflow:auto;background:var(--surface);color:var(--ink);border-radius:10px;padding:4px 14px;width:100%;margin-top:4px}
-#traylist p{display:flex;justify-content:space-between;gap:12px;padding:8px 0;margin:0;font-size:14px}#traylist p+p{border-top:1px solid var(--line)}
-@media (prefers-color-scheme:dark){#tray{background:#2a303b;border:1px solid var(--line-2)}}
+/* Selected papers */
+#tray{position:fixed;left:calc(232px + 24px);right:24px;bottom:18px;z-index:15;max-width:1000px;background:var(--surface);border:1px solid var(--side-bar);border-top-width:3px;border-radius:var(--radius);box-shadow:var(--shadow-lg)}
+#tray .row{padding:11px 14px 11px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}#traynote{color:var(--muted);font-size:14px}
+#traylist{max-height:40vh;overflow:auto;width:100%;border-top:1px solid var(--line)}#traylist p{display:flex;justify-content:space-between;gap:12px;padding:7px 0;margin:0;font-size:14px}
 
-/* Tables, results, dialogs, tools */
-table{width:100%;border-collapse:collapse}th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:650}
-td,th{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:9px 10px;font-size:14px}tbody tr:hover{background:var(--surface-2)}
-.tablewrap{overflow:auto}
-.result{padding:4px 0}.result+.result{border-top:1px solid var(--line)}
-.result .paper{border-top:0}
-.excerpt{white-space:pre-line;font-size:14px;color:var(--ink-2);background:var(--surface-2);border-left:3px solid var(--line-2);padding:8px 12px;border-radius:0 6px 6px 0;margin-top:8px}
-dialog{border:1px solid var(--line);border-radius:16px;padding:26px;max-width:640px;width:calc(100% - 32px);background:var(--surface);color:var(--ink);box-shadow:var(--shadow-lg)}
-dialog::backdrop{background:rgba(20,23,29,.45);backdrop-filter:blur(2px)}
-input[type=text],input[type=url],input:not([type]){width:100%}
-.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}.tools .panel{margin:0;height:100%}
-.tools .panel:not(.wide) p:not(.muted){color:var(--ink-2);font-size:14px}
-.wide{grid-column:1/-1}
-details>summary{cursor:pointer}
-main>p.muted{text-align:center;margin-top:24px}
-@media(max-width:800px){#jobbar{position:static}.browse{grid-template-columns:1fr}.browse>.panel:first-child{position:static}#committeelist{max-height:260px}
-  main{padding:0 16px 16px}#jobbar .inner{padding:10px 16px}header{padding:12px 16px}.panel{padding:16px}
-  nav.tabs{display:flex}nav.tabs button{flex:1;justify-content:center;padding:8px 10px}
-  .paper{grid-template-columns:auto 1fr}.paper .actions{grid-column:2;justify-content:flex-start}
-  .meeting .row{grid-template-columns:auto 1fr}.meeting .row .bar{grid-column:2}
-  #tray{bottom:8px;width:calc(100% - 16px)}#tray .inner{padding:10px 12px}}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:8px 12px 8px 0;font-size:14px}th{font-size:12.5px;color:var(--muted);font-weight:600}.tablewrap{overflow:auto}
+dialog{border:1px solid var(--line-2);border-radius:8px;padding:26px;max-width:640px;width:calc(100% - 32px);background:var(--surface);color:var(--ink);box-shadow:var(--shadow-lg)}dialog::backdrop{background:rgba(51,48,45,.4)}
+input[type=text],input[type=url],input[type=email],input[type=password],input[type=search],input:not([type]){width:100%}
+
+/* Narrow windows keep the menu on the left, with the words under the icons */
+@media(max-width:820px){body{grid-template-columns:92px minmax(0,1fr)}#side{padding:12px 0}#side .who{padding:0 6px 12px}#side .who label{font-size:14px;text-align:center}#side .who select{padding:5px 3px;font-size:12px}#side .who button{font-size:12px;white-space:normal}
+  #side nav button{flex-direction:column;gap:3px;padding:9px 2px;font-size:12.5px;text-align:center;position:relative}#side nav .count{position:absolute;top:5px;right:10px;margin:0}#side .foot{display:none}
+  .inner{padding:0 18px}#tray{left:104px;right:12px}.paper{grid-template-columns:auto minmax(0,1fr)}.paper.decision{grid-template-columns:minmax(0,1fr)}.paper .actions{grid-column:-2;justify-content:flex-start;max-width:none}
+  .picker .body{width:calc(100vw - 130px)}}
 </style>
-
-<header><h1><span class="mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 6.5 8 3l6 3.5M3.5 7v5.5M6.5 7v5.5M9.5 7v5.5M12.5 7v5.5M2 13.5h12"/></svg></span>Council archive</h1>
-<label>Council <select id="council"><option value="">Add your first council</option></select></label>
-<button class="secondary" id="addtoggle">Add council</button></header>
-
-<div id="jobbar" role="region" aria-label="Current task"><div class="inner">
-<div class="bar"><span id="jobtext" role="status" aria-live="polite">Connecting…</span><span class="spacer muted" id="archivestats"></span><button class="secondary" id="stopjob" hidden>Stop</button></div>
-<progress id="jobprogress" hidden></progress>
-<p class="muted" id="jobdetail"></p><p id="notice" role="alert"></p>
-<details><summary class="muted">Activity log</summary><pre id="log">No activity in this session.</pre><p class="muted" id="root"></p></details>
-</div></div>
-
-<main>
-<nav class="tabs" aria-label="Sections">
-<button data-view="new" aria-current="page">New papers<span class="badge" id="newbadge" hidden></span></button>
-<button data-view="coverage">Coverage</button>
-<button data-view="browse">Committees &amp; meetings</button>
-<button data-view="search">Search</button>
-<button data-view="late">Late &amp; removed</button>
-<button data-view="decisions" id="decisionstab">Officer decisions</button>
-<button data-view="tools">Tools</button>
+<body>
+<aside id="side">
+<div class="who"><label for="council">Council archive</label><select id="council"></select><button class="link" id="addtoggle">Add a council</button></div>
+<nav aria-label="Sections">
+<button data-view="todo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11.5 6.5H20M11.5 12.5H20M11.5 18.5H20"/></svg>To do<span class="count" id="todocount"></span></button>
+<button data-view="meetings"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg>Meetings<span class="count" id="meetingscount"></span></button>
+<button data-view="papers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9.5 13h6M9.5 17h6"/></svg>Papers<span class="count" id="newbadge" hidden></span></button>
+<button data-view="decisions" id="decisionstab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4l6 6M9 8l6 6M14 5L10 9M18 9l-4 4M11.5 11.5L4 19M13 20.5h7"/></svg>Decisions</button>
+<button data-view="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>Search</button>
+<button data-view="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Tools</button>
 </nav>
+<div class="foot"><p id="idletext" role="status">Connecting…</p><p id="archivestats"></p><p>Files stay on your computer. Keep the launcher window open. <span id="version"></span></p></div>
+</aside>
 
-<!-- NEW PAPERS -->
-<section id="view-new">
-<section class="panel">
-<h2>Check the council website for new papers</h2>
-<div class="bar" style="align-items:flex-end">
-<div><label class="field">Committees</label><details class="picker" id="checkpicker"></details></div>
-<div><label class="field" for="checkperiod">Meetings</label><select id="checkperiod">
-<option value="recent">Last 30 days and next 8 weeks</option><option value="90">Last 3 months and next 8 weeks</option><option value="year">Last 12 months and next 8 weeks</option><option value="ahead">Last 30 days and all upcoming (slower)</option><option value="custom">Choose dates…</option><option value="all">Every meeting (slow)</option></select></div>
-<div id="checkdates" class="bar" hidden><div><label class="field" for="checkfrom">From</label><input type="date" id="checkfrom"></div><div><label class="field" for="checkto">To</label><input type="date" id="checkto"></div></div>
-<label class="bar" style="gap:6px"><input type="checkbox" id="checkdownload" checked> Download new papers into my archive</label>
-<button id="checknow">Check now</button>
-</div>
-<p class="muted" id="checkestimate"></p>
-<details style="margin-top:8px"><summary>Automatic checks</summary>
-<div class="bar" style="margin-top:8px"><label for="autohours">While this app is open, check</label><select id="autohours"><option value="0">never</option><option value="3">every 3 hours</option><option value="6">every 6 hours</option><option value="12">every 12 hours</option><option value="24">once a day</option></select>
-<label class="bar" style="gap:6px"><input type="checkbox" id="autodownload" checked> and download what's found</label></div>
-<p class="muted">Automatic checks cover all committees, the last 30 days and the next 8 weeks. They only run while the launcher window is open.</p></details>
+<main id="main">
+<div id="jobbar" role="region" aria-label="Current task"><div class="inner">
+<div class="bar"><span id="jobtext" role="status" aria-live="polite"></span><span class="spacer"></span><button class="secondary" id="stopjob" hidden>Stop</button></div>
+<progress id="jobprogress" hidden></progress><p id="jobdetail"></p><p id="notice" role="alert"></p></div></div>
+<header id="head"><div class="inner"><h1 id="title"></h1><nav id="tabs" aria-label="Options"></nav></div></header>
+<div class="inner">
+
+<!-- TO DO -->
+<section data-pane="todo/next"><div id="todonext"></div></section>
+<section data-pane="todo/finds"><p class="muted" style="margin-bottom:14px">What the archive found in the last 7 days.</p><div id="todofinds"></div></section>
+
+<!-- MEETINGS -->
+<section data-pane="meetings/needs meetings/soon meetings/done meetings/all">
+<div class="bar low"><div><label class="field">Committees</label><details class="picker" id="meetingpicker"></details></div>
+<div data-pane="meetings/needs meetings/soon meetings/done"><label class="field" for="coverageback">Meetings</label><select id="coverageback"><option value="30">Last 30 days and next 8 weeks</option><option value="60" selected>Last 60 days and next 8 weeks</option><option value="180">Last 6 months and next 8 weeks</option></select></div>
+<div data-pane="meetings/all"><label class="field" for="browseperiod">Meetings</label><select id="browseperiod"></select></div></div>
+<p id="coveragedone" role="status" class="warning" hidden></p>
+</section>
+<section data-pane="meetings/needs meetings/soon meetings/done" class="panel">
+<p id="coveragesummary" class="muted" style="margin-top:12px"></p>
+<details class="how" data-pane="meetings/needs"><summary>How this works</summary>
+<p>A meeting is listed here when its papers are due and the archive has not been brought up to date since. <b>Open meeting page</b> opens it in your usual browser. Click the Council Archive button in Chrome's toolbar to save everything on the page, and the meeting moves to Done.</p>
+<p>If the archive already has everything, click <b>I've checked it</b>. If the meeting isn't going ahead, click <b>Cancelled</b>; the app also notices when a page it reads says so. A meeting returns to this list if a newer email alert mentions it.</p></details>
+<div id="coveragelist"></div>
+<details class="more" style="margin-top:18px"><summary>Totals by committee</summary><div class="tablewrap"><table><thead><tr><th>Committee</th><th>Need collecting</th><th>Done</th><th>Not due yet</th><th>Last read by the app</th><th>Refused since</th></tr></thead><tbody id="coveragecommittees"></tbody></table></div></details>
+</section>
+<section data-pane="meetings/all" class="panel">
+<p class="muted" id="browsesummary" style="margin-top:12px"></p>
+<div class="bar" style="margin:8px 0"><label class="bar"><input type="checkbox" id="meetingall"> Select all shown</label><span class="spacer"></span>
+<button class="secondary" id="browsecheck">Check for new papers</button><button class="secondary" id="browsefetch">Add missing papers to archive</button><button class="secondary" id="browsezip">Save as ZIP</button></div>
+<details class="how"><summary>How this works</summary><p>The buttons above work on the meetings you tick, or on all those shown if none are ticked. Save as ZIP first gets any papers not yet in your archive, then your browser saves the ZIP to your Downloads folder. A single meeting's ZIP also lists when each paper appeared and includes the text of each paper.</p></details>
+<div id="meetinglist"></div><button class="secondary" id="meetingmore" hidden>Show more meetings</button>
 </section>
 
-<section class="panel">
-<div class="bar"><h2 style="margin:0" id="newtitle">Recently found papers</h2><span class="spacer"></span>
-<label class="field" for="newwindow" style="margin:0">Show</label><select id="newwindow"><option value="latest">Found by the latest check</option><option value="7d">Found in the last 7 days</option><option value="30d">Found in the last 30 days</option><option value="90d">Found in the last 90 days</option></select>
-<details class="picker" id="newpicker"></details></div>
-<div class="bar" style="margin-top:8px"><label class="bar" style="gap:6px"><input type="checkbox" id="newunsaved"> Only papers not yet in my archive</label>
-<label class="bar" style="gap:6px"><input type="checkbox" id="newbaseline"> Include older meetings checked for the first time</label>
-<label class="bar" style="gap:6px"><input type="checkbox" id="newwatched"> Only papers mentioning my watch-words</label></div>
-<details style="margin-top:8px"><summary>Watch-words <span class="muted" id="watchcount"></span></summary>
-<p class="muted">Newly found papers that mention any of these words or phrases are flagged, with a link to the page. Put one on each line. The app searches inside papers that are in your archive; papers not yet downloaded are matched on their titles only.</p>
-<textarea id="watchterms" rows="4" style="width:100%" aria-label="Watch-words, one per line" placeholder="Ashton Court&#10;exempt&#10;Temple Quarter"></textarea>
-<div class="bar" style="margin-top:6px"><button class="secondary" id="watchsave">Save watch-words</button><span class="muted" id="watchstatus" role="status"></span></div></details>
+<!-- PAPERS -->
+<section data-pane="papers/new">
+<div class="panel"><div class="bar"><button id="checknow">Check the council website now</button><span class="muted" id="checkscope"></span></div>
+<details class="more"><summary>Choose what to check</summary><div class="bar low" style="margin-top:10px">
+<div><label class="field">Committees</label><details class="picker" id="checkpicker"></details></div>
+<div><label class="field" for="checkperiod">Meetings</label><select id="checkperiod"><option value="recent">Last 30 days and next 8 weeks</option><option value="90">Last 3 months and next 8 weeks</option><option value="year">Last 12 months and next 8 weeks</option><option value="ahead">Last 30 days and all upcoming (slower)</option><option value="custom">Choose dates…</option><option value="all">Every meeting (slow)</option></select></div>
+<div id="checkdates" class="bar" hidden><div><label class="field" for="checkfrom">From</label><input type="date" id="checkfrom"></div><div><label class="field" for="checkto">To</label><input type="date" id="checkto"></div></div></div>
+<label class="bar" style="margin-top:10px"><input type="checkbox" id="checkdownload" checked> Download new papers into my archive</label>
+<p class="muted" id="checkestimate"></p></details>
+<p class="muted">If the website refuses the app, open the meeting in Chrome and use the <button type="button" class="link" data-go="tools/setup">Chrome button</button> instead.</p></div>
+<div class="panel"><div class="bar low"><div><label class="field" for="newwindow">Show</label><select id="newwindow"><option value="latest">Found by the latest check</option><option value="7d" selected>Found in the last 7 days</option><option value="30d">Found in the last 30 days</option><option value="90d">Found in the last 90 days</option></select></div>
+<div><label class="field">Committees</label><details class="picker" id="newpicker"></details></div></div>
+<div class="bar wide"><label class="bar"><input type="checkbox" id="newunsaved"> Not yet in my archive</label><label class="bar"><input type="checkbox" id="newwatched"> Mentions my watch-words</label><label class="bar"><input type="checkbox" id="newbaseline"> Include older meetings checked for the first time</label><button type="button" class="link" data-go="tools/setup" style="font-size:14px">Change watch-words</button></div>
 <p id="newsummary" class="muted"></p>
 <div class="bar"><button class="secondary" id="newselectall">Select all shown</button><button class="secondary" id="newselectmissing">Select those not in my archive</button></div>
 <div id="newlist"></div>
-<p class="muted" style="margin-top:12px">“Appeared between” uses this archive's own checks: the link was absent at one check and present at the next. The council's exact publication time is not recorded on the page.</p>
-</section>
-</section>
-
-<!-- BROWSE -->
-<section id="view-browse" hidden><div class="browse">
-<section class="panel"><label class="field" for="committeefilter">Committees</label><input type="search" id="committeefilter" placeholder="Filter committees" style="width:100%"><div id="committeelist"></div></section>
-<section class="panel">
-<div class="bar"><h2 style="margin:0" id="browsetitle">All committees</h2><span class="spacer"></span>
-<label class="field" for="browseperiod" style="margin:0">Meetings</label><select id="browseperiod"></select></div>
-<p class="muted" id="browsesummary"></p>
-<div class="bar" style="margin:8px 0"><label class="bar" style="gap:6px"><input type="checkbox" id="meetingall"> Select all shown</label><span class="spacer"></span>
-<button class="secondary" id="browsecheck">Check for new papers</button><button class="secondary" id="browsefetch">Add missing papers to archive</button><button id="browsezip">Save as ZIP</button></div>
-<p class="muted">Save as ZIP first gets any papers not yet in your archive from the council, then your browser saves the ZIP to your Downloads folder. A single meeting's ZIP also lists when each paper appeared and includes the text of each paper.</p>
-<div id="meetinglist"></div><button class="secondary" id="meetingmore" hidden>Show more meetings</button>
-</section></div></section>
-
-<!-- SEARCH -->
-<section id="view-search" hidden>
-<form class="panel" id="searchform">
-<div class="bar" style="align-items:flex-end"><div class="grow"><label class="field" for="q">Search inside saved papers</label><input id="q" placeholder='Try Newton or "Families First"' style="width:100%"></div>
-<div><label class="field">Committees</label><details class="picker" id="searchpicker"></details></div><button type="submit">Search</button></div>
-<div class="bar" style="margin-top:10px;align-items:flex-end"><div><label class="field" for="searchfrom">Meeting date from</label><input type="date" id="searchfrom"></div><div><label class="field" for="searchto">to</label><input type="date" id="searchto"></div>
-<div><label class="field" for="searchsort">Order</label><select id="searchsort"><option value="relevance">Best match</option><option value="newest">Newest meetings first</option><option value="oldest">Oldest meetings first</option></select></div>
-<label class="bar" style="gap:6px"><input type="checkbox" id="issues"> Only papers needing attention</label></div>
-<p class="muted">Put phrases in quotation marks. Separate words must occur on the same page. Date filters leave out papers with no known meeting date. Search covers papers already in your archive; use New papers to fetch more.</p>
-</form>
-<section class="panel"><div class="bar"><h2 style="margin:0" id="searchsummary">Your archive</h2><span class="spacer"></span><button class="secondary" id="searchselect">Select all on this page</button></div>
-<div id="results"></div>
-<div class="bar" style="margin-top:12px"><button class="secondary" id="prev">Previous</button><span id="pageinfo"></span><button class="secondary" id="next">Next</button></div></section>
+<p class="muted" style="margin-top:12px">“Appeared between” uses this archive's own checks: the link was absent at one check and present at the next. The council's exact publication time is not recorded on the page.</p></div>
 </section>
 
-<!-- COVERAGE -->
-<section id="view-coverage" hidden><section class="panel">
-<div class="bar"><h2 style="margin:0">What still needs collecting</h2><span class="spacer"></span>
-<label class="field" for="coverageback" style="margin:0">Meetings</label><select id="coverageback"><option value="30">Last 30 days and next 8 weeks</option><option value="60" selected>Last 60 days and next 8 weeks</option><option value="180">Last 6 months and next 8 weeks</option></select></div>
-<p id="coveragesummary" class="muted"></p>
-<p id="coveragedone" role="status" class="warning" hidden></p>
-<div class="bar"><button id="coveragenext">Open the next meeting needing collection</button><label class="bar" style="gap:6px"><input type="checkbox" id="coverageall"> Show meetings that are done or not due yet</label></div>
-<p class="muted">Opens the meeting page in your usual browser. Save its papers into the inbox and add them under Tools, or, if the archive already has everything on it, click “I've checked it”. If the meeting was cancelled or postponed, click “Cancelled”; the app also notices when a meeting page it reads, or one you save into the inbox, says so. A meeting drops off this list once it has been read or filed after its deadline with no newer email alerts.</p>
-<div id="coveragelist"></div>
-</section>
-<section class="panel"><h2>By committee</h2><div class="tablewrap"><table><thead><tr><th>Committee</th><th>Need collecting</th><th>Done</th><th>Not due yet</th><th>Last read by the app</th><th>Refused since</th></tr></thead><tbody id="coveragecommittees"></tbody></table></div></section>
-</section>
-
-<!-- LATE PAPERS -->
-<section id="view-late" hidden><section class="panel">
-<div class="bar"><h2 style="margin:0">Papers published after the deadline</h2><span class="spacer"></span>
-<label class="field" for="lateperiod" style="margin:0">Meetings</label><select id="lateperiod"><option value="90">Last 3 months and upcoming</option><option value="365" selected>Last 12 months and upcoming</option><option value="all">All dates</option></select>
-<details class="picker" id="latepicker"></details></div>
-<div class="bar" style="margin-top:8px"><label class="bar" style="gap:6px"><input type="checkbox" id="latecertain"> Only papers that were certainly late</label><span class="spacer"></span><button class="secondary" id="latecsv">Save list (.csv)</button></div>
+<section data-pane="papers/late">
+<div class="panel"><h2>Published after the deadline</h2>
+<div class="bar low"><div><label class="field" for="lateperiod">Meetings</label><select id="lateperiod"><option value="90">Last 3 months and upcoming</option><option value="365" selected>Last 12 months and upcoming</option><option value="all">All dates</option></select></div>
+<div><label class="field">Committees</label><details class="picker" id="latepicker"></details></div><span class="spacer"></span><button class="secondary" id="latecsv">Save list (.csv)</button></div>
+<label class="bar" style="margin-top:10px"><input type="checkbox" id="latecertain"> Only papers that were certainly late</label>
 <p id="latesummary" class="muted"></p>
-<div id="latelist"></div>
-<p class="muted" style="margin-top:12px" id="laterule"></p>
-<p class="muted">A late paper is not necessarily unlawful. Councils may add urgent items with the chair's agreement, mark reports “to follow”, or publish supplementary papers such as public forum questions. A paper can only be assessed if the meeting page was checked both before and after it appeared, so this list is not complete. Check your council's constitution for its own rule.</p>
-</section>
-<section class="panel">
-<div class="bar"><h2 style="margin:0">Papers removed from meeting pages</h2><span class="spacer"></span>
-<label class="bar" style="gap:6px"><input type="checkbox" id="removedroutine" checked> Hide routine agenda packs</label></div>
+<p class="muted">A late paper is not necessarily unlawful, and this list is not complete.</p>
+<details class="how"><summary>How lateness is worked out</summary><p id="laterule"></p><p>Councils may add urgent items with the chair's agreement, mark reports “to follow”, or publish supplementary papers such as public forum questions. A paper can only be assessed if the meeting page was checked both before and after it appeared. Check your council's constitution for its own rule.</p></details>
+<div id="latelist"></div></div>
+<div class="panel"><h2>Removed from meeting pages</h2>
+<label class="bar"><input type="checkbox" id="removedroutine" checked> Hide routine agenda packs</label>
 <p id="removedsummary" class="muted"></p>
-<div id="removedlist"></div>
-<p class="muted" style="margin-top:12px">A paper is listed here when it was on a meeting page at one check and missing at a later one. Papers saved before they were removed stay in your archive. A removal is not proof of wrongdoing: councils replace papers with corrected versions, and normally take the agenda pack off the page after the meeting. Removals are detected from now on, each time a meeting page is checked again.</p>
-</section></section>
+<p class="muted">A removal is not proof of wrongdoing: councils replace papers with corrected versions, and normally take the agenda pack off the page after the meeting.</p>
+<details class="how"><summary>How this works</summary><p>A paper is listed here when it was on a meeting page at one check and missing at a later one. Papers saved before they were removed stay in your archive. Removals are picked up each time a meeting page is checked again.</p></details>
+<div id="removedlist"></div></div>
+</section>
 
-<!-- OFFICER DECISIONS -->
-<section id="view-decisions" hidden>
-<section class="panel">
-<h2>Check the officer decisions register</h2>
-<p class="muted" id="decisionintro">Officer decision notices record decisions made by council officers under delegated powers. Each notice is a web page on the council site, and a few have PDFs attached. The app saves the text of each notice, makes it searchable here, and saves any attached PDFs into your archive under “Officer decisions”.</p>
-<div class="bar">
-<button id="decisionscheck">Check officer decisions</button>
-<button class="secondary" id="decisionsall">Fetch all past decisions (slow)</button>
-<label class="bar" style="gap:6px"><input type="checkbox" id="autodecisions"> Include officer decisions in automatic checks</label>
-</div>
-<p class="muted" id="decisionstatus"></p>
-<p class="muted" style="margin-top:10px">If the council website refuses the app, use the <b>Chrome button</b> (set it up under Tools): click it on the <a href="#" id="registerlink2" target="_blank" rel="noopener">officer decisions register</a> to record the list and read the next 20 unread notices with their PDFs, or on a single notice to save just that one. Click again on the register for the next 20.</p>
-<details style="margin-top:10px" id="saveddetails"><summary>Add pages you saved yourself</summary>
+<section data-pane="papers/add" class="panel">
+<p>Use this for papers you saved yourself from the council website. If you use the Chrome button, papers are filed for you.</p>
+<h2 style="margin-top:22px">1. Put the files in the inbox folder</h2>
+<div class="bar"><button class="secondary" id="openinbox">Open inbox folder</button><button class="secondary" id="refreshinbox">Refresh list</button></div><p class="muted" id="inboxpath" style="overflow-wrap:anywhere"></p>
+<div id="inboxfiles" style="margin:10px 0"></div>
+<h2 style="margin-top:22px">2. Choose the meeting they belong to</h2>
+<div class="bar low"><div class="grow" style="min-width:0;flex-basis:260px"><label class="field" for="inboxcommittee">Committee</label><select id="inboxcommittee" style="width:100%"></select></div>
+<div class="grow" style="min-width:0;flex-basis:260px"><label class="field" for="inboxmeeting">Meeting</label><select id="inboxmeeting" style="width:100%"></select></div>
+<div id="inboxdatebox" hidden><label class="field" for="inboxdate">Meeting date</label><input type="date" id="inboxdate"></div></div>
+<p style="margin-top:14px"><button id="inboxfile">Add to archive</button></p>
+<p id="inboxresult" role="status" hidden style="margin:10px 0 0;padding:8px 12px;border-radius:5px"></p>
+<details class="how"><summary>How this works</summary><p>Files whose names match papers listed on the meeting page are linked to them, so the meeting shows them as saved. The files are moved out of the inbox into the committee's folder and added to search.</p><p>You can also save the meeting page itself (Ctrl+S, Webpage, HTML only). It is kept with the papers, and if it says the meeting was cancelled or postponed, the Meetings page shows that.</p><p>Tip: set your browser to ask where to save each file, then pick the inbox folder.</p></details>
+</section>
+
+<!-- DECISIONS -->
+<section data-pane="decisions/register" class="panel">
+<h2>Read it in Chrome</h2>
+<p>Open the register, then click the Council Archive button in Chrome's toolbar. It records every notice listed and reads the next 20 unread ones with their PDFs. Click again for the next 20.</p>
+<div class="bar"><a class="button" href="#" id="registerlink2" target="_blank" rel="noopener">Open the register</a><button type="button" class="link" data-go="tools/setup">Set up the Chrome button</button></div>
+<p class="muted" id="decisionstatus" style="margin-top:12px"></p>
+<h2 style="margin-top:30px">Let the app read it</h2>
+<p>This works if the council website accepts automated checks.</p>
+<div class="bar"><button class="secondary" id="decisionscheck">Check officer decisions</button><button class="secondary" id="decisionsall">Fetch all past decisions (slow)</button></div>
+<details class="how"><summary>What a check does</summary><p id="decisionintro">Officer decision notices record decisions made by council officers under delegated powers. Each notice is a web page on the council site, and a few have PDFs attached. The app saves the text of each notice, makes it searchable, and saves any attached PDFs into your archive under “Officer decisions”.</p><p>A normal check reads the register for notices published in the last 90 days, then reads each notice not seen before. Notices published in the last two weeks are read again, so edits and status changes are noticed. Fetching all past decisions reads every notice back to the start of the register, about one page a second.</p></details>
+<details class="more" id="saveddetails"><summary>Add pages you saved yourself</summary>
 <p>Use this if the council website refuses the app and you are not using the Chrome button. In your own browser, open the <a href="#" id="registerlink" target="_blank" rel="noopener">officer decisions register</a> and each notice you want. Save each page with Ctrl+S, choosing <strong>Webpage, HTML only</strong>. Save any PDF attached to a notice too, keeping its file name. Put everything in this folder (sub-folders are fine):</p>
 <p><code id="savedfolder"></code> <button type="button" class="link" id="copyfolder">Copy</button></p>
 <div class="bar"><button class="secondary" id="decisionsopen" hidden>Open the next 10 unread notices</button><button class="secondary" id="decisionsload">Load saved pages</button></div>
 <p class="muted" id="decisionsopenstatus">After loading a saved register page, notices it lists can be opened ten at a time in your usual browser. Save each one with Ctrl+S (Webpage, HTML only) into the folder above, close the tab, then click Load saved pages. Notices mentioning your watch-words come first.</p>
-<p class="muted">Saving the register page as well lets the app match each notice to its number. Loading again is safe: unchanged pages are skipped and changed ones are recorded as changes. Notices loaded this way show when you loaded them, not when they appeared on the website.</p>
-</details>
-<p class="muted">A normal check reads the register for notices published in the last 90 days, then reads each notice not seen before. Notices published in the last two weeks are read again, so edits and status changes are noticed. Fetching all past decisions reads every notice back to the start of the register, about one page a second.</p>
+<p class="muted">Saving the register page as well lets the app match each notice to its number. Loading again is safe: unchanged pages are skipped and changed ones are recorded as changes. Notices loaded this way show when you loaded them, not when they appeared on the website.</p></details>
 </section>
-<section class="panel">
-<div class="bar" style="align-items:flex-end">
-<div class="grow"><label class="field" for="decisionq">Search notices</label><input id="decisionq" type="search" placeholder='Try contract or "direct award"' style="width:100%"></div>
-<div><label class="field" for="decisionwindow">Show</label><select id="decisionwindow"><option value="all">All notices in my archive</option><option value="latest">Found by the latest check</option><option value="7d">Found in the last 7 days</option><option value="30d">Found in the last 30 days</option><option value="90d">Found in the last 90 days</option></select></div>
-<button class="secondary" id="decisioncsv">Save list (.csv)</button>
-</div>
-<div class="bar" style="margin-top:8px">
-<label class="bar" style="gap:6px"><input type="checkbox" id="decisionwatched"> Only notices mentioning my watch-words</label>
-<label class="bar" style="gap:6px"><input type="checkbox" id="decisionkey"> Only key decisions</label>
-<label class="bar" style="gap:6px"><input type="checkbox" id="decisionslow"> Only notices published 7 or more days after the decision</label>
-<label class="bar" style="gap:6px"><input type="checkbox" id="decisionlag"> Only notices missing from the register after their stated publication date</label>
-<label class="bar" style="gap:6px"><input type="checkbox" id="decisiongone"> Only notices no longer on the register</label>
-</div>
+<section data-pane="decisions/all decisions/gone decisions/late" class="panel">
+<div class="bar low"><div class="grow"><label class="field" for="decisionq">Find a notice</label><input id="decisionq" type="search" placeholder='Number, or words such as "direct award"'></div>
+<div><label class="field" for="decisionwindow">Show</label><select id="decisionwindow"><option value="all">All in my archive</option><option value="latest">Found by the latest check</option><option value="7d">Found in the last 7 days</option><option value="30d">Found in the last 30 days</option><option value="90d">Found in the last 90 days</option></select></div>
+<div data-pane="decisions/late"><label class="field" for="decisionlate">Late means</label><select id="decisionlate"><option value="slow">Published 7 or more days after the decision</option><option value="lag">Missing from the register after its stated date</option></select></div>
+<button class="secondary" id="decisioncsv">Save list (.csv)</button></div>
+<div class="bar wide"><label class="bar"><input type="checkbox" id="decisionkey"> Key decisions</label><label class="bar"><input type="checkbox" id="decisionwatched"> Mentions my watch-words</label></div>
 <p id="decisionsummary" class="muted"></p>
+<p class="muted" data-pane="decisions/gone decisions/late">Being on this list is not proof that a rule was broken.</p>
+<details class="how"><summary>How dates are worked out</summary><p>“Appeared between” uses this archive's own checks of the register: the notice was absent at one check and present at the next. A check only counts if it covered the notice's publication date.</p><p>“Missing after its publication date” means a check made after the date printed on the notice did not find it. The gap between decision and publication is worked out from the two dates printed on the notice.</p><p>“No longer listed” means the notice was known from an earlier check or email alert, but was not on the register when a later check covered its date.</p></details>
 <div id="decisionlist"></div>
-<p class="muted" style="margin-top:12px">“Appeared between” uses this archive's own checks of the register: the notice was absent at one check and present at the next. A check only counts if it covered the notice's publication date. “Missing after its publication date” means a check made after the date printed on the notice did not find it. The gap between decision and publication is worked out from the two dates printed on the notice. None of these is proof that a rule was broken. Watch-words are set on the New papers tab.</p>
-</section></section>
+</section>
+
+<!-- SEARCH -->
+<section data-pane="search/all search/papers search/decisions">
+<form id="searchform" class="panel" style="margin-bottom:20px">
+<div class="bar low"><div class="grow"><label class="field" for="q">Words or a phrase</label><input id="q" type="search" placeholder='Try Newton or "Families First"'></div><button type="submit">Search</button></div>
+<details class="more" data-pane="search/all search/papers"><summary>Narrow the papers</summary><div class="bar low" style="margin-top:10px">
+<div><label class="field">Committees</label><details class="picker" id="searchpicker"></details></div><div><label class="field" for="searchfrom">Meeting date from</label><input type="date" id="searchfrom"></div><div><label class="field" for="searchto">to</label><input type="date" id="searchto"></div>
+<div><label class="field" for="searchsort">Order</label><select id="searchsort"><option value="relevance">Best match</option><option value="newest">Newest meetings first</option><option value="oldest">Oldest meetings first</option></select></div></div>
+<label class="bar" style="margin-top:10px"><input type="checkbox" id="issues"> Only papers needing attention</label><p class="muted">Date filters leave out papers with no known meeting date.</p></details>
+<p class="muted">Put phrases in quotation marks. Search covers what is already in your archive. In papers, separate words must be on the same page.</p></form>
+<div class="panel" data-pane="search/all search/decisions" id="searchdecisions"><h2 id="dsearchsummary">Decisions</h2><div id="dresults"></div></div>
+<div class="panel" data-pane="search/all search/papers"><div class="bar"><h2 style="margin:0" id="searchsummary">Papers</h2><span class="spacer"></span><button class="secondary" id="searchselect">Select all on this page</button></div>
+<div id="results"></div><div class="bar" style="margin-top:12px"><button class="secondary" id="prev">Previous</button><span id="pageinfo"></span><button class="secondary" id="next">Next</button></div></div>
+</section>
 
 <!-- TOOLS -->
-<section id="view-tools" hidden><div class="tools">
-<section class="panel"><h2>Refresh the full meeting list</h2><p>Normal checks read each committee's current page. This reads every older year too, to find meetings missing from the list. It can take 10 minutes or more. No papers are downloaded.</p><button id="rescan" class="secondary">Refresh full meeting list</button></section>
-<section class="panel wide"><h2>Council email alerts</h2>
-<p>ModernGov councils can email you a daily list of newly published items ("New Items of Interest"). Each line gives the time the council's own system says an item was published. The app reads these emails from your mailbox: officer decisions are added to the Officer decisions tab, and reports published after their deadline show on the Late tab. This works even when the council website refuses the app.</p>
-<p class="muted">Subscribe on the council's website under "Subscribe to updates" (for every decision maker and all wards, to miss nothing). For Gmail, create an <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">app password</a> (two-step verification must be on) and paste it below. It is stored only on this computer, encrypted with your Windows account, and never shown again. The app only reads emails from moderngov.co.uk with that subject. For other mail services, save alert emails as .eml files into <code>data\alert_emails</code> in the archive folder.</p>
-<div class="bar" style="align-items:flex-end"><div class="grow"><label class="field" for="mailaddress">Gmail address</label><input id="mailaddress" type="email" autocomplete="off"></div>
-<div class="grow"><label class="field" for="mailpassword">App password</label><input id="mailpassword" type="password" autocomplete="new-password" placeholder="16 letters"></div>
-<button class="secondary" id="mailsave">Save</button><button id="mailread">Read alerts now</button></div>
-<p class="muted" id="mailstatus"></p></section>
-<section class="panel wide"><h2>Chrome button: save a meeting's papers in one click</h2>
-<p>For council websites that block this app. Open a page in Chrome and click the Council Archive button in the toolbar. It saves what the page lists that is not yet in your archive, one at a time with a short pause, using your own browser, and records when you saw the page and what it listed, as evidence of when things were published. Keep this app open while you use it.</p>
-<ul class="muted" style="margin:6px 0;padding-left:20px"><li><b>A meeting page:</b> every paper, including those only on an agenda item's full list of documents. A cancelled meeting is noted on the Coverage tab.</li>
-<li><b>The officer decisions register:</b> records the notices listed, then reads the next 20 unread notices and their PDFs. Click again for the next 20.</li>
-<li><b>One officer decision notice:</b> that notice and its PDFs.</li></ul>
-<details><summary>Set it up once</summary><ol class="muted" style="margin:8px 0 0;padding-left:20px">
-<li>Click <b>Open the Chrome button folder</b> below.</li>
-<li>In Chrome, go to <code>chrome://extensions</code> and turn on <b>Developer mode</b> (top right).</li>
-<li>Click <b>Load unpacked</b> and choose the folder that opened.</li>
-<li>Click the jigsaw icon in Chrome's toolbar and pin <b>Council Archive: save this meeting</b>.</li>
-<li>After updating this app, click the reload arrow on the button's card in <code>chrome://extensions</code>.</li></ol></details>
-<div class="bar" style="margin-top:10px"><button class="secondary" id="openbutton">Open the Chrome button folder</button><span class="muted" id="buttonpath"></span></div></section>
-<section class="panel wide"><h2>Add papers you downloaded yourself</h2>
-<p>For council websites that block this app, download papers in your own browser and save them into this council's inbox folder. Then choose the meeting they belong to and add them. Files whose names match papers listed on that meeting page are linked to them, so the meeting shows them as saved. You can also save the meeting page itself (Ctrl+S, Webpage, HTML only): it is kept with the papers, and if it says the meeting was cancelled or postponed, the Coverage tab records that.</p>
-<div class="bar"><button class="secondary" id="openinbox">Open inbox folder</button><button class="secondary" id="refreshinbox">Refresh list</button><span class="muted" id="inboxpath"></span></div>
-<div id="inboxfiles" style="margin:10px 0"></div>
-<div class="bar" style="align-items:flex-end"><div class="grow" style="min-width:0;flex-basis:260px"><label class="field" for="inboxcommittee">Committee</label><select id="inboxcommittee" style="width:100%;max-width:100%"></select></div>
-<div class="grow" style="min-width:0;flex-basis:260px"><label class="field" for="inboxmeeting">Meeting</label><select id="inboxmeeting" style="width:100%;max-width:100%"></select></div>
-<div id="inboxdatebox" hidden><label class="field" for="inboxdate">Meeting date</label><input type="date" id="inboxdate"></div>
-<button id="inboxfile">Add to archive</button></div>
-<p id="inboxresult" role="status" hidden style="margin:10px 0 0;padding:8px 12px;border-radius:8px"></p>
-<p class="muted">Tip: set your browser to ask where to save each file, then pick the inbox folder. The PDFs are moved out of the inbox into the committee's folder and added to search.</p></section>
-<section class="panel"><h2>Add copied PDFs to search</h2><p>Downloads are added to search automatically. Use this if you copied PDFs into the archive folder yourself.</p><button id="index" class="secondary">Add saved PDFs to search</button></section>
-<section class="panel"><h2>Check the website connection</h2><p>Reads up to 6 listing pages and 3 meeting pages to confirm the council site responds. Nothing is downloaded.</p><button id="sitecheck" class="secondary">Check website</button></section>
-<section class="panel"><h2>Read scanned pages (OCR)</h2><p id="ocrstatus" class="muted"></p><p>Recognises words in page images so scanned papers become searchable. Runs locally; originals are untouched. You can stop and resume.</p><div class="bar"><button id="runocr" class="secondary">Read scanned pages / retry failures</button></div>
-<details><summary>Recent OCR results</summary><div id="ocrresults"></div></details>
-<details><summary>Windows setup</summary><p>Install Tesseract with English language data, then restart the app. For a custom install, set TESSERACT_CMD to the full path of tesseract.exe. See START-HERE.md. <a href="https://tesseract-ocr.github.io/tessdoc/Installation.html" target="_blank" rel="noopener">Tesseract installation</a></p></details></section>
-<section class="panel wide"><h2>Check history</h2><div class="tablewrap"><table><thead><tr><th>Started</th><th>What</th><th>Scope</th><th>Meetings read</th><th>New papers</th><th>Downloaded</th><th>Problems</th></tr></thead><tbody id="runs"></tbody></table></div></section>
-<section class="panel wide"><h2>Unavailable papers and meeting pages</h2><p class="muted">These could not be retrieved at the last attempt. A refusal or empty response does not prove a paper doesn't exist. Papers that were refused, timed out or postponed are tried again automatically at later checks, up to 6 times each; after that, use the button below.</p>
+<section data-pane="tools/setup">
+<div class="panel"><h2>Chrome button</h2>
+<p>Saves a council page and its papers in one click, for websites that block this app. Keep this app open while you use it.</p>
+<div class="bar"><button class="secondary" id="openbutton">Open the Chrome button folder</button><span class="muted" id="buttonpath"></span></div>
+<details class="how"><summary>Set it up once</summary><ol style="padding-left:20px"><li>Click <b>Open the Chrome button folder</b> above.</li><li>In Chrome, go to <code>chrome://extensions</code> and turn on <b>Developer mode</b> (top right).</li><li>Click <b>Load unpacked</b> and choose the folder that opened.</li><li>Click the jigsaw icon in Chrome's toolbar and pin <b>Council Archive: save this meeting</b>.</li><li>After updating this app, click the reload arrow on the button's card in <code>chrome://extensions</code>.</li></ol></details>
+<details class="how"><summary>Where you can use it</summary><ul style="padding-left:20px"><li><b>A meeting page:</b> saves every paper, including those only on an agenda item's full list of documents. A cancelled meeting is noted on the Meetings page.</li><li><b>The officer decisions register:</b> records the notices listed, then reads the next 20 unread notices and their PDFs.</li><li><b>One officer decision notice:</b> saves that notice and its PDFs.</li></ul><p>It saves one paper at a time with a short pause, using your own browser, and records when you saw the page and what it listed, as evidence of when things were published.</p></details></div>
+<div class="panel"><h2>Watch-words <span class="muted" id="watchcount"></span></h2>
+<p>Papers and notices that mention these words or phrases are flagged. Put one on each line.</p>
+<textarea id="watchterms" rows="4" style="width:100%" aria-label="Watch-words, one per line" placeholder="Ashton Court&#10;exempt&#10;Temple Quarter"></textarea>
+<div class="bar" style="margin-top:6px"><button class="secondary" id="watchsave">Save watch-words</button><span class="muted" id="watchstatus" role="status"></span></div>
+<p class="muted">The app searches inside papers in your archive. Papers not yet downloaded are matched on their titles only.</p></div>
+<div class="panel"><h2>Automatic checks</h2>
+<div class="bar"><label for="autohours">While this app is open, check</label><select id="autohours"><option value="0">never</option><option value="3">every 3 hours</option><option value="6">every 6 hours</option><option value="12">every 12 hours</option><option value="24">once a day</option></select></div>
+<div class="bar wide"><label class="bar"><input type="checkbox" id="autodownload" checked> Download what's found</label><label class="bar" id="autodecisionsbox"><input type="checkbox" id="autodecisions"> Include officer decisions</label></div>
+<p class="muted">Covers all committees, the last 30 days and the next 8 weeks. Checks only run while the launcher window is open.</p></div>
+<div class="panel"><h2>Council email alerts</h2>
+<p>ModernGov councils can email you a daily list of newly published items. The app reads those emails for the time each item was published, even when the council website refuses the app.</p>
+<div class="bar low"><div class="grow"><label class="field" for="mailaddress">Gmail address</label><input id="mailaddress" type="email" autocomplete="off"></div><div class="grow"><label class="field" for="mailpassword">App password</label><input id="mailpassword" type="password" autocomplete="new-password" placeholder="16 letters"></div>
+<button class="secondary" id="mailsave">Save</button><button class="secondary" id="mailread">Read alerts now</button></div><p class="muted" id="mailstatus"></p>
+<details class="how"><summary>Set it up</summary><p>Subscribe on the council's website under "Subscribe to updates" (for every decision maker and all wards, to miss nothing). For Gmail, create an <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">app password</a> (two-step verification must be on) and paste it above. It is stored only on this computer, encrypted with your Windows account, and never shown again.</p><p>The app only reads emails from moderngov.co.uk with the subject "New Items of Interest". Officer decisions are added to Decisions, and reports published after their deadline show under Papers › Late and removed. For other mail services, save alert emails as .eml files into <code>data\alert_emails</code> in the archive folder.</p></details></div>
+</section>
+<section data-pane="tools/problems" class="panel">
+<p>Papers and pages that could not be retrieved at the last attempt. A refusal or empty response does not prove a paper doesn't exist.</p>
 <div class="bar"><button id="retrypapers">Try these papers again</button><button id="retrymeetings" class="secondary">Re-check these meeting pages</button><button id="copyproblems" class="secondary">Copy list</button><button id="saveproblems" class="secondary">Save list (.txt)</button></div>
-<p id="problemstatus" role="status"></p><textarea id="problemcopy" hidden readonly style="width:100%;height:200px" aria-label="Copyable problem report"></textarea><div id="problemitems"></div></section>
-<section class="panel wide"><h2>Replaced PDFs</h2><p class="muted">When a council replaces a PDF at the same address, the older copy is kept.</p><div id="replacements"></div></section>
-</div></section>
-<p class="muted">Files stay on your computer. Keep the launcher window open while using the archive. <span id="version"></span></p>
-</main>
+<p class="muted">Papers that were refused, timed out or postponed are tried again automatically at later checks, up to 6 times each. After that, use the button above.</p>
+<p id="problemstatus" role="status"></p><textarea id="problemcopy" hidden readonly style="width:100%;height:200px" aria-label="Copyable problem report"></textarea><div id="problemitems"></div>
+</section>
+<section data-pane="tools/upkeep">
+<div class="panel"><h2>Refresh the full meeting list</h2><p>Normal checks read each committee's current page. This reads every older year too, to find meetings missing from the list. It can take 10 minutes or more. No papers are downloaded.</p><button id="rescan" class="secondary">Refresh full meeting list</button></div>
+<div class="panel"><h2>Read scanned pages</h2><p>Recognises words in page images so scanned papers become searchable. Runs on your computer; originals are untouched. You can stop and resume.</p><p id="ocrstatus" class="muted"></p><button id="runocr" class="secondary">Read scanned pages / retry failures</button>
+<details class="more"><summary>Recent results</summary><div id="ocrresults"></div></details>
+<details class="how"><summary>Windows setup</summary><p>Install Tesseract with English language data, then restart the app. For a custom install, set TESSERACT_CMD to the full path of tesseract.exe. See START-HERE.md. <a href="https://tesseract-ocr.github.io/tessdoc/Installation.html" target="_blank" rel="noopener">Tesseract installation</a></p></details></div>
+<div class="panel"><h2>Add copied PDFs to search</h2><p>Downloads are added to search automatically. Use this if you copied PDFs into the archive folder yourself.</p><button id="index" class="secondary">Add saved PDFs to search</button></div>
+<div class="panel"><h2>Check the website connection</h2><p>Reads up to 6 listing pages and 3 meeting pages to confirm the council site responds. Nothing is downloaded.</p><button id="sitecheck" class="secondary">Check website</button></div>
+</section>
+<section data-pane="tools/history">
+<div class="panel"><h2>Past checks</h2><div class="tablewrap"><table><thead><tr><th>Started</th><th>What</th><th>Scope</th><th>Meetings read</th><th>New papers</th><th>Downloaded</th><th>Problems</th></tr></thead><tbody id="runs"></tbody></table></div></div>
+<div class="panel"><h2>Replaced PDFs</h2><p class="muted">When a council replaces a PDF at the same address, the older copy is kept.</p><div id="replacements"></div></div>
+<div class="panel"><h2>Activity log</h2><pre id="log">No activity in this session.</pre><p class="muted" id="root" style="overflow-wrap:anywhere"></p></div>
+</section>
+</div></main>
 
-<div id="tray" hidden role="region" aria-label="Selected papers"><div class="inner">
+<div id="tray" hidden role="region" aria-label="Selected papers"><div class="row">
 <strong id="traycount"></strong><span id="traynote"></span><span class="spacer"></span>
 <button id="trayfetch">Download to archive</button><button id="trayzip">Save as ZIP</button>
 <button class="secondary" id="trayshow">Show</button><button class="secondary" id="trayclear">Clear</button>
@@ -379,7 +321,7 @@ main>p.muted{text-align:center;margin-top:24px}
 const TOKEN='__TOKEN__';
 const $=id=>document.getElementById(id);
 const picked=new Map(); // key -> {key,url,doc_id,title}
-let committeesData=[],status0={},wasRunning=false,browserSeq=null,view='new',watchDirty=false;
+let committeesData=[],status0={},wasRunning=false,browserSeq=null,view='todo',tab='next',watchDirty=false;
 
 // ---------- helpers ----------
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e}
@@ -400,7 +342,7 @@ function pdfUrl(id,page,download){return '/pdf/'+encodeURIComponent(council())+'
 
 // ---------- committee picker ----------
 class Picker{
-  constructor(id,onchange){this.root=$(id);this.chosen=new Set();this.names=[];this.onchange=onchange;
+  constructor(id,onchange,detail){this.root=$(id);this.detail=detail;this.chosen=new Set();this.names=[];this.onchange=onchange;
     this.root.innerHTML='<summary></summary><div class="body"><input type="search" placeholder="Filter committees" aria-label="Filter committees"><div class="list"></div><div class="bar"><button type="button" class="secondary">All committees</button><button type="button">Done</button></div></div>';
     this.filter=this.root.querySelector('input');this.list=this.root.querySelector('.list');
     this.filter.oninput=()=>this.render();this.root.addEventListener('toggle',()=>{if(this.root.open)this.filter.focus()});
@@ -410,10 +352,11 @@ class Picker{
   get(){return[...this.chosen]}
   summary(){const n=this.chosen.size;this.root.querySelector('summary').textContent=!n?'All committees':n===1?[...this.chosen][0]||'Committee unknown':n+' committees'}
   changed(){this.summary();if(this.onchange)this.onchange()}
-  render(){const f=this.filter.value.toLowerCase();this.list.replaceChildren();for(const name of this.names){if(f&&!name.toLowerCase().includes(f))continue;const l=el('label'),b=document.createElement('input');b.type='checkbox';b.checked=this.chosen.has(name);b.onchange=()=>{b.checked?this.chosen.add(name):this.chosen.delete(name);this.changed()};l.append(b,document.createTextNode(name||'Committee unknown'));this.list.append(l)}}
+  render(){const f=this.filter.value.toLowerCase();this.list.replaceChildren();for(const name of this.names){if(f&&!name.toLowerCase().includes(f))continue;const l=el('label'),b=document.createElement('input');b.type='checkbox';b.checked=this.chosen.has(name);b.onchange=()=>{b.checked?this.chosen.add(name):this.chosen.delete(name);this.changed()};const t=el('span',name||'Committee unknown');if(this.detail)t.append(el('small',this.detail(name)));l.append(b,t);this.list.append(l)}}
 }
 document.addEventListener('click',e=>{for(const p of document.querySelectorAll('details.picker[open]'))if(!p.contains(e.target))p.open=false});
-const checkPicker=new Picker('checkpicker',updateEstimate),newPicker=new Picker('newpicker',()=>loadNews()),searchPicker=new Picker('searchpicker');
+const checkPicker=new Picker('checkpicker',updateEstimate),newPicker=new Picker('newpicker',()=>loadNews()),searchPicker=new Picker('searchpicker'),
+  meetingPicker=new Picker('meetingpicker',()=>{pickedMeetings.clear();meetingLimit=100;loadView()},name=>{const c=committeesData.find(x=>x.name===name);return c?plural(c.meetings,'meeting')+(c.upcoming?' · '+c.upcoming+' upcoming':'')+' · '+c.saved+'/'+c.papers+' papers saved':''});
 
 // ---------- selection tray ----------
 function paperKey(p){return p.url||('doc:'+p.doc_id)}
@@ -456,13 +399,13 @@ $('trayzip').onclick=()=>saveZip([...picked.values()].filter(i=>i.doc_id).map(i=
 let zipAfterJob=null;
 function zipName(meetings){
   if(meetings.length===1){const m=meetingsShown.find(x=>x.url===meetings[0]);if(m)return[m.committee,m.date||m.label].filter(Boolean).join(' ')}
-  return(browseCommittee||'Council')+' '+meetings.length+' meetings'}
+  const chosen=meetingPicker.get();return(chosen.length===1&&chosen[0]||'Council')+' '+meetings.length+' meetings'}
 // One meeting: the PDFs plus each paper's text and a list of when it appeared (papers.md). Several meetings: PDFs only.
 async function zipMeetings(meetings,name){
   if(meetings.length===1)return saveMeetingZip(meetings[0]);
   let ids=[],missing=0;
   for(let i=0;i<meetings.length;i+=100){const papers=await get('/api/papers',{meeting:meetings.slice(i,i+100)});for(const p of papers){if(p.doc_id)ids.push(p.doc_id);else missing++}}
-  if(missing)$('notice').textContent=plural(missing,'paper')+' could not be downloaded from the council and are not in the ZIP. See Tools › Unavailable papers.';
+  if(missing)$('notice').textContent=plural(missing,'paper')+' could not be downloaded from the council and are not in the ZIP. See Tools › Problems.';
   await saveZip(ids,name);
 }
 async function saveMeetingZip(meeting){
@@ -476,8 +419,7 @@ async function saveMeetingZip(meeting){
     $('jobdetail').textContent='Preparing a ZIP of '+plural(d.saved,'paper')+'. Your browser will save it to your Downloads folder when ready.';
   }catch(e){$('notice').textContent=e.message}
 }
-async function downloadMeetings(meetings){
-  const name=zipName(meetings);
+async function downloadMeetings(meetings,name=zipName(meetings)){
   $('notice').textContent='';
   try{zipAfterJob={meetings,name};await post('fetch',{meetings,download:true});$('jobdetail').textContent='Getting any missing papers from the council first; the ZIP will follow.';await status()}
   catch(e){zipAfterJob=null;$('notice').textContent=e.message}
@@ -520,40 +462,38 @@ async function status(){
     if(d.running){
       const name=[...$('council').options].find(o=>o.value===d.job_council)?.textContent||d.job_council;
       $('jobtext').textContent=d.label+(d.auto?' (automatic)':'')+' · '+name+(d.stop_requested?' · stopping after the current step…':'');
-      $('jobprogress').hidden=false;
+      $('jobprogress').hidden=false;$('jobbar').classList.add('running');$('idletext').textContent='Working: see the top of the page.';
       if(p.total){$('jobprogress').max=Math.max(1,p.total);$('jobprogress').value=p.completed||0}else $('jobprogress').removeAttribute('value');
       let detail=p.total?(p.phase||'Progress')+': '+(p.completed||0)+' of '+p.total+(p.current?' · '+p.current:''):last.replace(/^\S+\s+/,'');
       if(d.started)detail+=' · '+Math.floor((Date.now()/1000-d.started)/60)+' min elapsed';
       $('jobdetail').textContent=detail;
     }else{
-      $('jobprogress').hidden=true;
+      $('jobprogress').hidden=true;$('jobbar').classList.remove('running');
       const r=d.latest_check;
       const t=d.latest_attempt,failedRun=t&&!t.meetings&&(!r||t.id>r.id);
-      if(failedRun){$('jobtext').textContent='Last check '+ago(t.started)+' could not read the council website ('+plural(t.failed,'page')+' refused). '+(r?'Last successful check '+ago(r.started)+'.':'No successful check yet.')}
-      else $('jobtext').textContent=r?'Last checked '+ago(r.started)+': '+plural(r.added,'new paper')+(r.baseline?' (+'+r.baseline+' on newly checked meetings)':'')+', '+r.downloaded+' downloaded'+(r.failed?', '+plural(r.failed,'problem'):''):'No checks yet. Choose Check now to look for new papers.';
+      if(failedRun){$('idletext').textContent='Last check '+ago(t.started)+' could not read the council website ('+plural(t.failed,'page')+' refused). '+(r?'Last successful check '+ago(r.started)+'.':'No successful check yet.')}
+      else $('idletext').textContent=r?'Last checked '+ago(r.started)+': '+plural(r.added,'new paper')+(r.baseline?' (+'+r.baseline+' on newly checked meetings)':'')+', '+r.downloaded+' downloaded'+(r.failed?', '+plural(r.failed,'problem'):''):'No checks yet.';
       if(wasRunning)$('jobdetail').textContent=last.replace(/^\S+\s+/,'');
     }
     $('stopjob').hidden=!(d.running&&mine&&['ocr','check','fetch','decisions','decisionsall','decisionsload'].includes(d.action));$('stopjob').disabled=d.stop_requested;
     for(const id of['checknow','browsecheck','browsefetch','browsezip','trayfetch','rescan','index','sitecheck','runocr','retrypapers','retrymeetings','mailread','decisionscheck','decisionsall','decisionsload'])$(id).disabled=d.running;for(const b of document.querySelectorAll('.jobbtn'))b.disabled=d.running;
-    const badge=$('newbadge');badge.hidden=!d.new_unsaved;badge.textContent=d.new_unsaved;
-    document.title=(d.new_unsaved?'('+d.new_unsaved+') ':'')+'Council archive';
-    if(document.activeElement!==$('watchterms')&&!watchDirty){$('watchterms').value=(d.watch||[]).join('\n')}
+        if(document.activeElement!==$('watchterms')&&!watchDirty){$('watchterms').value=(d.watch||[]).join('\n')}
     $('watchcount').textContent=(d.watch||[]).length?'('+d.watch.length+' set)':'(none set)';
-    const mg=d.system==='moderngov';$('decisionstab').hidden=!mg;if(!mg&&view==='decisions')show('new');
+    const mg=d.system==='moderngov';$('decisionstab').hidden=$('searchdecisions').hidden=$('autodecisionsbox').hidden=!mg;if(!mg&&(view==='decisions'||at('search/decisions')))show('todo');
     if(document.activeElement!==$('autodecisions'))$('autodecisions').checked=d.auto_decisions!==false;
     if(document.activeElement!==$('autohours')){$('autohours').value=String(d.auto_check_hours);$('autodownload').checked=d.auto_download}
     const logText=d.messages.join('\n')||'No activity in this session.',sel=window.getSelection();
     if($('log').textContent!==logText&&!(sel&&!sel.isCollapsed&&$('log').contains(sel.anchorNode))){$('log').textContent=logText;$('log').scrollTop=$('log').scrollHeight}
-    if(d.running&&d.action==='ocr'&&view==='tools')refreshOCR();
-    if(view==='tools')inboxButton();
+    if(d.running&&d.action==='ocr'&&at('tools/upkeep'))refreshOCR();
+    if(at('papers/add'))inboxButton();
     if(!d.running)inboxFinished(d.inbox_result);
     // The Chrome button saved something: show it without waiting for a reload.
     const fromButton=browserSeq!==null&&d.browser_seq!==browserSeq;browserSeq=d.browser_seq;
     if((wasRunning&&!d.running)||(fromButton&&!d.running))await afterJob();else if(!d.running)refreshPickedIds();
-    wasRunning=d.running;
-  }catch(e){$('jobtext').textContent='Cannot reach the archive. Check that the launcher window is still open.'}
+    wasRunning=d.running;if($('notice').textContent.startsWith('Cannot reach'))$('notice').textContent='';
+  }catch(e){$('idletext').textContent=$('notice').textContent='Cannot reach the archive. Check that the launcher window is still open.'}
 }
-async function afterJob(){if(zipAfterJob){const z=zipAfterJob;zipAfterJob=null;await zipMeetings(z.meetings,z.name)}await loadCommittees();await refreshPickedIds();if(view==='new')loadNews();if(view==='browse')loadMeetings();if(view==='search')search();if(view==='late'){loadLate();loadRemoved()}if(view==='coverage')loadCoverage();if(view==='decisions')loadDecisions();if(view==='tools')loadTools()}
+async function afterJob(){if(zipAfterJob){const z=zipAfterJob;zipAfterJob=null;await zipMeetings(z.meetings,z.name)}await loadCommittees();await refreshPickedIds();loadView();if(view!=='todo')loadTodo()}
 $('stopjob').onclick=async()=>{try{await post('stop',{council:status0.job_council});await status()}catch(e){$('notice').textContent=e.message}};
 
 // ---------- NEW PAPERS ----------
@@ -563,6 +503,7 @@ function checkRange(){const v=$('checkperiod').value;const y=new Date().getFullY
   if(v==='year')return{date_from:daysAgo(365),date_to:soon};if(v==='custom')return{date_from:$('checkfrom').value,date_to:$('checkto').value};return{date_from:'',date_to:''}}
 async function updateEstimate(){
   $('checkdates').hidden=$('checkperiod').value!=='custom';
+  $('checkscope').textContent=checkPicker.root.querySelector('summary').textContent+' · '+$('checkperiod').selectedOptions[0].textContent.toLowerCase();
   if(!council())return;
   try{const r=checkRange();const d=await get('/api/meetings',{committee:checkPicker.get(),date_from:r.date_from,date_to:r.date_to});
     const n=d.meetings.length,mins=Math.max(1,Math.round(n*2/60));
@@ -582,7 +523,7 @@ async function loadNews(){
     if(key!==council())return;
     newsShown=d.papers;const list=$('newlist');list.replaceChildren();
     const w=$('newwindow').value;
-    if(w==='latest'&&!d.run){$('newsummary').textContent='No checks yet. Use Check now above, or show the last 30 days.';return}
+    if(w==='latest'&&!d.run){$('newsummary').textContent='No checks yet. Check the council website, or show the last 30 days.';return}
     const missing=d.papers.filter(p=>!(p.doc_id||p.downloaded)).length;
     $('newsummary').textContent=(w==='latest'?'Check started '+when(d.run.started)+' ('+d.run.scope+'). ':'')+plural(d.total,'paper')+' shown'+(d.total>d.papers.length?' (first '+d.papers.length+')':'')+', '+missing+' not yet in your archive.'+((status0.watch||[]).length?' '+plural(d.mentions,'paper')+' mention'+(d.mentions===1?'s':'')+' your watch-words.':'')+(d.hidden?' '+plural(d.hidden,'paper')+' already present when an older meeting was first checked are hidden.':'');
     if(!d.papers.length){list.append(el('p',w==='latest'?'The latest check found nothing new. Try a longer time window.':'Nothing found in this period.','muted'));return}
@@ -598,29 +539,39 @@ async function loadNews(){
 for(const id of['newwindow','newunsaved','newbaseline','newwatched'])$(id).onchange=loadNews;
 $('watchterms').oninput=()=>{watchDirty=true;$('watchstatus').textContent='Not saved yet.'};
 $('watchsave').onclick=async()=>{try{const d=await post('watch',{terms:$('watchterms').value.split('\n')});watchDirty=false;$('watchterms').value=d.watch.join('\n');
-  $('watchstatus').textContent=d.watch.length?plural(d.watch.length,'watch-word')+' saved.':'Watch-words cleared.';await status();loadNews()}catch(e){$('watchstatus').textContent=e.message}};
+  $('watchstatus').textContent=d.watch.length?plural(d.watch.length,'watch-word')+' saved.':'Watch-words cleared.';await status()}catch(e){$('watchstatus').textContent=e.message}};
 $('newselectall').onclick=()=>{for(const p of newsShown)selectPaper(p,true);refreshTray()};
 $('newselectmissing').onclick=()=>{for(const p of newsShown)if(!(p.doc_id||p.downloaded))selectPaper(p,true);refreshTray()};
 
 // ---------- BROWSE ----------
-let browseCommittee=null,meetingsShown=[],meetingLimit=100;const pickedMeetings=new Set();
+let meetingsShown=[],meetingLimit=100;const pickedMeetings=new Set();
 async function loadCommittees(){
   if(!council())return;
-  try{committeesData=await get('/api/committees');const names=committeesData.map(c=>c.name);checkPicker.set(names);newPicker.set(names);latePicker.set(names);
+  try{committeesData=await get('/api/committees');const names=committeesData.map(c=>c.name);for(const p of[checkPicker,newPicker,latePicker,meetingPicker])p.set(names);
     searchPicker.set([...new Set([...(status0.committees||[]),...names.filter(Boolean)])].sort((a,b)=>a.localeCompare(b)));
-    renderCommittees();updateEstimate();
+    updateEstimate();
   }catch(e){$('notice').textContent=e.message}
 }
-function renderCommittees(){
-  const f=$('committeefilter').value.toLowerCase(),list=$('committeelist');list.replaceChildren();
-  const total=committeesData.reduce((n,c)=>n+c.meetings,0);
-  const all=el('button',undefined,'committee');all.append(document.createTextNode('All committees'),el('small',plural(total,'meeting')));
-  all.setAttribute('aria-current',String(browseCommittee===null));all.onclick=()=>{browseCommittee=null;pickedMeetings.clear();renderCommittees();loadMeetings()};list.append(all);
-  for(const c of committeesData){if(f&&!c.name.toLowerCase().includes(f))continue;
-    const b=el('button',undefined,'committee');b.append(document.createTextNode(c.name||'Committee unknown'),el('small',plural(c.meetings,'meeting')+(c.upcoming?' · '+c.upcoming+' upcoming':'')+' · '+c.saved+'/'+c.papers+' papers saved'+(c.last_checked?' · checked '+ago(c.last_checked):'')));
-    b.setAttribute('aria-current',String(browseCommittee===c.name));b.onclick=()=>{browseCommittee=c.name;pickedMeetings.clear();meetingLimit=100;renderCommittees();loadMeetings()};list.append(b)}
-}
-$('committeefilter').oninput=renderCommittees;
+// A meeting, with its status if known (cov) and everything that can be done to it.
+function meetingItem(m,cov,{box=null,main=false}={}){
+  const item=el('div',undefined,'meeting'),row=el('div',undefined,'row'),info=el('div',undefined,'info'),head=el('h3'),acts=el('div',undefined,'acts'),papersBox=el('div',undefined,'papers');
+  head.append(document.createTextNode((m.committee||'Committee unknown')+' '));
+  if(cov)head.append(el('span',coverageLabels[cov.status][0],'pill '+coverageLabels[cov.status][1]));
+  else if(m.date&&m.date>=isoDay(new Date()))head.append(el('span','Upcoming','pill upcoming'));
+  const read=m.last_checked||m.read;
+  info.append(head,el('div',m.label||'Date unknown','date'));
+  if(read||m.papers||!cov)info.append(el('div',[m.papers?m.saved+' of '+plural(m.papers,'known paper')+' saved'+(m.filed?' ('+m.filed+' filed by hand)':''):read?'No papers listed':'Never read',
+    read?'last read '+when(read):'',cov&&cov.failed?'website refused the app '+when(cov.failed):'',cov&&cov.marked?'you checked it '+when(cov.marked):'',cov&&cov.alerts?plural(cov.alerts,'email alert'):''].filter(Boolean).join(' · '),'muted'));
+  if(cov)info.append(el('div',cov.why.replace(/\d{4}-\d{2}-\d{2}/g,s=>day(s)),'muted'));
+  const open=link('Open meeting page',m.url);if(cov&&cov.status==='needs')open.className='button'+(main?'':' secondary');acts.append(open);
+  if(m.papers){const show=el('button','Show papers','link');show.onclick=async()=>{if(!papersBox.hidden){papersBox.hidden=true;show.textContent='Show papers';return}show.textContent='Hide papers';papersBox.hidden=false;await loadMeetingPapers(m,papersBox)};acts.append(show)}
+  if(m.papers){const zip=el('button','Save as ZIP','link jobbtn');zip.disabled=!!status0.running;zip.onclick=()=>downloadMeetings([m.url],[m.committee,m.date||m.label].filter(Boolean).join(' '));acts.append(zip)}
+  const check=el('button','Check for new','link jobbtn');check.disabled=!!status0.running;check.onclick=()=>job('check',{meetings:[m.url],download:false});acts.append(check);
+  const mark=(label,reason)=>{const b=el('button',label,'link markbtn');b.disabled=Date.now()<coverageLock;b.onclick=()=>coverageMark(m,reason,reason==='clear'?(cov.reason||'cancelled'):'clear');acts.append(b)};
+  if(cov&&cov.status==='needs'){mark("I've checked it",'checked');mark('Cancelled','cancelled')}
+  else if(cov&&cov.status==='not_due')mark('Cancelled','cancelled');
+  else if(cov&&cov.status==='cancelled')mark('Not cancelled','clear');
+  papersBox.hidden=true;info.append(acts,papersBox);if(box)row.append(box);row.append(info);item.append(row);return item}
 function browseRange(){const v=$('browseperiod').value,today=isoDay(new Date()),y=new Date().getFullYear();
   if(v==='recent')return{date_from:daysAgo(365),date_to:''};
   if(v==='next30')return{date_from:today,date_to:daysAhead(30)};
@@ -635,29 +586,26 @@ function fillPeriods(){const s=$('browseperiod'),keep=s.value||'recent',y=new Da
   const years=document.createElement('optgroup');years.label='By year';for(let i=y+2;i>=2005;i--)years.append(new Option(String(i),String(i)));
   s.replaceChildren(new Option('Upcoming and last 12 months','recent'),upcoming,new Option('All dates','all'),years);s.value=keep}
 $('browseperiod').onchange=()=>{pickedMeetings.clear();meetingLimit=100;loadMeetings()};
+// Statuses for a year either side, so the full list shows them too. They take a moment, so the list is drawn first.
+let covAll={key:'',by:new Map()};
+async function loadAllMeetings(){await loadMeetings();const key=council();
+  try{const d=await get('/api/coverage',{back:365,ahead:365});if(key!==council()||!at('meetings/all'))return;
+    covAll={key,by:new Map(d.meetings.map(m=>[m.url,m]))};if(![...document.querySelectorAll('#meetinglist .papers')].some(p=>!p.hidden))await loadMeetings()}catch(e){}}
 async function loadMeetings(){
   if(!council())return;const key=council();
-  $('browsetitle').textContent=browseCommittee===null?'All committees':browseCommittee||'Committee unknown';
-  try{const d=await get('/api/meetings',{committee:browseCommittee===null?[]:[browseCommittee],...browseRange()});if(key!==council())return;
+  try{const d=await get('/api/meetings',{committee:meetingPicker.get(),...browseRange()});if(key!==council()||!at('meetings/all'))return;
+    if(covAll.key!==key)covAll={key,by:new Map()};
     if(['next30','next90','thisyear','upcoming'].includes($('browseperiod').value))d.meetings.reverse();  // soonest first
-    meetingsShown=d.meetings;const today=isoDay(new Date());
+    meetingsShown=d.meetings;
     const papers=d.meetings.reduce((n,m)=>n+m.papers,0),saved=d.meetings.reduce((n,m)=>n+m.saved,0),unchecked=d.meetings.filter(m=>!m.last_checked).length;
     $('browsesummary').textContent=plural(d.meetings.length,'meeting')+' · '+saved+' of '+plural(papers,'known paper')+' in your archive'+(unchecked?' · '+unchecked+' never checked':'')+(d.unknown_dates?' · '+d.unknown_dates+' with unreadable dates hidden by the date filter':'');
     const list=$('meetinglist');list.replaceChildren();
     for(const m of d.meetings.slice(0,meetingLimit)){
-      const item=el('div',undefined,'meeting'),row=el('div',undefined,'row'),box=document.createElement('input');box.type='checkbox';box.checked=pickedMeetings.has(m.url);box.dataset.meeting=m.url;box.setAttribute('aria-label','Select meeting '+m.label);
+      const box=document.createElement('input');box.type='checkbox';box.checked=pickedMeetings.has(m.url);box.dataset.meeting=m.url;box.setAttribute('aria-label','Select '+(m.committee||'')+' '+m.label);
       box.onchange=()=>{box.checked?pickedMeetings.add(m.url):pickedMeetings.delete(m.url);meetingButtons()};
-      const info=el('div'),head=el('div');head.append(el('strong',m.label||'Date unknown'));if(m.date&&m.date>=today)head.append(document.createTextNode(' '),el('span','Upcoming','pill upcoming'));
-      if(browseCommittee===null)head.append(el('span',' · '+(m.committee||'Committee unknown'),'muted'));
-      info.append(head,el('div',(!m.last_checked?'Not checked yet':(m.papers?m.saved+' of '+plural(m.papers,'paper')+' in archive':'No papers published yet')+' · checked '+ago(m.last_checked)),'muted'));
-      const acts=el('div',undefined,'bar');const show=el('button','Show papers','secondary'),chk=el('button','Check for new','secondary jobbtn'),dl=el('button','Save as ZIP','jobbtn');
-      chk.onclick=()=>job('check',{meetings:[m.url],download:false});dl.onclick=()=>downloadMeetings([m.url]);
-      chk.disabled=dl.disabled=!!status0.running;
-      const papersBox=el('div',undefined,'papers');papersBox.hidden=true;
-      show.onclick=async()=>{if(!papersBox.hidden){papersBox.hidden=true;show.textContent='Show papers';return}show.textContent='Hide papers';papersBox.hidden=false;await loadMeetingPapers(m,papersBox)};
-      acts.append(show,chk,dl);row.append(box,info,acts);item.append(row,papersBox);list.append(item);
+      list.append(meetingItem(m,covAll.by.get(m.url),{box}));
     }
-    if(!d.meetings.length)list.append(el('p','No meetings in this period. Try All dates, or refresh the meeting list with Check now.','muted'));
+    if(!d.meetings.length)list.append(el('p','No meetings in this period. Try All dates, or refresh the meeting list under Tools › Upkeep.','muted'));
     $('meetingmore').hidden=d.meetings.length<=meetingLimit;$('meetingmore').textContent='Show more ('+(d.meetings.length-meetingLimit)+' more)';
     meetingButtons();
   }catch(e){$('browsesummary').textContent=e.message}
@@ -665,7 +613,7 @@ async function loadMeetings(){
 async function loadMeetingPapers(m,box){
   box.replaceChildren(el('p','Loading…','muted'));
   try{const papers=await get('/api/papers',{meeting:[m.url]});box.replaceChildren();
-    if(!papers.length){box.append(el('p',m.last_checked?'No papers were linked from this meeting page when it was last checked.':'Not checked yet. Choose Check or Download all to read this meeting page.','muted'));return}
+    if(!papers.length){box.append(el('p',m.last_checked?'No papers were linked from this meeting page when it was last checked.':'Not checked yet. Choose Check for new to read this meeting page.','muted'));return}
     const bar=el('div',undefined,'bar'),all=el('button','Select all '+papers.length,'link');all.onclick=()=>{for(const p of papers)selectPaper(p,true);refreshTray()};bar.append(all,link('Meeting page on council site',m.url));box.append(bar);
     for(const p of papers)box.append(paperRow(p));
   }catch(e){box.replaceChildren(el('p',e.message,'warning'))}
@@ -689,7 +637,7 @@ async function search(){
   if(!council())return;const key=council(),seq=++searchSeq;
   try{const d=await get('/api/search',{q:$('q').value,committee:searchPicker.get(),offset,issues:$('issues').checked?'1':'0',date_from:$('searchfrom').value,date_to:$('searchto').value,sort:$('searchsort').value});
     if(key!==council()||seq!==searchSeq)return;
-    searchResults=d.results;total=d.total;$('searchsummary').textContent=total.toLocaleString()+' '+($('q').value.trim()?'matching pages':'papers');
+    searchResults=d.results;total=d.total;$('searchsummary').textContent=$('q').value.trim()?'Papers: '+plural(total,'matching page'):plural(total,'paper');
     const box=$('results');box.replaceChildren();
     for(const r of d.results){const p={url:r.url,doc_id:r.id,title:r.title};const card=el('article',undefined,'result'),row=el('div',undefined,'paper');
       const main=el('div');const t=cleanTitle(r.title);main.append(el('div',t.name,'title'),el('div',[r.committee,r.meeting,t.size,'PDF page '+r.page].filter(Boolean).join(' · '),'meta'));
@@ -701,7 +649,16 @@ async function search(){
     $('prev').disabled=offset===0;$('next').disabled=offset+30>=total;$('pageinfo').textContent=total?`${offset+1}–${Math.min(offset+30,total)} of ${total.toLocaleString()}`:'';
   }catch(e){$('notice').textContent=e.message}
 }
-$('searchform').onsubmit=e=>{e.preventDefault();offset=0;search()};
+async function searchDecisions(){
+  if(!council()||status0.system!=='moderngov')return;const key=council(),q=$('q').value.trim(),some=tab==='all',box=$('dresults');
+  if(!q){box.replaceChildren(el('p','Type what you are looking for, then click Search.','muted'));$('dsearchsummary').textContent='Decisions';return}
+  try{const d=await get('/api/decisions',{q,limit:some?5:200});if(key!==council()||q!==$('q').value.trim()||view!=='search')return;
+    $('dsearchsummary').textContent='Decisions: '+plural(d.total,'notice');box.replaceChildren(...d.decisions.map(decisionRow));
+    if(!d.total)box.append(el('p','No decision notices match.','muted'));
+    if(d.total>d.decisions.length){if(some){const b=el('button','Show all '+d.total.toLocaleString()+' notices','secondary');b.onclick=()=>show('search','decisions');box.append(b)}else box.append(el('p','The first '+d.decisions.length+' are shown. Add a word to narrow it.','muted'))}
+  }catch(e){$('notice').textContent=e.message}}
+function runSearch(){if(tab!=='decisions')search();if(tab!=='papers')searchDecisions()}
+$('searchform').onsubmit=e=>{e.preventDefault();offset=0;runSearch()};
 for(const id of['searchsort','issues','searchfrom','searchto'])$(id).onchange=()=>{offset=0;search()};
 searchPicker.onchange=()=>{offset=0;search()};
 $('prev').onclick=()=>{offset=Math.max(0,offset-30);search()};$('next').onclick=()=>{offset+=30;search()};
@@ -716,7 +673,7 @@ function decisionRow(r){
   if(r.is_new)title.append(' ',el('span','New','pill new'));
   if(r.key_decision.toLowerCase()==='yes')title.append(' ',el('span','Key decision','pill upcoming'));
   if(r.lag)title.append(' ',el('span','Missing after publication date','pill late'));
-  if(r.missing_since)title.append(' ',el('span','No longer listed','pill missing'));
+  if(r.missing_since)title.append(' ',el('span','No longer listed','pill late'));
   main.append(title);
   const gap=r.gap_days===null||r.gap_days===undefined?'':r.gap_days===0?'published the same day':'published '+plural(r.gap_days,'day')+' after the decision';
   main.append(el('div',[r.maker,r.decided?'Decided '+ukDay(r.decided):'',r.published?'Published '+ukDay(r.published):'',gap].filter(Boolean).join(' · '),'meta'));
@@ -735,22 +692,23 @@ function decisionRow(r){
     for(const d of r.documents){const name=cleanTitle(d.title).name;att.append(d.doc_id?link(name,pdfUrl(d.doc_id)):link(name+' (on the council site; not in your archive yet)',d.url))}
     main.append(att)}
   const acts=el('div',undefined,'actions');acts.append(link('Council site',r.url));
-  const spacer=el('span');row.append(spacer,main,acts);card.append(row);return card}
+  row.append(main,acts);card.append(row);return card}
 async function loadDecisions(){
   if(!council())return;const key=council(),seq=++decisionSeq;
-  try{const d=await get('/api/decisions',{window:$('decisionwindow').value,q:$('decisionq').value,watched:$('decisionwatched').checked?'1':'',key:$('decisionkey').checked?'1':'',slow:$('decisionslow').checked?'1':'',lag:$('decisionlag').checked?'1':'',gone:$('decisiongone').checked?'1':''});
+  try{const d=await get('/api/decisions',{window:$('decisionwindow').value,q:$('decisionq').value,watched:$('decisionwatched').checked?'1':'',key:$('decisionkey').checked?'1':'',slow:tab==='late'&&$('decisionlate').value==='slow'?'1':'',lag:tab==='late'&&$('decisionlate').value==='lag'?'1':'',gone:tab==='gone'?'1':'',limit:tab==='register'?1:1000});
     if(key!==council()||seq!==decisionSeq)return;
     decisionsShown=d.decisions;const list=$('decisionlist');list.replaceChildren();
-    const r=d.run;$('decisionstatus').textContent=r&&r.note==='Loaded from saved pages'?'Saved pages loaded '+ago(r.started)+': '+plural(r.added,'notice')+' added from register pages, '+plural(r.meetings,'notice page')+' read, '+r.downloaded+' PDF(s) added'+(r.failed?', '+r.failed+' file(s) not loaded (see the Activity log)':'')+'.':r?'Last checked '+ago(r.started)+': '+plural(r.added,'new notice')+', '+plural(r.meetings,'notice page')+' read'+(r.downloaded?', '+r.downloaded+' PDF(s) downloaded':'')+(r.failed?', '+plural(r.failed,'problem'):'')+(r.note?' · '+r.note:'')+'.':'Not checked yet. The first check records what is on the register now, as a starting point.';
+    const r=d.run,seen=lastTodo&&lastTodo.decisions&&lastTodo.decisions.last_read;
+    $('decisionstatus').textContent=seen&&(!r||seen>(r.finished||r.started))?'Register last read '+ago(seen)+', '+when(seen)+'.':r&&r.note==='Loaded from saved pages'?'Saved pages loaded '+ago(r.started)+': '+plural(r.added,'notice')+' added from register pages, '+plural(r.meetings,'notice page')+' read, '+r.downloaded+' PDF(s) added'+(r.failed?', '+r.failed+' file(s) not loaded (see the Activity log)':'')+'.':r?'Last checked '+ago(r.started)+': '+plural(r.added,'new notice')+', '+plural(r.meetings,'notice page')+' read'+(r.downloaded?', '+r.downloaded+' PDF(s) downloaded':'')+(r.failed?', '+plural(r.failed,'problem'):'')+(r.note?' · '+r.note:'')+'.':'Not checked yet. The first check records what is on the register now, as a starting point.';
     $('savedfolder').textContent=d.folder||'';if(d.register){$('registerlink').href=d.register;$('registerlink2').href=d.register}
     $('decisionsopen').hidden=!d.unread;
-    if(!d.tracked){$('decisionsummary').textContent='';list.append(el('p','No officer decisions in your archive yet. Use Check officer decisions above, or add pages you saved yourself.','muted'));return}
-    $('decisionsummary').textContent=plural(d.total,'notice')+' shown'+(d.total>d.decisions.length?' (first '+d.decisions.length+')':'')+((status0.watch||[]).length?', '+d.mentions+' mentioning your watch-words':'')+(d.unread?'. '+plural(d.unread,'notice')+' listed but not read yet. They are read at the next check, or you can save their pages and load them.':'.');
+    if(!d.tracked){$('decisionsummary').textContent='';list.append(el('p','No officer decisions in your archive yet. Start with Read the register, above.','muted'));return}
+    $('decisionsummary').textContent=plural(d.total,'notice')+' shown'+(d.total>d.decisions.length?' (first '+d.decisions.length+')':'')+((status0.watch||[]).length?', '+d.mentions+' mentioning your watch-words':'')+(d.unread?'. '+plural(d.unread,'notice')+' listed but not read yet. See Read the register.':'.');
     if(!d.decisions.length){list.append(el('p','No notices match these choices.','muted'));return}
     for(const x of d.decisions)list.append(decisionRow(x));
   }catch(e){$('decisionsummary').textContent=e.message}
 }
-for(const id of['decisionwindow','decisionwatched','decisionkey','decisionslow','decisionlag','decisiongone'])$(id).onchange=loadDecisions;
+for(const id of['decisionwindow','decisionwatched','decisionkey','decisionlate'])$(id).onchange=loadDecisions;
 let decisionTimer;$('decisionq').oninput=()=>{clearTimeout(decisionTimer);decisionTimer=setTimeout(loadDecisions,300)};
 $('decisionscheck').onclick=()=>job('decisions');
 $('decisionsopen').onclick=async()=>{try{const d=await post('opendecisions',{count:10});
@@ -771,39 +729,30 @@ let coverageShown=[],coverageLock=0;
 // After a click the list changes under the mouse, so buttons pause briefly and the change is confirmed with an Undo.
 const coverageWords={checked:'marked as checked',cancelled:'marked cancelled',clear:'no longer marked cancelled'};
 async function coverageMark(m,reason,undo){
-  coverageLock=Date.now()+1500;for(const b of document.querySelectorAll('#coveragelist button'))b.disabled=true;
+  coverageLock=Date.now()+1500;for(const b of document.querySelectorAll('.markbtn'))b.disabled=true;
   try{await post('coveragemark',{meeting:m.url,reason});
     const box=$('coveragedone');box.replaceChildren(document.createTextNode((m.committee||'Meeting')+' · '+m.label+' '+coverageWords[reason]+'. '));
     if(undo){const u=el('button','Undo','link');u.onclick=()=>coverageMark(m,undo,null);box.append(u)}
-    box.hidden=false;await loadCoverage()}
-  catch(e){$('notice').textContent=e.message;coverageLock=0;loadCoverage()}}
-const coverageLabels={needs:['Needs collecting','late'],not_due:['Not due yet','upcoming'],done:['Done','saved'],cancelled:['Cancelled','missing']};
+    box.hidden=false;await loadView();loadTodo()}
+  catch(e){$('notice').textContent=e.message;coverageLock=0;loadView()}}
+const coverageLabels={needs:['Needs collecting','missing'],not_due:['Not due yet','upcoming'],done:['Done','saved'],cancelled:['Cancelled','upcoming']};
+const coverageTabs={needs:['needs'],soon:['not_due'],done:['done','cancelled']};
 async function loadCoverage(){
-  if(!council())return;const key=council();
-  try{const d=await get('/api/coverage',{back:$('coverageback').value});if(key!==council())return;
-    const c=d.counts,all=$('coverageall').checked;coverageShown=d.meetings.filter(m=>m.status==='needs');
-    $('coveragesummary').textContent=plural(c.needs,'meeting')+(c.needs===1?' needs':' need')+' collecting, '+c.done+' done, '+c.not_due+' not due yet'+(c.cancelled?', '+c.cancelled+' cancelled or postponed':'')+' ('+ukDay(d.window.start)+' to '+ukDay(d.window.end)+').'+(d.decisions_unread?' Officer decisions: '+plural(d.decisions_unread,'notice')+' listed but not read'+(d.decisions_unread_alerted?', '+d.decisions_unread_alerted+' of them from email alerts':'')+'.':'');
-    $('coveragenext').disabled=!coverageShown.length;
-    const list=$('coveragelist');list.replaceChildren();
-    for(const m of d.meetings){if(!all&&m.status!=='needs')continue;
-      const row=el('div',undefined,'paper'),main=el('div'),title=el('div',undefined,'title'),[label,cls]=coverageLabels[m.status];
-      title.append(link((m.committee||'Committee unknown')+' · '+m.label,m.url),document.createTextNode(' '),el('span',label,'pill '+cls));main.append(title);
-      main.append(el('div','Papers due by '+ukDay(m.deadline)+' · '+(m.read?'last read by the app '+when(m.read):'never read by the app')+(m.failed?' · refused '+when(m.failed):'')+(m.marked?' · you checked it '+when(m.marked):'')+' · '+m.saved+' of '+m.papers+' known papers saved'+(m.filed?' ('+m.filed+' filed by hand)':'')+(m.alerts?' · '+plural(m.alerts,'email alert'):''),'meta'));
-      main.append(el('div',m.why,'meta'));
-      const acts=el('div',undefined,'actions');acts.append(link('Open meeting',m.url));
-      const markAs=(label,reason)=>{const b=el('button',label,'link');b.disabled=Date.now()<coverageLock;b.onclick=()=>coverageMark(m,reason,reason==='clear'?(m.reason||'cancelled'):'clear');acts.append(b)};
-      if(m.status==='needs'){markAs("I've checked it",'checked');markAs('Cancelled','cancelled')}
-      else if(m.status==='not_due')markAs('Cancelled','cancelled');
-      else if(m.status==='cancelled')markAs('Not cancelled','clear');
-      row.append(el('span'),main,acts);list.append(row)}
-    if(!list.children.length)list.append(el('p',c.needs?'':'Nothing needs collecting in this period.','muted'));
-    if(Date.now()<coverageLock)setTimeout(()=>{for(const b of document.querySelectorAll('#coveragelist button'))b.disabled=false},coverageLock-Date.now());
+  if(!council())return;const key=council(),which=tab,names=meetingPicker.get();
+  try{const d=await get('/api/coverage',{back:$('coverageback').value});if(key!==council()||which!==tab||view!=='meetings')return;
+    const list=$('coveragelist'),mine=m=>!names.length||names.includes(m.committee);list.replaceChildren();
+    coverageShown=d.meetings.filter(m=>coverageTabs[which].includes(m.status)&&mine(m));
+    if(which==='done')coverageShown.sort((a,b)=>b.date.localeCompare(a.date));
+    const cancelled=coverageShown.filter(m=>m.status==='cancelled').length;
+    $('coveragesummary').textContent=({needs:plural(coverageShown.length,'meeting')+(coverageShown.length===1?' needs':' need')+' collecting',soon:plural(coverageShown.length,'meeting')+' whose papers are not due yet',done:plural(coverageShown.length-cancelled,'meeting')+' up to date'+(cancelled?', '+cancelled+' cancelled or postponed':'')})[which]+', between '+day(d.window.start)+' and '+day(d.window.end)+'.';
+    coverageShown.forEach((m,i)=>list.append(meetingItem(m,m,{main:!i})));
+    if(!coverageShown.length){if(which==='needs'){const c=el('div',undefined,'calm');c.append(el('h3','Nothing needs collecting'),el('div','Every meeting in this period whose papers are due is up to date.'));list.append(c)}else list.append(el('p','No meetings here for these choices.','muted'))}
+    if(Date.now()<coverageLock)setTimeout(()=>{for(const b of document.querySelectorAll('.markbtn'))b.disabled=false},coverageLock-Date.now());
     const t=$('coveragecommittees');t.replaceChildren();
     for(const x of d.committees){const tr=el('tr');for(const v of[x.name||'Committee unknown',x.needs,x.done,x.not_due,x.read?when(x.read):'never',x.failed?when(x.failed):''])tr.append(el('td',String(v)));t.append(tr)}
   }catch(e){$('coveragesummary').textContent=e.message}
 }
-$('coverageback').onchange=loadCoverage;$('coverageall').onchange=loadCoverage;
-$('coveragenext').onclick=()=>{const m=coverageShown[0];if(m)window.open(m.url,'_blank','noopener')};
+$('coverageback').onchange=loadCoverage;
 
 // ---------- LATE PAPERS ----------
 let lateShown=[];
@@ -852,7 +801,6 @@ $('latecsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 // ---------- TOOLS ----------
 $('rescan').onclick=()=>job('rescan');$('index').onclick=()=>job('index');$('sitecheck').onclick=()=>job('sitecheck');$('runocr').onclick=()=>job('ocr');
 let problemCount=0;
-async function loadTools(){await Promise.all([refreshOCR(),loadProblems(),loadRuns(),loadReplacements(),loadInbox(),loadMail()])}
 async function loadMail(){try{const d=await get('/api/alerts');if(document.activeElement!==$('mailaddress'))$('mailaddress').value=d.address||'';
   $('mailpassword').placeholder=d.has_password?'Saved (type a new one to replace it)':'16 letters';
   $('mailstatus').textContent=(d.address&&d.has_password?'Mail details saved. '+(d.last_read?'Last read '+ago(d.last_read)+'; read again every 6 hours while the app is open. ':'Not read yet. '):'Not set up yet. ')+(d.emails?'This council: '+plural(d.emails,'alert email')+', '+plural(d.items,'item')+' ('+d.decisions+' officer decisions)'+(d.latest?', latest '+when(d.latest):'')+'.':'')}catch(e){$('mailstatus').textContent=e.message}}
@@ -913,22 +861,79 @@ async function refreshOCR(){const key=council();try{const d=await get('/api/ocr'
   for(const r of d.results){const a=el('p');a.append(document.createTextNode(r.title+' · page '+r.page+' · '+({done:'text added',blank:'no words recognised',error:'failed'}[r.status]||r.status)+' '),link('Open',pdfUrl(r.id,r.page)));box.append(a)}}catch(e){$('ocrstatus').textContent=e.message}}
 
 // ---------- views, councils ----------
-function show(v){view=v;for(const b of document.querySelectorAll('nav.tabs button')){if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
-  for(const s of['new','coverage','browse','search','late','decisions','tools'])$('view-'+s).hidden=s!==v;
-  try{localStorage.setItem('archive-view',v)}catch(e){}
-  if(v==='new')loadNews();if(v==='browse')loadMeetings();if(v==='search')search();if(v==='late'){loadLate();loadRemoved()}if(v==='coverage')loadCoverage();if(v==='decisions')loadDecisions();if(v==='tools')loadTools()}
-for(const b of document.querySelectorAll('nav.tabs button'))b.onclick=()=>show(b.dataset.view);
-$('council').onchange=async()=>{watchDirty=false;picked.clear();pickedMeetings.clear();refreshTray();browseCommittee=null;offset=0;try{localStorage.setItem('archive-council',council())}catch(e){}$('notice').textContent='';await status();await loadCommittees();show(view)};
-async function councils(preferred){const d=await get('/api/councils');
+const SECTIONS={
+  todo:['To do',[['next','What to do next'],['finds','New finds']]],
+  meetings:['Meetings',[['needs','Needs collecting'],['soon','Not due yet'],['done','Done'],['all','All meetings']]],
+  papers:['Papers',[['new','New'],['late','Late and removed'],['add','Add downloaded papers']]],
+  decisions:['Decisions',[['all','All notices'],['gone','No longer listed'],['late','Published late'],['register','Read the register']]],
+  search:['Search',[['all','Everything'],['papers','Papers'],['decisions','Decisions']]],
+  tools:['Tools',[['setup','Set-up'],['problems','Problems'],['upkeep','Upkeep'],['history','History']]]};
+function at(place){return view+'/'+tab===place}
+function tabsFor(v){return SECTIONS[v][1].filter(([t])=>!(v==='search'&&t==='decisions'&&status0.system&&status0.system!=='moderngov'))}
+function show(v,t,{keep=false}={}){
+  if(!SECTIONS[v])v='todo';if(v==='decisions'&&status0.system&&status0.system!=='moderngov')v='todo';
+  const tabs=tabsFor(v);if(!tabs.some(x=>x[0]===t))t=tabs[0][0];
+  const moved=v!==view||t!==tab;view=v;tab=t;
+  if(moved&&!status0.running){$('notice').textContent='';$('jobdetail').textContent=''}if(moved)$('coveragedone').hidden=true;
+  for(const b of document.querySelectorAll('#side nav button')){if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
+  $('title').textContent=SECTIONS[v][0];
+  $('tabs').replaceChildren(...tabs.map(([id,label])=>{const b=el('button',label);if(id===t)b.setAttribute('aria-current','page');b.onclick=()=>{show(v,id);document.querySelector('#tabs [aria-current]').focus()};return b}));
+  for(const p of document.querySelectorAll('[data-pane]'))p.hidden=!p.dataset.pane.split(' ').includes(v+'/'+t);
+  if(status0.system&&status0.system!=='moderngov')$('searchdecisions').hidden=true;
+  const place='#'+v+'/'+t;if(!keep&&location.hash!==place)history.pushState(null,'',place);if(moved)window.scrollTo(0,0);
+  return loadView()}
+function loadView(){
+  const what={todo:loadTodo,meetings:tab==='all'?loadAllMeetings:loadCoverage,papers:{new:loadNews,late:()=>{loadLate();loadRemoved()},add:loadInbox}[tab],decisions:loadDecisions,search:runSearch,
+    tools:{setup:loadMail,problems:loadProblems,upkeep:refreshOCR,history:()=>{loadRuns();loadReplacements()}}[tab]}[view];
+  return what&&what()}
+function fromAddress(){const[v,t]=location.hash.slice(1).split('/');show(v,t,{keep:true})}
+window.addEventListener('popstate',fromAddress);
+for(const b of document.querySelectorAll('#side nav button'))b.onclick=()=>show(b.dataset.view);
+for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>show(...b.dataset.go.split('/'));
+
+// ---------- TO DO ----------
+function task(title,text,act,n){const row=el('div',undefined,'task'),d=el('div');if(n)row.append(el('span',String(n),'num'));d.append(el('h3',title),el('div',text,'muted'));row.append(d);
+  for(const a of[].concat(act))row.append(a);return row}
+function goTo(label,v,t,cls='secondary'){const b=el('button',label,cls);b.onclick=()=>show(v,t);return b}
+let todoSeq=0,lastTodo=null;
+async function loadTodo(){
+  if(!council())return;const key=council(),seq=++todoSeq,next=$('todonext'),finds=$('todofinds');
+  if(next.dataset.council!==key){next.dataset.council=key;lastTodo=null;next.replaceChildren(el('p','Looking for what needs doing…','muted'));finds.replaceChildren();$('todocount').textContent=$('meetingscount').textContent='';$('newbadge').hidden=true}
+  try{const d=await get('/api/todo');if(key!==council()||seq!==todoSeq)return;lastTodo=d;if(at('decisions/register'))loadDecisions();
+    const jobs=[],x=d.decisions;
+    if(!d.known)jobs.push(['Build the list of meetings','This council is new to the archive. The first step reads its committees and meetings.',()=>{const b=el('button','Build the list');b.onclick=()=>job('rescan');return b}]);
+    if(d.meetings)jobs.push(['Collect papers for '+plural(d.meetings,'meeting'),'Next: '+(d.next.committee||'Committee unknown')+', '+d.next.label+'. Open its page, then click the Council Archive button in Chrome.',cls=>{const a=link('Open meeting page',d.next.url);a.className='button'+cls;return d.meetings>1?[a,goTo('See all '+d.meetings,'meetings','needs','link')]:[a,goTo('Already done?','meetings','needs','link')]}]);
+    if(x&&x.due)jobs.push(['Read the decisions register',(x.last_read?'Last read '+ago(x.last_read)+'.':'Not read yet.')+(x.unread?' '+plural(x.unread,'notice')+' listed but not read.':'')+' Open it, then click the Council Archive button in Chrome.',cls=>{const a=link('Open the register',registerUrl());a.className='button'+cls;return[a,goTo('Other ways','decisions','register','link')]}]);
+    if(d.inbox)jobs.push(['File '+plural(d.inbox,'downloaded paper'),'Waiting in your inbox folder until you choose the meeting.',cls=>goTo('File papers','papers','add',cls.trim())]);
+    if(d.news.unsaved)jobs.push(['Save '+plural(d.news.unsaved,'new paper'),'Found in the last 7 days but not yet in your archive.',cls=>goTo('See new papers','papers','new',cls.trim())]);
+    next.replaceChildren();
+    if(!jobs.length){const c=el('div',undefined,'calm');c.append(el('h3','You are up to date'),el('div',(d.known?'No meetings need collecting'+(x&&x.last_read?', and the decisions register was read '+ago(x.last_read):'')+'.':'')));next.append(c)}
+    const box=el('div');jobs.forEach(([t,m,make],i)=>box.append(task(t,m,make(i?' secondary':''),i+1)));next.append(box);
+    $('todocount').textContent=jobs.length||'';$('meetingscount').textContent=d.meetings||'';$('meetingscount').title='Meetings that need collecting';
+    const badge=$('newbadge');badge.hidden=!d.news.unsaved;badge.textContent=d.news.unsaved;badge.title='New papers not yet in your archive';
+    document.title=(jobs.length?'('+jobs.length+') ':'')+'Council archive';
+    const found=[];
+    if(d.news.total)found.push(task(plural(d.news.total,'new paper'),d.news.mentions?plural(d.news.mentions,'paper')+(d.news.mentions===1?' mentions':' mention')+' your watch-words.':'From meeting pages read this week.',goTo('See papers','papers','new')));
+    if(d.late||d.unclear)found.push(task(plural(d.late,'late paper')+(d.unclear?', '+d.unclear+' that may be late':''),'Appeared after the deadline for their meeting.',goTo('See late papers','papers','late')));
+    if(d.removed)found.push(task(plural(d.removed,'paper')+' removed from meeting pages','Not counting routine agenda packs.',goTo('See removed papers','papers','late')));
+    if(x&&x.new)found.push(task(plural(x.new,'new decision notice'),x.changed?plural(x.changed,'notice')+' also changed on the council site.':'First seen this week.',goTo('See decisions','decisions','all')));
+    if(x&&x.gone_new)found.push(task(plural(x.gone_new,'decision')+' no longer on the register','Noticed this week. '+x.gone+' in total.',goTo('See which','decisions','gone')));
+    finds.replaceChildren(...(found.length?found:[el('p','Nothing new in the last 7 days.','muted')]));
+  }catch(e){if(key===council())next.replaceChildren(el('p',e.message,'warning'))}}
+// The register's address sits beside the council's other pages.
+function registerUrl(){const p=profiles.find(x=>x.id===council());return p?new URL('mgListOfficerDecisions.aspx?bcr=1&BAM=0',p.meetings_url).href:'#'}
+setInterval(()=>{if(!document.hidden&&!status0.running)loadTodo()},300000);
+
+$('council').onchange=async()=>{watchDirty=false;picked.clear();pickedMeetings.clear();refreshTray();covAll={key:'',by:new Map()};$('coveragedone').hidden=true;offset=0;try{localStorage.setItem('archive-council',council())}catch(e){}$('notice').textContent='';await status();await loadCommittees();await show(view,tab);if(view!=='todo')loadTodo()};
+let profiles=[];
+async function councils(preferred){const d=await get('/api/councils');profiles=d.profiles;
   $('version').textContent=d.version&&d.version!=='development'?'Version '+d.version+'.':'';if(d.default_root)$('defaultroot').textContent=d.default_root;
   const have=new Set(d.profiles.map(p=>p.id)),pick=$('preset');
   pick.replaceChildren(...d.presets.filter(p=>!have.has(p.id)).map(p=>new Option(p.name,p.id)),new Option('Another council','custom'));$('custom').hidden=pick.value!=='custom';$('council').replaceChildren(...d.profiles.map(p=>new Option(p.name,p.id)));
   if(preferred&&d.profiles.some(p=>p.id===preferred))$('council').value=preferred;
-  if(!d.profiles.length){$('council').append(new Option('Add your first council',''));$('adddialog').showModal();$('jobtext').textContent='No council set up yet.';return}
+  if(!d.profiles.length){$('council').append(new Option('Add your first council',''));$('adddialog').showModal();$('idletext').textContent='No council set up yet.';show('todo','next',{keep:true});$('todonext').replaceChildren(el('p','Add your first council to begin.','muted'));return}
   await status();await loadCommittees();
-  let v='new';try{v=localStorage.getItem('archive-view')||'new'}catch(e){}
-  if(v==='new'&&!status0.latest_check)$('newwindow').value='30d';
-  show(['new','coverage','browse','search','late','decisions','tools'].includes(v)?v:'new')}
+  fromAddress();if(view!=='todo')loadTodo()}
 $('addtoggle').onclick=()=>{$('adderror').hidden=true;$('adddialog').showModal()};$('canceladd').onclick=()=>$('adddialog').close();
 $('preset').onchange=()=>{$('custom').hidden=$('preset').value!=='custom'};
 const slugify=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50);
@@ -936,7 +941,7 @@ $('newname').oninput=()=>{if(!$('newid').dataset.edited)$('newid').value=slugify
 $('newid').oninput=()=>{$('newid').dataset.edited='1'};
 $('newid').onchange=()=>{$('newid').value=slugify($('newid').value)};
 $('addform').onsubmit=async e=>{e.preventDefault();try{const r=await fetch('/api/add',{method:'POST',headers:{'X-Archive-Token':TOKEN,'Content-Type':'application/json'},body:JSON.stringify({preset:$('preset').value,id:$('newid').value,name:$('newname').value,system:$('newsystem').value,meetings_url:$('newurl').value,root:$('newroot').value.trim().replace(/^"|"$/g,'')})});const d=await r.json();if(!r.ok)throw Error(d.error);
-  $('adddialog').close();$('jobdetail').textContent='Council saved. Use Check now (all dates) or Tools › Refresh full meeting list to build its archive.';await councils(d.id)}catch(err){$('adderror').textContent=err.message;$('adderror').hidden=false}};
+  $('adddialog').close();$('jobdetail').textContent='Council saved. Next, build its list of meetings from the To do page.';await councils(d.id);show('todo')}catch(err){$('adderror').textContent=err.message;$('adderror').hidden=false}};
 fillPeriods();
 let savedCouncil=null;try{savedCouncil=localStorage.getItem('archive-council')}catch(e){}
 councils(savedCouncil).catch(e=>{$('notice').textContent=e.message});setInterval(status,2500);

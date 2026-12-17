@@ -4,19 +4,29 @@ A local browser app for downloading council papers, searching inside PDFs and re
 
 ## Finding your way around
 
-The app has six tabs. A bar across the top always shows what is running, with progress and a **Stop** button, or when you last checked and what that check found.
+The menu on the left has six sections. Each section's options run across the top of the main screen. Numbers in the menu show what is waiting. While the app is working, a strip at the top shows progress and a **Stop** button. The foot of the menu shows when you last checked.
 
-**New papers** (the opening tab) is for keeping up to date. Choose committees (all, or tick several) and which meetings to look at: upcoming and the last 30 days is the default and takes a few minutes. Click **Check now**. The app reads each chosen committee's current page to spot newly listed meetings, then reads those meeting pages, records any paper links it has not seen before, and, if the box is ticked, downloads them into your archive and adds them to search. Below, **Recently found papers** lists what the latest check (or the last 7, 30 or 90 days) found, grouped by meeting. Each paper says whether it is in your archive and when it appeared: "Appeared between A and B" means the link was absent at one check and present at the next. A red number on the tab shows new papers from the latest check that are not yet downloaded. **Automatic checks** can run the default check every few hours while the app is open.
+**To do** opens first. **What to do next** lists the jobs waiting, in order: meetings to collect, the decisions register to read, downloaded papers to file and new papers to save. A job disappears when it is done. The register is suggested again after three days, or sooner if notices are waiting to be read. **New finds** shows what turned up in the last seven days.
 
-**Committees & meetings** is for working on particular committees or meetings. Pick a committee on the left (or All committees) and a date range. Each meeting shows how many papers are known and saved and when it was last checked. **Check** reads a meeting page for new links without downloading; **Download all** reads it and downloads anything not yet saved; **Show papers** lists the individual papers so you can tick some. Tick several meetings, or none to act on all shown, and use the buttons above the list.
+**Meetings** lists each meeting and whether your archive has been brought up to date since its papers were due.
 
-**Search** looks inside papers already in your archive. Filter by one or several committees and by meeting date, and sort by best match or newest meetings.
+- **Needs collecting**, **Not due yet** and **Done** sort the meetings by status. **Open meeting page** opens the council's page in your usual browser, where you can click the Chrome button to save everything on it. **I've checked it** and **Cancelled** take a meeting off the list, with an Undo.
+- **All meetings** lists every known meeting for the dates you choose. Tick several, or none to act on all shown, and use the buttons above the list to check them, add missing papers or save a ZIP.
+- The committee filter applies to all four options. **Show papers** on any meeting lists its papers so you can tick some.
 
-**Officer decisions** (ModernGov councils only) tracks the council's register of decisions taken by officers under delegated powers. See [Officer decisions](#officer-decisions) below.
+**Papers** has three options.
 
-**Tools** holds occasional tasks: refreshing the full meeting list (all older years), adding PDFs you copied in yourself, OCR for scanned pages, the website connection check, check history, unavailable papers (with **Try these papers again**) and replaced PDFs.
+- **New** lists papers found recently, grouped by meeting. "Appeared between A and B" means the link was absent at one check and present at the next. **Check the council website now** reads each committee's current page and its recent and upcoming meetings, and downloads anything new. Open **Choose what to check** to narrow it.
+- **Late and removed** lists papers that appeared after the deadline and papers that have gone from a meeting page.
+- **Add downloaded papers** files papers you saved yourself into the right meeting.
 
-**Selecting several papers.** Tick papers in any tab; the selection stays as you move between tabs and appears in the bar at the bottom. **Download to archive** fetches the ticked papers you do not have yet. **Save as ZIP** saves copies of the ticked papers that are in your archive, named by meeting date, title and committee (up to 500 papers or 2 GB per ZIP; larger selections are split). Changing council clears the selection.
+**Decisions** (ModernGov councils only) follows the council's register of decisions taken by officers under delegated powers. See [Officer decisions](#officer-decisions) below.
+
+**Search** looks inside papers and decision notices already in your archive, together or separately. Open **Narrow the papers** to filter by committee and meeting date, or to change the order.
+
+**Tools** has four options. **Set-up** holds the Chrome button, watch-words, automatic checks and email alerts. **Problems** lists papers and pages that could not be retrieved. **Upkeep** refreshes the full meeting list, reads scanned pages, adds PDFs you copied in yourself and checks the website connection. **History** shows past checks, replaced PDFs and the activity log.
+
+**Selecting several papers.** Tick papers on any screen; the selection stays as you move around and appears in the bar at the bottom. **Download to archive** fetches the ticked papers you do not have yet. **Save as ZIP** saves copies of the ticked papers that are in your archive, named by meeting date, title and committee (up to 500 papers or 2 GB per ZIP; larger selections are split). Changing council clears the selection.
 
 ## If you already installed the Bristol version
 
@@ -32,16 +42,16 @@ There is no need to download the Bristol archive again. Use Add saved PDFs to se
 2. Install Python 3.10 or newer if needed. Double-click Setup-Windows.bat. Setup needs an internet connection and installs dependencies into a separate .venv.
 3. Double-click Start-Archive.bat. Leave the launcher window open while using the app.
 4. Choose a council in the setup form. Leave Archive folder blank to create its archive automatically under the app's archives folder. An existing toolkit is not required.
-5. Click Save council. Open **Tools → Check website** and look at the result and Activity log.
-6. For a new archive, open **Tools → Refresh full meeting list** to find meetings from every year. This downloads no papers.
-7. Open **Committees & meetings**, choose committees and dates, and click **Download papers**. Or use **New papers → Check now** with the dates you want. Papers are downloaded and added to search automatically.
-8. From then on, use **New papers → Check now**, or turn on **Automatic checks**, to keep up to date.
+5. Click Save council. Open **Tools → Upkeep → Check website** and look at the result. The activity log is under **Tools → History**.
+6. For a new archive, open **Tools → Upkeep → Refresh full meeting list** to find meetings from every year. This downloads no papers.
+7. Open **Meetings → All meetings**, choose committees and dates, and click **Add missing papers to archive**. Or use **Papers → New → Check the council website now** with the dates you want. Papers are downloaded and added to search automatically.
+8. From then on, start at **To do**. You can also turn on automatic checks under **Tools → Set-up**.
 
 Later, open Start-Archive.bat and select the council from the dropdown. Avoid running two app copies against the same archive. If your PDFs are in OneDrive, make them available locally.
 
 ## Adding Birmingham
 
-Click Add council, choose Birmingham City Council and leave the archive folder blank, or supply a new empty folder. Save, check the website, refresh the full meeting list and download from Committees & meetings. Its archive is kept separate from Bristol. The preset uses https://birmingham.cmis.uk.com/birmingham/ and the CMIS reader.
+Click Add council, choose Birmingham City Council and leave the archive folder blank, or supply a new empty folder. Save, check the website, refresh the full meeting list and download from Meetings → All meetings. Its archive is kept separate from Bristol. The preset uses https://birmingham.cmis.uk.com/birmingham/ and the CMIS reader.
 
 The CMIS reader follows committee categories, committee detail pages, their linked pagination pages and meeting pages. It recognises Document.ashx links, checks the returned content is a PDF, and stores URLs with each download.
 
@@ -54,7 +64,7 @@ The supported readers recognise these families of URL patterns:
 - ModernGov: ieListMeetings.aspx committee pages, ieListDocuments.aspx meeting pages, PDF and mgconvert2pdf links.
 - CMIS: committee category pages, ViewCMIS_CommitteeDetails, ViewMeetingPublic and Document.ashx links.
 
-A matching system is a starting point, not a guarantee that every council's variant works. Check website checks at most 6 listing pages and 3 meeting pages, with a 15-second timeout per page. It skips Earlier/Later pagination during this sample, reports accessible and refused pages separately with their addresses, and continues after individual failures. It does not download PDFs, change the saved meeting catalogue or preview, or record publication observations. Use Tools → Refresh full meeting list for full discovery. A future meeting may have no documents. Review the log before a full download. Unsupported systems require another reader in readers.py; changing the council name will not make them work.
+A matching system is a starting point, not a guarantee that every council's variant works. Check website checks at most 6 listing pages and 3 meeting pages, with a 15-second timeout per page. It skips Earlier/Later pagination during this sample, reports accessible and refused pages separately with their addresses, and continues after individual failures. It does not download PDFs, change the saved meeting catalogue or preview, or record publication observations. Use Tools → Upkeep → Refresh full meeting list for full discovery. A future meeting may have no documents. Review the log before a full download. Unsupported systems require another reader in readers.py; changing the council name will not make them work.
 
 To correct a profile's URL or folder, close the app and edit its entry in councils-local.json. Do not change a council identifier or point it at another council's archive. A profile-editing screen is not included yet.
 
@@ -68,19 +78,19 @@ Other councils using ModernGov or CMIS can use the same code and create a profil
 
 Select a council and enter a word or quoted phrase, such as Newton or "Families First". Results show PDF page numbers, extracts and links to local PDFs and council sources. Use the committee filter where metadata is available. This version searches one council at a time.
 
-Search covers PDFs under data/raw_documents and data/raw_constitutions, recursively. For papers you save by hand (for example from a council website that blocks automated tools), put each PDF in data/raw_documents/<committee name>/<meeting date, e.g. 2026-03-23>/ and choose Tools → Add saved PDFs to search; the committee and meeting date are then taken from the folder names, so committee and date filters work. A date at the start of the file name also works in place of the date folder. Add saved PDFs to search scans local files without accessing the council website. Changed and new files are indexed; missing files are removed from search, without deleting their source records.
+Search covers PDFs under data/raw_documents and data/raw_constitutions, recursively. For papers you save by hand (for example from a council website that blocks automated tools), put each PDF in data/raw_documents/<committee name>/<meeting date, e.g. 2026-03-23>/ and choose Tools → Upkeep → Add saved PDFs to search; the committee and meeting date are then taken from the folder names, so committee and date filters work. A date at the start of the file name also works in place of the date folder. Add saved PDFs to search scans local files without accessing the council website. Changed and new files are indexed; missing files are removed from search, without deleting their source records.
 
 Quoted phrases match adjacent words. Separate terms must occur on the same PDF page. This is keyword search, not AI question answering. Scanned pages may need OCR; use Check for problems → Make archive searchable after the one-time setup below. Warnings identify unreadable files and pages with no extractable text, but cannot identify every partially scanned page. Printed page numbers may differ from PDF page numbers. Existing metadata is only attached where filename matching is unambiguous.
 
 ## Checking publication and replacement dates
 
-Every check (New papers, or Check / Download all in Committees & meetings) records the first time each PDF link appears on each successfully checked meeting page. It preserves the meeting-page HTML, check time and checksum. The first check is a baseline, not a historical publication date. Subsequent new links are shown with the interval between the previous successful check and discovery.
+Every check (from Papers or Meetings) records the first time each PDF link appears on each successfully checked meeting page. It preserves the meeting-page HTML, check time and checksum. The first check is a baseline, not a historical publication date. Subsequent new links are shown with the interval between the previous successful check and discovery.
 
 An interval means the link appeared on that monitored page between two checks. The PDF may have existed elsewhere earlier, and a link can appear before its download succeeds. Network failures and unrecognised meeting pages do not establish absence. Review download failures in the Activity log.
 
 To investigate late papers, check shortly before the relevant deadline and again afterwards. An interval spanning the deadline cannot establish which side of it the link appeared. Council-stated publication dates, urgency explanations and applicable rules need separate examination. The app does not calculate legal deadlines or declare breaches. PDF creation dates and server modification dates are not substituted for publication dates.
 
-Checking for replaced PDFs means downloading saved papers again (the recheck option of a check; not yet offered as a button). It compares their SHA-256 hashes with saved copies. Changed copies replace the current local version; the previous copy is preserved under data/archive_web/versions. Tools → Replaced PDFs shows replacement detection times. These are detection times, not exact edit times. This operation transfers more data than an ordinary update. Normal downloads skip existing registered files.
+Checking for replaced PDFs means downloading saved papers again (the recheck option of a check; not yet offered as a button). It compares their SHA-256 hashes with saved copies. Changed copies replace the current local version; the previous copy is preserved under data/archive_web/versions. Tools → History shows replacement detection times. These are detection times, not exact edit times. This operation transfers more data than an ordinary update. Normal downloads skip existing registered files.
 
 Checks run when you click Check now, or on schedule if Automatic checks are on. The computer must be on and the app open during a check. On-screen observation and replacement lists show at most 500 records; complete histories remain on disk. Keep the computer clock correct and back up these histories.
 
@@ -88,11 +98,11 @@ Checks run when you click Check now, or on schedule if Automatic checks are on. 
 
 ModernGov councils publish notices of decisions made by officers on a separate register (for Bristol, https://democracy.bristol.gov.uk/mgListOfficerDecisions.aspx). Each notice is a web page giving the decision maker, the decision, whether it is a key decision, whether it is subject to call-in, the date of the decision and the publication date. Only a few have PDFs attached.
 
-Open the **Officer decisions** tab and click **Check officer decisions**. The app reads the register for notices published in the last 90 days, then reads each notice it has not seen before. It saves a copy of each notice page, keeps its text searchable in this tab, and downloads any attached PDF into your archive. Attached PDFs appear in **Search** under the committee name "Officer decisions". Notices published in the last two weeks are read again at each check, so a change of status or wording is noticed; every version of the page is kept. **Fetch all past decisions** reads the whole register back to its start. For Bristol that is over 1,300 notices and takes 30 minutes or more; you can stop it and it carries on from where it stopped next time.
+Open **Decisions → Read the register** and click **Check officer decisions**. The app reads the register for notices published in the last 90 days, then reads each notice it has not seen before. It saves a copy of each notice page, keeps its text searchable under Decisions and Search, and downloads any attached PDF into your archive. Attached PDFs appear in **Search** under the committee name "Officer decisions". Notices published in the last two weeks are read again at each check, so a change of status or wording is noticed; every version of the page is kept. **Fetch all past decisions** reads the whole register back to its start. For Bristol that is over 1,300 notices and takes 30 minutes or more; you can stop it and it carries on from where it stopped next time.
 
-The first check is a baseline. After that, each new notice shows "Appeared between A and B", worked out from this app's own checks of the register. A check counts as A only if it covered the notice's publication date. Each notice also shows how many days passed between the decision and its publication, using the two dates printed on the notice. For example, Bristol decision 3408 was made on 28 August 2026 and published on 21 September 2026, 24 days later. The filters can show only key decisions, only notices published 7 or more days after the decision, and only notices that a check made after their stated publication date did not find. Watch-words from the New papers tab flag notices that mention them. **Save list (.csv)** saves what is shown.
+The first check is a baseline. After that, each new notice shows "Appeared between A and B", worked out from this app's own checks of the register. A check counts as A only if it covered the notice's publication date. Each notice also shows how many days passed between the decision and its publication, using the two dates printed on the notice. For example, Bristol decision 3408 was made on 28 August 2026 and published on 21 September 2026, 24 days later. **Published late** shows notices published 7 or more days after the decision, or those that a check made after their stated publication date did not find. **No longer listed** shows notices that have gone from the register. You can also show only key decisions, or only notices that mention your watch-words. **Save list (.csv)** saves what is shown.
 
-**If the council website refuses the app** (HTTP 403), you can still add notices yourself. Open **Add pages you saved yourself** on the Officer decisions tab. In your own browser, open the officer decisions register and each notice you want, and save each page with Ctrl+S as **Webpage, HTML only**. Save any attached PDF too, keeping its file name. Put them all in the folder the tab shows (`data\saved_decisions` inside the archive folder), then click **Load saved pages**. Save the register page as well: the app uses it to match each notice to its number. Notices added this way show when you loaded them. They carry no "appeared between" times, because the app did not see them appear.
+**If the council website refuses the app** (HTTP 403), open the register in Chrome and click the Chrome button, which reads 20 unread notices at a time. You can also add notices yourself: open **Add pages you saved yourself** under **Decisions → Read the register**. In your own browser, open the officer decisions register and each notice you want, and save each page with Ctrl+S as **Webpage, HTML only**. Save any attached PDF too, keeping its file name. Put them all in the folder the app shows (`data\saved_decisions` inside the archive folder), then click **Load saved pages**. Save the register page as well: the app uses it to match each notice to its number. Notices added this way show when you loaded them. They carry no "appeared between" times, because the app did not see them appear.
 
 Once you have checked officer decisions once, automatic checks include them. Untick **Include officer decisions in automatic checks** to stop this.
 
@@ -147,9 +157,9 @@ The updated app includes fontTools in setup and reports the current filename and
 
 Dates are meeting dates, not PDF creation or publication dates. Date ranges include both boundary dates. With a date filter, meetings whose date could not be read are left out and their number is reported; with no date filter they are included. Zero matching meetings does not prove there were no meetings.
 
-The meeting list is kept in data/archive_web/meeting_catalog.json. Ordinary checks add newly listed meetings from each committee's current page; **Tools → Refresh full meeting list** also follows Earlier/Later links through older years, up to 2,000 pages, and warns if that limit is reached. Neither guarantees every historical year: dropdown-only or unlinked years and separate officer-decision registers can remain missing.
+The meeting list is kept in data/archive_web/meeting_catalog.json. Ordinary checks add newly listed meetings from each committee's current page; **Tools → Upkeep → Refresh full meeting list** also follows Earlier/Later links through older years, up to 2,000 pages, and warns if that limit is reached. Neither guarantees every historical year: dropdown-only or unlinked years and separate officer-decision registers can remain missing.
 
-A check reads meeting pages and records links before downloading, so papers that fail to download are still listed (marked Not downloaded) and appear under Tools → Unavailable papers.
+A check reads meeting pages and records links before downloading, so papers that fail to download are still listed (marked Not downloaded) and appear under Tools → Problems.
 
 ## Repair: UTF-8 error saying surrogates not allowed
 
@@ -159,7 +169,7 @@ To repair the original installed app without upgrading its interface, close its 
 
 ## Unavailable papers and Democratic Services queries
 
-Open the **Unavailable papers** tab for the selected council. It lists unresolved document and meeting-page problems, with council links, available titles and meeting details, the type of problem and the last recorded failure. **Copy list** copies the report for a message to Democratic Services; **Save list (.txt)** downloads the same report. Nothing is sent automatically. If clipboard access fails, the app shows selected report text for Ctrl+C.
+Open **Tools → Problems** for the selected council. It lists unresolved document and meeting-page problems, with council links, available titles and meeting details, the type of problem and the last recorded failure. **Copy list** copies the report for a message to Democratic Services; **Save list (.txt)** downloads the same report. Nothing is sent automatically. If clipboard access fails, the app shows selected report text for Ctrl+C.
 
 Access refusals (403), not-found responses (404), removed responses (410), empty responses, non-PDF responses and other failures have separate labels. An empty response or access refusal does not prove a document does not exist. Meeting-page failures can prevent discovery of documents that are therefore not individually listed.
 
@@ -179,7 +189,7 @@ https://github.com/UB-Mannheim/tesseract/wiki
 
 After installing, restart Start-Archive.bat. The application checks PATH, C:\Program Files\Tesseract-OCR, and common per-user installation folders. For a custom installation set the TESSERACT_CMD environment variable to the full tesseract.exe path before launching. The Windows Tesseract installer is a separate installation; Setup-Windows.bat does not install it. OCR runs locally, with no cloud upload or per-page charge.
 
-Select a council, open **Check for problems → Make archive searchable**, then click **Read scanned pages / retry failures**. Your existing search index supplies the candidate pages, so no complete reindex is required if the archive is already indexed. New PDFs must be indexed before OCR. Each successful page is added to search immediately and saved independently, so stopping and rerunning does not repeat completed unchanged pages. Failed pages are retried on the next OCR run. Pages where OCR found no words are recorded and skipped on later runs unless the source file changes.
+Select a council, open **Tools → Upkeep**, then click **Read scanned pages / retry failures**. Your existing search index supplies the candidate pages, so no complete reindex is required if the archive is already indexed. New PDFs must be indexed before OCR. Each successful page is added to search immediately and saved independently, so stopping and rerunning does not repeat completed unchanged pages. Failed pages are retried on the next OCR run. Pages where OCR found no words are recorded and skipped on later runs unless the source file changes.
 
 Search results on processed pages are labelled **OCR text: verify against the original PDF**. Links continue to open the original PDF. The OCR tab lists up to 500 recent page results, showing exact PDF page numbers and whether text was recognised, no words were found, or processing failed. Its blank-page total includes pages already attempted without recognised words.
 

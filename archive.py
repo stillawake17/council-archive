@@ -29,7 +29,7 @@ CLOSED = 'The website closed the connection without replying, which usually mean
 BOT_CHECK = "the website's bot protection asked for a browser check, which this app does not attempt"
 BLOCKED_ADVICE = ('This website appears to block automated tools, so the app cannot read it. Check that the address opens in your '
                   'own browser. If it does, you can still save papers by hand and search them: put each PDF in '
-                  'data/raw_documents/<committee>/<meeting date>/ inside the archive folder, then use Tools > Add saved PDFs to search.')
+                  'data/raw_documents/<committee>/<meeting date>/ inside the archive folder, then use Tools > Upkeep > Add saved PDFs to search.')
 
 
 def plain_error(error):
@@ -796,10 +796,10 @@ class Archive:
         parts=[]
         if summary['meetings']:parts.append(f"checked {summary['meetings']} meeting page(s)")
         if kind=='check':parts.append(f"{summary['added']} new paper(s) since previous checks"+(f", {summary['baseline']} seen for the first time on newly checked meetings" if summary['baseline'] else ''))
-        if summary['removed']:parts.append(f"{summary['removed']} paper(s) no longer on their meeting page (see Late & removed)")
+        if summary['removed']:parts.append(f"{summary['removed']} paper(s) no longer on their meeting page (see Papers › Late and removed)")
         parts.append(f"{summary['downloaded']} downloaded")
         if summary['postponed']:parts.append(f"{summary['postponed']} postponed because the website was refusing downloads (they will be tried again at a later check)")
-        if failures:parts.append(f'{len(failures)} problem(s) – see Tools › Unavailable papers')
+        if failures:parts.append(f'{len(failures)} problem(s) – see Tools › Problems')
         log(('Stopped: ' if stopped else 'Finished: ')+'; '.join(parts)+'.')
         return summary
 

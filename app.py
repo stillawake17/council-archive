@@ -271,12 +271,15 @@ class Handler(BaseHTTPRequestHandler):
             elif p.path=='/api/decisions':
                 import decisions
                 self.respond(decisions.listing(a,one('window','all'),one('q'),profiles[key].get('watch',[]),one('watched')=='1',
-                    one('key')=='1',one('slow')=='1',one('lag')=='1',one('gone')=='1'))
+                    one('key')=='1',one('slow')=='1',one('lag')=='1',one('gone')=='1',max(1,min(1000,int(one('limit','1000'))))))
             elif p.path=='/api/removals':self.respond(a.removals())
             elif p.path=='/api/inbox':self.respond(dict(folder=str(a.inbox),files=a.inbox_files()))
             elif p.path=='/api/alerts':
                 import alerts
                 self.respond(dict(alerts.public(alerts.load_settings(MAIL)),**alerts.summary(a)))
+            elif p.path=='/api/todo':
+                import todo
+                self.respond(todo.summary(a,profiles[key].get('watch',[])))
             elif p.path=='/api/coverage':
                 import coverage
                 self.respond(coverage.report(a,int(one('back','60')),int(one('ahead','56'))))
@@ -317,7 +320,7 @@ class Handler(BaseHTTPRequestHandler):
             if action.startswith('browser/'):
                 # The Chrome button: its own key, and room for a large PDF.
                 if not secrets.compare_digest(self.headers.get('X-Button-Key',''),browser_key()):
-                    return self.respond({'error':'The Chrome button does not match this copy of the app. Open Tools in the app and follow “Chrome button” to load it again.'},403)
+                    return self.respond({'error':'The Chrome button does not match this copy of the app. Open Tools › Set-up in the app and follow “Chrome button” to load it again.'},403)
                 if length>400_000_000:raise ValueError('That file is too large.')
                 return self.respond(browser_step(action.removeprefix('browser/'),json.loads(self.rfile.read(length) or b'{}')))
             if length>2_000_000:raise ValueError('Request too large.')

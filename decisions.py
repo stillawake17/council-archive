@@ -300,7 +300,7 @@ def check(a, log, progress=None, should_stop=None, full=False, auto=False, downl
                 links(url); html = page.content()
             except Exception as e:
                 failures.append(f'{url}: {plain_error(e)}'); raise RuntimeError('Could not read the officer decisions register: ' + plain_error(e)
-                    + '. If the register opens in your own browser, save its pages yourself and use "Add pages you saved yourself" on the Officer decisions tab.') from None
+                    + '. If the register opens in your own browser, save its pages yourself and use "Add pages you saved yourself" under Decisions › Read the register.') from None
             if not register(html): raise RuntimeError(NO_REGISTER.format(url=url))
             resolve(a, url)
             found = [x for x in parse_list(html, page.url) if allowed(x[0])]
@@ -354,7 +354,7 @@ def check(a, log, progress=None, should_stop=None, full=False, auto=False, downl
     if summary['changed']: parts.append(f"{summary['changed']} changed")
     if summary['missing']: parts.append(f"{summary['missing']} no longer listed")
     parts.append(f"{summary['downloaded']} PDF(s) downloaded")
-    if failures: parts.append(f'{len(failures)} problem(s) – see Tools › Unavailable papers')
+    if failures: parts.append(f'{len(failures)} problem(s) – see Tools › Problems')
     log(('Stopped: ' if stopped else 'Officer decisions finished: ') + '; '.join(parts) + '.')
     return summary
 
@@ -548,7 +548,7 @@ def next_unread(a, count=10, watch=(), when=None):
 
 
 def listing(a, window='all', query='', watch=(), watched=False, key_only=False, slow_only=False, lag_only=False, gone_only=False, limit=1000):
-    """Notices for the Officer decisions tab, newest first, with the evidence for each."""
+    """Notices for the Decisions page, newest first, with the evidence for each."""
     from late import local_day
     run = latest_run(a)
     where = []; args = []
