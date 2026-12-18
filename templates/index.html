@@ -124,6 +124,7 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 <button data-view="meetings"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg>Meetings<span class="count" id="meetingscount"></span></button>
 <button data-view="papers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9.5 13h6M9.5 17h6"/></svg>Papers<span class="count" id="newbadge" hidden></span></button>
 <button data-view="decisions" id="decisionstab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4l6 6M9 8l6 6M14 5L10 9M18 9l-4 4M11.5 11.5L4 19M13 20.5h7"/></svg>Decisions</button>
+<button data-view="contracts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16M12 11.5v3"/></svg>Contracts</button>
 <button data-view="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>Search</button>
 <button data-view="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Tools</button>
 </nav>
@@ -255,6 +256,24 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 <div id="decisionlist"></div>
 </section>
 
+<!-- CONTRACTS -->
+<section data-pane="contracts/open contracts/awarded contracts/planned contracts/all" class="panel">
+<div id="contractsetup" hidden><h2>Read the notices for the first time</h2>
+<p>The government's Find a Tender site publishes every council's tenders and contracts. It cannot send one council's notices alone, so the app reads them all and keeps yours. One read covers every council in your archive.</p></div>
+<p data-pane="contracts/open">What the council is inviting bids for now.</p>
+<p data-pane="contracts/awarded">Who won, what it is worth, and later changes to the contract.</p>
+<p data-pane="contracts/planned">Early notices about contracts the council expects to let.</p>
+<div class="bar"><select id="contractsback" aria-label="How far back to read"></select><button id="contractsread">Read notices</button><button class="secondary" id="contractsstop" hidden>Stop</button><span class="muted" id="contractsstate" role="status"></span></div>
+<progress id="contractsbar" hidden style="width:100%"></progress>
+<div class="bar low" style="margin-top:22px"><div class="grow"><label class="field" for="contractsq">Find a contract</label><input id="contractsq" type="search" placeholder="Title, supplier or notice number"></div>
+<div data-pane="contracts/all"><label class="field" for="contractstate">Show</label><select id="contractstate"><option value="">Everything</option><option value="closed">Closed, no award seen</option><option value="ended">Ended without a contract</option></select></div>
+<button class="secondary" id="contractscsv">Save list (.csv)</button></div>
+<div class="bar wide"><label class="bar" data-pane="contracts/awarded contracts/all"><input type="checkbox" id="contractsdirect"> No call for competition</label><label class="bar"><input type="checkbox" id="contractswatched"> Mentions my watch-words</label></div>
+<p id="contractssummary" class="muted"></p>
+<details class="how"><summary>How this works</summary><p>The notices come from <a href="https://www.find-tender.service.gov.uk" target="_blank" rel="noopener">Find a Tender</a>. The app keeps a notice when your council is named as the buyer. It leaves out contracts let by someone else that your council can also use, and buyers such as council-owned companies. Older and smaller contracts may be only on Contracts Finder, which the app does not read.</p><p>The site limits how fast it can be read. You can stop at any time and carry on later, and use the rest of the app meanwhile.</p><p>“No call for competition” uses the council's own description of how it chose the supplier. The rules allow this in some cases, such as small contracts or urgent need, so it is not proof that a rule was broken.</p><p>“Closed, no award seen” means the deadline has passed and no award notice has turned up in what you have read. It may still be under evaluation, or the award may have been published under a different number.</p><label class="bar"><input type="checkbox" id="autocontracts"> Read new notices once a day while the app is open</label></details>
+<div id="contractslist"></div>
+</section>
+
 <!-- SEARCH -->
 <section data-pane="search/all search/papers search/decisions">
 <form id="searchform" class="panel" style="margin-bottom:20px">
@@ -265,6 +284,7 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 <label class="bar" style="margin-top:10px"><input type="checkbox" id="issues"> Only papers needing attention</label><p class="muted">Date filters leave out papers with no known meeting date.</p></details>
 <p class="muted">Put phrases in quotation marks. Search covers what is already in your archive. In papers, separate words must be on the same page.</p></form>
 <div class="panel" data-pane="search/all search/decisions" id="searchdecisions"><h2 id="dsearchsummary">Decisions</h2><div id="dresults"></div><div id="presults"></div></div>
+<div class="panel" data-pane="search/all" id="cresults"></div>
 <div class="panel" data-pane="search/all search/papers"><div class="bar"><h2 style="margin:0" id="searchsummary">Papers</h2><span class="spacer"></span><button class="secondary" id="searchselect">Select all on this page</button></div>
 <div id="results"></div><div class="bar" style="margin-top:12px"><button class="secondary" id="prev">Previous</button><span id="pageinfo"></span><button class="secondary" id="next">Next</button></div></div>
 </section>
@@ -669,7 +689,7 @@ async function searchDecisions(){
     if(!d.total)box.append(el('p','No decision notices match.','muted'));
     if(d.total>d.decisions.length){if(some){const b=el('button','Show all '+d.total.toLocaleString()+' notices','secondary');b.onclick=()=>show('search','decisions');box.append(b)}else box.append(el('p','The first '+d.decisions.length+' are shown. Add a word to narrow it.','muted'))}
   }catch(e){$('notice').textContent=e.message}}
-function runSearch(){if(tab!=='decisions')search();if(tab!=='papers'&&status0.system!=='cmis'){searchDecisions();searchPlans()}}
+function runSearch(){searchContracts();if(tab!=='decisions')search();if(tab!=='papers'&&status0.system!=='cmis'){searchDecisions();searchPlans()}}
 $('searchform').onsubmit=e=>{e.preventDefault();offset=0;runSearch()};
 for(const id of['searchsort','issues','searchfrom','searchto'])$(id).onchange=()=>{offset=0;search()};
 searchPicker.onchange=()=>{offset=0;search()};
@@ -726,6 +746,67 @@ async function searchPlans(){
   try{const d=await get('/api/plans',{window:'all',q,limit:50});if(key!==council()||q!==$('q').value.trim()||view!=='search'||!d.total)return;
     box.replaceChildren(el('h2','Forthcoming and past plan items: '+plural(d.total,'item')),...d.items.slice(0,tab==='all'?5:50).map(planRow));
     if(tab==='all'&&d.total>5){const b=el('button','Show more','secondary');b.onclick=()=>show('search','decisions');box.append(b)}
+  }catch(e){}}
+
+// ---------- CONTRACTS ----------
+let contractsShown=[],contractsSeq=0,contractsPoll=null;
+function money(v){if(!v)return'';const f=n=>'£'+n.toLocaleString('en-GB',{maximumFractionDigits:0});return v.net?f(v.net)+' before VAT':f(v.gross)+' including VAT'}
+const CONTRACT_STATES={open:'Open',closed:'Closed, no award seen',planned:'Planned',awarded:'Awarded',ended:'Ended without a contract',other:'Other notice'};
+function directLabel(r){return /without competition/i.test(r.method)?'Without competition':'No call for competition'}
+function contractRow(r){
+  const card=el('article',undefined,'result'),row=el('div',undefined,'paper decision'),main=el('div'),title=el('div',undefined,'title'),many=r.suppliers.length>1;
+  title.append(link(r.title,r.url));
+  if(r.new)title.append(' ',el('span','New','pill new'));
+  if(!at('contracts/'+r.state))title.append(' ',el('span',CONTRACT_STATES[r.state],'pill upcoming'));
+  if(r.direct)title.append(' ',el('span',directLabel(r),'pill late'));
+  if(r.terminated)title.append(' ',el('span','Contract ended','pill upcoming'));else if(r.changed)title.append(' ',el('span','Changed','pill upcoming'));
+  main.append(title);
+  if(['open','closed'].includes(r.state))main.append(el('div',r.closes?(r.state==='open'?'Closes ':'Closed ')+when(r.closes):'No closing date given'));
+  if(r.suppliers.length&&!many)main.append(el('div','Supplier: '+(r.suppliers[0].name||'not named')));
+  if(many){const d=el('details');d.append(el('summary',r.suppliers.length+' awards'));for(const s of r.suppliers)d.append(el('p',(s.name||'Supplier not named')+', '+(money(s.value)||'no value given')));main.append(d)}
+  if(r.value)main.append(el('div',{contract:'Contract value ',award:'Award value ',estimate:'Estimated value '}[r.basis]+money(r.value)));else if(!many)main.append(el('div','No value given','muted'));
+  const run=r.starts||r.ends?'Contract '+[r.starts?'from '+ukDay(r.starts):'',r.ends?'to '+ukDay(r.ends):''].filter(Boolean).join(' ')+(r.extent&&r.extent!==r.ends?', could extend to '+ukDay(r.extent):''):'';
+  if(run)main.append(el('div',run,'meta'));
+  main.append(el('div',[r.signed?'Signed '+ukDay(r.signed)+(r.lag>0?', published '+plural(r.lag,'day')+' later':''):'',r.method,r.framework?'Framework':'',r.bids?plural(r.bids,'bid')+' received':'',r.state==='planned'&&r.engagement?'Comments by '+ukDay(r.engagement.slice(0,10)):'',r.state==='planned'&&r.expected?'Tender expected '+ukDay(r.expected):''].filter(Boolean).join(' · '),'meta'));
+  for(const c of r.changes)main.append(el('p','Change published '+ukDay(c.published.slice(0,10))+': '+c.text,'warning'));
+  if(r.reason)main.append(el('p','Reason given: '+r.reason,'excerpt'));
+  if(r.watch.length)main.append(el('p','Mentions: '+r.watch.join(', '),'excerpt'));
+  if(r.about&&r.about!==r.title)main.append(el('p',r.about.length>350?r.about.slice(0,350)+'…':r.about,'excerpt'));
+  const seen=el('div','Notices: ','meta');r.notices.forEach((n,i)=>{if(i)seen.append(' · ');seen.append(link(n.kind+', '+ukDay(n.published.slice(0,10)),n.url))});main.append(seen);
+  const acts=el('div',undefined,'actions'),find=el('button','Search for this','link');find.onclick=()=>{$('q').value=r.title.replace(/"/g,'');show('search','all')};
+  acts.append(find);if(r.documents&&r.state==='open')acts.append(link('Bidding site',r.documents));row.append(main,acts);card.append(row);return card}
+function contractsReading(t){
+  const p=t.progress||{},on=t.running;$('contractsstop').hidden=!on;$('contractsread').hidden=$('contractsback').hidden=on;$('contractsbar').hidden=!on;
+  if(on){if(p.total){$('contractsbar').max=p.total;$('contractsbar').value=p.done}else $('contractsbar').removeAttribute('value');
+    let left='';if(p.done>1){const m=Math.round((Date.now()/1000-t.started)/p.done*(p.total-p.done)/60);left=m>90?', about '+Math.round(m/60)+' hours left':m>0?', about '+plural(m,'minute')+' left':''}
+    $('contractsstate').textContent=p.total?'Reading '+(p.day?ukDay(p.day):'')+': '+p.done+' of '+plural(p.total,'day')+' done'+left+'.'+(p.waiting?' Waiting, as the site asks.':''):'Starting…';
+    if(!contractsPoll)contractsPoll=setInterval(async()=>{try{const n=await get('/api/contractsprogress');if(!n.running){clearInterval(contractsPoll);contractsPoll=null;loadContracts();loadTodo()}else{if(n.progress.done!==contractsDone){contractsDone=n.progress.done;if(view==='contracts')loadContracts()}contractsReading(n)}}catch(e){}},3000)}}
+let contractsDone=0;
+async function loadContracts(){
+  if(!council())return;const key=council(),seq=++contractsSeq,list=$('contractslist'),w=view==='contracts'?tab:'all';
+  try{const d=await get('/api/contracts',{window:w,q:$('contractsq').value,watched:$('contractswatched').checked?'1':'',direct:['awarded','all'].includes(w)&&$('contractsdirect').checked?'1':'',state:w==='all'?$('contractstate').value:''});
+    if(key!==council()||seq!==contractsSeq)return;contractsShown=d.contracts;list.replaceChildren(...d.contracts.map(contractRow));
+    $('contractsetup').hidden=!!d.days;$('autocontracts').checked=d.auto;
+    const time=x=>x.minutes>90?'about '+Math.round(x.minutes/60)+' hours':'about '+plural(x.minutes,'minute'),size=x=>x.mb>=1000?(x.mb/1000).toFixed(1)+' GB':x.mb+' MB',was=$('contractsback').value;
+    $('contractsback').replaceChildren(...[[30,'Last month',d.month],[91,'Last 3 months',d.quarter],[365,'Last 12 months',d.year]].map(([n,label,x])=>new Option(x.days?label+': '+time(x)+', '+size(x):label+': up to date',n)));if(was)$('contractsback').value=was;
+    if(!d.reading.running)$('contractsstate').textContent=d.reading.text||(d.days?'Last read '+ago(d.last_read)+'. '+plural(d.days,'day')+' of notices read, back to '+ukDay(d.first_day)+'.':'');contractsReading(d.reading);
+    $('contractssummary').textContent=!d.days?'':plural(d.total,'contract')+' shown'+(d.total>d.contracts.length?' (first '+d.contracts.length+')':'')+(w==='open'?', closing soonest first':'')+'.'+(w==='open'&&d.counts.closed?' '+plural(d.counts.closed,'more tender')+' closed with no award seen: see All contracts.':'');
+  }catch(e){if(key===council()){list.replaceChildren();$('contractssummary').textContent=e.message}}}
+for(const id of['contractstate','contractsdirect','contractswatched'])$(id).onchange=loadContracts;
+let contractsTimer;$('contractsq').oninput=()=>{clearTimeout(contractsTimer);contractsTimer=setTimeout(loadContracts,300)};
+$('contractsread').onclick=async()=>{try{await post('contractsread',{days:+$('contractsback').value});contractsDone=0;await loadContracts()}catch(e){$('contractsstate').textContent=e.message}};
+$('contractsstop').onclick=async()=>{try{await post('contractsstop',{});$('contractsstate').textContent='Stopping…'}catch(e){$('contractsstate').textContent=e.message}};
+$('autocontracts').onchange=async()=>{try{await post('settings',{auto_contracts:$('autocontracts').checked})}catch(e){$('contractsstate').textContent=e.message}};
+$('contractscsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/^([=+@-])/,"'$1").replace(/"/g,'""')+'"';
+  const head=['Title','Stage','Suppliers','Value before VAT','Value including VAT','Value is','Closes','Signed','Days from signing to publication','Starts','Ends','Could extend to','Method','No call for competition','Reason given','Bids','Reference','Latest notice','Notices','Changes','Watch-words','Link'];
+  const rows=contractsShown.map(r=>[r.title,CONTRACT_STATES[r.state],r.suppliers.map(s=>s.name+(r.suppliers.length>1&&s.value?' ('+money(s.value)+')':'')).join('; '),r.value?.net,r.value?.gross,r.basis,r.closes,r.signed,r.lag,r.starts,r.ends,r.extent,r.method,r.direct?'yes':'',r.reason,r.bids,r.reference,r.published.slice(0,10),r.notices.map(n=>n.published.slice(0,10)+' '+n.kind+' '+n.id).join('; '),r.changes.map(c=>c.text).join('; '),r.watch.join('; '),r.url]);
+  const url=URL.createObjectURL(new Blob(['\ufeff'+[head,...rows].map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'})),a=el('a');
+  a.href=url;a.download=council()+'-contracts-'+isoDay(new Date())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+async function searchContracts(){
+  const q=$('q').value.trim(),box=$('cresults');box.hidden=true;if(!q||!council()||tab==='papers')return;const key=council(),some=tab==='all';
+  try{const d=await get('/api/contracts',{window:'all',q,limit:some?5:200});if(key!==council()||q!==$('q').value.trim()||view!=='search'||!d.days||(some&&!d.total))return;
+    box.replaceChildren(el('h2','Contracts: '+plural(d.total,'contract')),...d.contracts.map(contractRow));box.hidden=false;
+    if(d.total>d.contracts.length&&some){const b=el('button','Show all '+d.total+' contracts','secondary');b.onclick=()=>{$('contractsq').value=q;show('contracts','all')};box.append(b)}
   }catch(e){}}
 
 let decisionsShown=[],decisionSeq=0;
@@ -930,6 +1011,7 @@ const SECTIONS={
   meetings:['Meetings',[['needs','Needs collecting'],['soon','Not due yet'],['done','Done'],['all','All meetings']]],
   papers:['Papers',[['new','New'],['late','Late and removed'],['add','Add downloaded papers']]],
   decisions:['Decisions',[['all','All notices'],['forthcoming','Forthcoming'],['gone','No longer listed'],['late','Published late'],['register','Read the register']]],
+  contracts:['Contracts',[['open','Open tenders'],['awarded','Awarded and changed'],['planned','Planned'],['all','All contracts']]],
   search:['Search',[['all','Everything'],['papers','Papers'],['decisions','Decisions']]],
   tools:['Tools',[['setup','Set-up'],['problems','Problems'],['upkeep','Upkeep'],['history','History']]]};
 function at(place){return view+'/'+tab===place}
@@ -947,7 +1029,7 @@ function show(v,t,{keep=false}={}){
   const place='#'+v+'/'+t;if(!keep&&location.hash!==place)history.pushState(null,'',place);if(moved)window.scrollTo(0,0);
   return loadView()}
 function loadView(){
-  const what={todo:loadTodo,meetings:tab==='all'?loadAllMeetings:loadCoverage,papers:{new:loadNews,late:()=>{loadLate();loadRemoved()},add:loadInbox}[tab],decisions:tab==='forthcoming'?loadPlans:loadDecisions,search:runSearch,
+  const what={todo:loadTodo,meetings:tab==='all'?loadAllMeetings:loadCoverage,papers:{new:loadNews,late:()=>{loadLate();loadRemoved()},add:loadInbox}[tab],decisions:tab==='forthcoming'?loadPlans:loadDecisions,contracts:loadContracts,search:runSearch,
     tools:{setup:loadMail,problems:loadProblems,upkeep:refreshOCR,history:()=>{loadRuns();loadReplacements()}}[tab]}[view];
   return what&&what()}
 function fromAddress(){const[v,t]=location.hash.slice(1).split('/');show(v,t,{keep:true})}
@@ -984,6 +1066,7 @@ async function loadTodo(){
     if(x&&x.new)found.push(task(plural(x.new,'new decision notice'),x.changed?plural(x.changed,'notice')+' also changed on the council site.':'First seen this week.',goTo('See decisions','decisions','all')));
     if(x&&x.gone_new)found.push(task(plural(x.gone_new,'decision')+' no longer on the register','Noticed this week. '+x.gone+' in total.',goTo('See which','decisions','gone')));
     if(f&&(f.new||f.changed))found.push(task('Forthcoming decisions: '+[f.new?f.new+' new':'',f.changed?f.changed+' changed':''].filter(Boolean).join(', '),'Noticed this week.',goTo('See which','decisions','forthcoming')));
+    const c=d.contracts;if(c&&c.new)found.push(task(plural(c.new,'new contract notice'),[c.tenders?plural(c.tenders,'tender'):'',c.awards?plural(c.awards,'award'):'',c.changes?plural(c.changes,'change'):''].filter(Boolean).join(', ')||'Published this week.',goTo('See contracts','contracts','all')));
     finds.replaceChildren(...(found.length?found:[el('p','Nothing new in the last 7 days.','muted')]));
   }catch(e){if(key===council())next.replaceChildren(el('p',e.message,'warning'))}}
 // The register's address sits beside the council's other pages.

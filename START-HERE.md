@@ -4,7 +4,7 @@ A local browser app for downloading council papers, searching inside PDFs and re
 
 ## Finding your way around
 
-The menu on the left has six sections. Each section's options run across the top of the main screen. Numbers in the menu show what is waiting. While the app is working, a strip at the top shows progress and a **Stop** button. The foot of the menu shows when you last checked.
+The menu on the left has seven sections. Each section's options run across the top of the main screen. Numbers in the menu show what is waiting. While the app is working, a strip at the top shows progress and a **Stop** button. The foot of the menu shows when you last checked.
 
 **To do** opens first. **What to do next** lists the jobs waiting, in order: meetings to collect, the decisions register to read, downloaded papers to file and new papers to save. A job disappears when it is done. The register is suggested again after three days, or sooner if notices are waiting to be read. **New finds** shows what turned up in the last seven days.
 
@@ -22,7 +22,9 @@ The menu on the left has six sections. Each section's options run across the top
 
 **Decisions** (ModernGov councils only) follows the council's register of decisions taken by officers under delegated powers. See [Officer decisions](#officer-decisions) below. **Forthcoming** shows what the council plans to decide and when: see [Forthcoming decisions](#forthcoming-decisions).
 
-**Search** looks inside papers and decision notices already in your archive, together or separately. Open **Narrow the papers** to filter by committee and meeting date, or to change the order.
+**Contracts** shows the council's tenders and contracts from the government's Find a Tender site: see [Contracts](#contracts).
+
+**Search** looks inside papers and decision notices already in your archive, together or separately. **Everything** also covers contracts. Open **Narrow the papers** to filter by committee and meeting date, or to change the order.
 
 **Tools** has four options. **Set-up** holds the Chrome button, watch-words, automatic checks and email alerts. **Problems** lists papers and pages that could not be retrieved. **Upkeep** refreshes the full meeting list, reads scanned pages, adds PDFs you copied in yourself and checks the website connection. **History** shows past checks, replaced PDFs and the activity log.
 
@@ -120,11 +122,24 @@ The council keeps plan pages up to date after publishing them, so the latest pla
 
 The council's separate "forthcoming decisions" list can be read with the button as well, but it only covers recently updated plans. Forward plan items named in the council's email alerts are kept under **Only seen in email alerts**. Once you have read the plans for the first time, **To do** suggests reading them again each week.
 
+## Contracts
+
+**Contracts** shows your council's tenders, awards and contract changes from [Find a Tender](https://www.find-tender.service.gov.uk), the government's procurement site. Choose how far back to read, then click **Read notices**.
+
+Find a Tender cannot send one council's notices alone, so the app reads every UK notice and keeps those where your council is the buyer. One read covers every council in your archive. The site limits the speed: the last month takes about 15 minutes and 150 MB, and the last 12 months takes two to three hours and about 1.6 GB. It runs in the background, newest days first. You can stop it, close the app and carry on later without starting again. After the first read, the app picks up new notices once a day while it is open; you can turn this off under **How this works**.
+
+* **Open tenders** lists what is out for bids, closing soonest first.
+* **Awarded and changed** shows the supplier, the value, how long after signing the notice was published, and any later changes. Tick **No call for competition** for contracts the council says it awarded that way. The rules allow this in some cases, so it is not proof that a rule was broken.
+* **Planned** shows early notices.
+* **All contracts** can also show tenders that closed with no award seen, and those that ended without a contract.
+
+Values are as published: some are before VAT, some include it, and some notices give none. Contracts let by another body that your council can also use are left out, as are council-owned companies. Older and smaller contracts may be only on Contracts Finder, which the app does not read. Bidding documents are usually on a supplier site that needs a login, so the app links to it. The app's copy of each notice leaves out named contacts.
+
 ## Coverage limits
 
 Discovery follows the linked committee pages, up to 2,000 discovery pages, including recognised linked pagination and archive-category pages. A warning appears if the page cap is reached. It does not guarantee every historical year or JavaScript-only pagination path is covered. Previously observed meeting URLs are revisited, as are meeting URLs in data/metadata/COUNCIL_ID_meetings.csv. Finding meetings can be substantial and take time. The full refresh downloads no PDFs.
 
-Committee documents and, on ModernGov websites, the officer decisions register are the supported sources. Procurement portals, constitutions and other council systems are not automatically downloaded. Existing constitution PDFs are searchable. Download selection uses meeting dates. The separate committee filter in the search panel still applies only to search results. Document types other than PDF are reported as failed PDF downloads and not indexed.
+Committee documents and, on ModernGov websites, the officer decisions register are the supported sources. Contract notices come from Find a Tender. Other procurement portals, constitutions and other council systems are not automatically downloaded. Existing constitution PDFs are searchable. Download selection uses meeting dates. The separate committee filter in the search panel still applies only to search results. Document types other than PDF are reported as failed PDF downloads and not indexed.
 
 The first two presets are Bristol and Birmingham. Other ModernGov and CMIS councils need their own checks. No complete historical Birmingham archive has been downloaded as part of creating this app.
 

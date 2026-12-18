@@ -8,6 +8,7 @@ A free Windows tool for council scrutineers. It keeps your own searchable copy o
 - **Spot late papers.** Papers → Late and removed lists papers that appeared after the usual deadline of five clear working days before the meeting, with the evidence, and saves the list as a spreadsheet.
 - **Track officer decisions.** On ModernGov websites, the Decisions section follows the register of decisions made by council officers. It saves and searches each notice, downloads any attached PDF, and shows when each notice appeared and how long after the decision it was published.
 - **See what is coming up.** On ModernGov websites, the app reads each committee's forward plans, and shows what is due, what is exempt, what was added late or moved, and what was dropped without an outcome.
+- **Follow the contracts.** The app reads the government's Find a Tender site and shows your council's open tenders, awards, values, suppliers and contract changes, including contracts awarded without a call for competition.
 - **Notice removed papers.** If a paper disappears from a meeting page, the app records when, and keeps the copy you already saved.
 - **Search across years.** Find a word or phrase inside thousands of PDFs, across one committee or several, and open the exact page.
 - **Download in bulk.** Save a whole meeting, a committee, or any papers you tick as one ZIP file. A single meeting's ZIP also lists when each paper appeared and includes the text of each paper.

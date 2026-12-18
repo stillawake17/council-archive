@@ -40,6 +40,22 @@ LABELS={'alerts':'Reading council email alerts','inbox':'Filing papers you downl
         'decisions':'Checking officer decisions','decisionsall':'Fetching all past officer decisions',
         'decisionsload':'Loading saved officer decision pages'}
 
+# Find a Tender is a separate website and a full read takes hours, so it runs beside the other jobs, not in their queue.
+tenders={'running':False,'text':'','progress':{}}
+tenders_stop=threading.Event()
+
+def read_contracts(days,auto=False):
+    """Caller holds the lock and has checked no read is running."""
+    import contracts
+    tenders_stop.clear();tenders.update(running=True,text='',progress={},auto=auto,started=time.time())
+    def show(info):
+        with lock:tenders['progress']=dict(info)
+    def run():
+        try:text={'stopped':'Stopped. What was read is saved; reading again carries on from there.'}.get(contracts.read(list(archives.values()),log,show,tenders_stop.is_set,days,auto),'')
+        except Exception as e:text=str(e);log('Find a Tender: '+text)
+        with lock:tenders.update(running=False,text=text)
+    threading.Thread(target=run,daemon=True).start()
+
 def progress(info):
     with lock:state['progress']=dict(info)
 
@@ -212,6 +228,14 @@ def auto_checker():
                     if not state['running']:
                         attempted['alerts']=time.time();start('alerts',next(iter(archives)),{},auto=True);continue
         except Exception as e:print('Could not start reading council email alerts: '+str(e),flush=True)
+        # Contract notices: once a day while the app is open, after the user has read them for the first time.
+        try:
+            import contracts
+            ready=[a for key,a in list(archives.items()) if profiles[key].get('auto_contracts',True) and contracts.missing_days(a,auto=True)]
+            if ready and time.time()-attempted.get('contracts',0)>24*3600:
+                with lock:
+                    if not tenders['running']:attempted['contracts']=time.time();read_contracts(contracts.AUTO_DAYS,auto=True)
+        except Exception as e:print('Could not start reading contract notices: '+str(e),flush=True)
         for key,p in list(profiles.items()):
             hours=p.get('auto_check_hours',0)
             if not hours or key not in archives:continue
@@ -277,6 +301,15 @@ class Handler(BaseHTTPRequestHandler):
                 if a.profile.get('system')!='moderngov':raise ValueError('Forthcoming decisions can only be read from ModernGov websites.')
                 self.respond(plans.listing(a,one('window','coming'),one('q'),profiles[key].get('watch',[]),one('watched')=='1',max(1,min(1000,int(one('limit','1000')))),
                     one('maker'),one('private')=='1'))
+            elif p.path=='/api/contracts':
+                import contracts
+                out=contracts.listing(a,one('window','all'),one('q'),profiles[key].get('watch',[]),one('watched')=='1',one('direct')=='1',one('state'),max(1,min(5000,int(one('limit','1000')))))
+                with lock:out.update(reading=dict(tenders,progress=dict(tenders['progress'])),auto=profiles[key].get('auto_contracts',True))
+                for name,days in (('month',30),('quarter',91),('year',contracts.DAYS)):
+                    left=contracts.missing_days(a,days);out[name]=dict(zip(('minutes','mb'),contracts.estimate(left)),days=len(left))
+                self.respond(out)
+            elif p.path=='/api/contractsprogress':
+                with lock:self.respond(dict(tenders,progress=dict(tenders['progress'])))
             elif p.path=='/api/removals':self.respond(a.removals())
             elif p.path=='/api/inbox':self.respond(dict(folder=str(a.inbox),files=a.inbox_files()))
             elif p.path=='/api/alerts':
@@ -387,6 +420,14 @@ class Handler(BaseHTTPRequestHandler):
                         return self.respond({'error':'Nothing that can be stopped is running for this council.'},409)
                     stop_requested.set()
                     return self.respond({'stopping':True})
+                if action=='contractsread':
+                    if tenders['running']:return self.respond({'error':'Find a Tender is already being read.'},409)
+                    if data.get('council','') not in archives:raise ValueError('Choose a council first.')
+                    days=int(data.get('days',30))
+                    if not 1<=days<=365:raise ValueError('Choose how far back to read.')
+                    read_contracts(days);return self.respond({'started':True})
+                if action=='contractsstop':
+                    tenders_stop.set();return self.respond({'stopping':True})
                 if action=='settings':
                     key=data.get('council','')
                     if key not in profiles:raise ValueError('Choose a council first.')
@@ -394,6 +435,7 @@ class Handler(BaseHTTPRequestHandler):
                         hours=int(data.get('auto_check_hours',0))
                         if hours not in AUTO_HOURS:raise ValueError('Choose a supported check interval.')
                         profiles[key].update(auto_check_hours=hours,auto_download=bool(data.get('auto_download',True)))
+                    if 'auto_contracts' in data:profiles[key]['auto_contracts']=bool(data['auto_contracts'])
                     if 'auto_decisions' in data:profiles[key]['auto_decisions']=bool(data['auto_decisions'])
                     save()
                     return self.respond(profiles[key])
