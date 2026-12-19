@@ -278,11 +278,12 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 <section data-pane="search/all search/papers search/decisions">
 <form id="searchform" class="panel" style="margin-bottom:20px">
 <div class="bar low"><div class="grow"><label class="field" for="q">Words or a phrase</label><input id="q" type="search" placeholder='Try Newton or "Families First"'></div><button type="submit">Search</button></div>
-<details class="more" data-pane="search/all search/papers"><summary>Narrow the papers</summary><div class="bar low" style="margin-top:10px">
+<details class="more" data-pane="search/all search/papers"><summary>Narrow to some papers</summary><div class="bar low" style="margin-top:10px">
 <div><label class="field">Committees</label><details class="picker" id="searchpicker"></details></div><div><label class="field" for="searchfrom">Meeting date from</label><input type="date" id="searchfrom"></div><div><label class="field" for="searchto">to</label><input type="date" id="searchto"></div>
 <div><label class="field" for="searchsort">Order</label><select id="searchsort"><option value="relevance">Best match</option><option value="newest">Newest meetings first</option><option value="oldest">Oldest meetings first</option></select></div></div>
 <label class="bar" style="margin-top:10px"><input type="checkbox" id="issues"> Only papers needing attention</label><p class="muted">Date filters leave out papers with no known meeting date.</p></details>
-<p class="muted">Put phrases in quotation marks. Search covers what is already in your archive. In papers, separate words must be on the same page.</p></form>
+<p class="muted">Put phrases in quotation marks. Search covers what is already in your archive. In papers, separate words must be on the same page.</p>
+<p id="narrowed" role="status" hidden><span id="narrowedtext"></span> <button type="button" class="link" id="clearnarrow">Clear filters</button></p></form>
 <div class="panel" data-pane="search/all search/decisions" id="searchdecisions"><h2 id="dsearchsummary">Decisions</h2><div id="dresults"></div><div id="presults"></div></div>
 <div class="panel" data-pane="search/all" id="cresults"></div>
 <div class="panel" data-pane="search/all search/papers"><div class="bar"><h2 style="margin:0" id="searchsummary">Papers</h2><span class="spacer"></span><button class="secondary" id="searchselect">Select all on this page</button></div>
@@ -511,7 +512,7 @@ async function status(){
     for(const id of['checknow','browsecheck','browsefetch','browsezip','trayfetch','rescan','index','sitecheck','runocr','retrypapers','retrymeetings','mailread','decisionscheck','decisionsall','decisionsload'])$(id).disabled=d.running;for(const b of document.querySelectorAll('.jobbtn'))b.disabled=d.running;
         if(document.activeElement!==$('watchterms')&&!watchDirty){$('watchterms').value=(d.watch||[]).join('\n')}
     $('watchcount').textContent=(d.watch||[]).length?'('+d.watch.length+' set)':'(none set)';
-    const mg=d.system==='moderngov';$('decisionstab').hidden=$('searchdecisions').hidden=$('autodecisionsbox').hidden=!mg;if(!mg&&(view==='decisions'||at('search/decisions')))show('todo');
+    const mg=d.system==='moderngov';$('decisionstab').hidden=$('autodecisionsbox').hidden=!mg;searchPanes();if(!mg&&(view==='decisions'||at('search/decisions')))show('todo');
     if(document.activeElement!==$('autodecisions'))$('autodecisions').checked=d.auto_decisions!==false;
     if(document.activeElement!==$('autohours')){$('autohours').value=String(d.auto_check_hours);$('autodownload').checked=d.auto_download}
     const logText=d.messages.join('\n')||'No activity in this session.',sel=window.getSelection();
@@ -665,10 +666,16 @@ $('browsezip').onclick=()=>{const t=browseTargets();if(t.length&&confirmBig(t.le
 
 // ---------- SEARCH ----------
 let offset=0,total=0,searchResults=[],searchSeq=0;
+// The filters only fit papers, so while any is set the other kinds of result are put away rather than left looking unfiltered.
+function narrowing(){const c=searchPicker.get(),f=$('searchfrom').value,t=$('searchto').value;
+  return[c.length?(c.length>3?c.length+' committees':c.map(x=>x||'committee unknown').join(', ')):'',f?'from '+ukDay(f):'',t?'up to '+ukDay(t):'',$('issues').checked?'needing attention':''].filter(Boolean)}
+function searchPanes(){if(view!=='search')return;const n=narrowing(),only=tab==='all'&&n.length>0,mg=status0.system==='moderngov';
+  $('searchdecisions').hidden=tab==='papers'||only||!mg;if(only||tab!=='all')$('cresults').hidden=true;
+  $('narrowed').hidden=!n.length||tab==='decisions';$('narrowedtext').textContent=(only?'Showing papers only: ':'Narrowed to: ')+n.join(', ')+'.'}
 async function search(){
-  if(!council())return;const key=council(),seq=++searchSeq;
+  if(!council())return;const key=council(),seq=++searchSeq;$('searchsummary').textContent='Searching papers…';$('results').style.opacity=.45;
   try{const d=await get('/api/search',{q:$('q').value,committee:searchPicker.get(),offset,issues:$('issues').checked?'1':'0',date_from:$('searchfrom').value,date_to:$('searchto').value,sort:$('searchsort').value});
-    if(key!==council()||seq!==searchSeq)return;
+    if(key!==council()||seq!==searchSeq)return;$('results').style.opacity='';
     searchResults=d.results;total=d.total;$('searchsummary').textContent=$('q').value.trim()?'Papers: '+plural(total,'matching page'):plural(total,'paper');
     const box=$('results');box.replaceChildren();
     for(const r of d.results){const p={url:r.url,doc_id:r.id,title:r.title};const card=el('article',undefined,'result'),row=el('div',undefined,'paper');
@@ -679,7 +686,7 @@ async function search(){
       row.append(paperBox(p),main,acts);card.append(row);box.append(card)}
     if(!d.results.length)box.append(el('p','No results. Try fewer words or wider filters.','muted'));
     $('prev').disabled=offset===0;$('next').disabled=offset+30>=total;$('pageinfo').textContent=total?`${offset+1}–${Math.min(offset+30,total)} of ${total.toLocaleString()}`:'';
-  }catch(e){$('notice').textContent=e.message}
+  }catch(e){if(seq===searchSeq){$('results').style.opacity='';$('results').replaceChildren(el('p',e.message,'warning'));$('searchsummary').textContent='Papers'}}
 }
 async function searchDecisions(){
   if(!council()||status0.system!=='moderngov')return;const key=council(),q=$('q').value.trim(),some=tab==='all',box=$('dresults');
@@ -689,10 +696,12 @@ async function searchDecisions(){
     if(!d.total)box.append(el('p','No decision notices match.','muted'));
     if(d.total>d.decisions.length){if(some){const b=el('button','Show all '+d.total.toLocaleString()+' notices','secondary');b.onclick=()=>show('search','decisions');box.append(b)}else box.append(el('p','The first '+d.decisions.length+' are shown. Add a word to narrow it.','muted'))}
   }catch(e){$('notice').textContent=e.message}}
-function runSearch(){searchContracts();if(tab!=='decisions')search();if(tab!=='papers'&&status0.system!=='cmis'){searchDecisions();searchPlans()}}
+function runSearch(){searchPanes();const only=tab==='papers'||tab==='all'&&narrowing().length>0;if(tab!=='decisions')search();if(!only){searchContracts();if(status0.system!=='cmis'){searchDecisions();searchPlans()}}}
 $('searchform').onsubmit=e=>{e.preventDefault();offset=0;runSearch()};
-for(const id of['searchsort','issues','searchfrom','searchto'])$(id).onchange=()=>{offset=0;search()};
-searchPicker.onchange=()=>{offset=0;search()};
+for(const id of['issues','searchfrom','searchto'])$(id).onchange=()=>{offset=0;runSearch()};
+searchPicker.onchange=()=>{offset=0;runSearch()};
+$('searchsort').onchange=()=>{offset=0;search();$('searchsummary').scrollIntoView({block:'center'})};
+$('clearnarrow').onclick=()=>{searchPicker.chosen.clear();searchPicker.render();searchPicker.summary();$('searchfrom').value=$('searchto').value='';$('issues').checked=false;offset=0;runSearch()};
 $('prev').onclick=()=>{offset=Math.max(0,offset-30);search()};$('next').onclick=()=>{offset+=30;search()};
 $('searchselect').onclick=()=>{for(const r of searchResults)selectPaper({url:r.url,doc_id:r.id,title:r.title},true);refreshTray()};
 
@@ -804,7 +813,7 @@ $('contractscsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/^([=+@-])/,
   a.href=url;a.download=council()+'-contracts-'+isoDay(new Date())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 async function searchContracts(){
   const q=$('q').value.trim(),box=$('cresults');box.hidden=true;if(!q||!council()||tab==='papers')return;const key=council(),some=tab==='all';
-  try{const d=await get('/api/contracts',{window:'all',q,limit:some?5:200});if(key!==council()||q!==$('q').value.trim()||view!=='search'||!d.days||(some&&!d.total))return;
+  try{const d=await get('/api/contracts',{window:'all',q,limit:some?5:200});if(key!==council()||q!==$('q').value.trim()||view!=='search'||!d.days||(some&&(!d.total||narrowing().length)))return;
     box.replaceChildren(el('h2','Contracts: '+plural(d.total,'contract')),...d.contracts.map(contractRow));box.hidden=false;
     if(d.total>d.contracts.length&&some){const b=el('button','Show all '+d.total+' contracts','secondary');b.onclick=()=>{$('contractsq').value=q;show('contracts','all')};box.append(b)}
   }catch(e){}}
@@ -1025,7 +1034,7 @@ function show(v,t,{keep=false}={}){
   $('title').textContent=SECTIONS[v][0];
   $('tabs').replaceChildren(...tabs.map(([id,label])=>{const b=el('button',label);if(id===t)b.setAttribute('aria-current','page');b.onclick=()=>{show(v,id);document.querySelector('#tabs [aria-current]').focus()};return b}));
   for(const p of document.querySelectorAll('[data-pane]'))p.hidden=!p.dataset.pane.split(' ').includes(v+'/'+t);
-  if(status0.system&&status0.system!=='moderngov')$('searchdecisions').hidden=true;
+  searchPanes();
   const place='#'+v+'/'+t;if(!keep&&location.hash!==place)history.pushState(null,'',place);if(moved)window.scrollTo(0,0);
   return loadView()}
 function loadView(){

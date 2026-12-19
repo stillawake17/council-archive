@@ -24,7 +24,7 @@ The menu on the left has seven sections. Each section's options run across the t
 
 **Contracts** shows the council's tenders and contracts from the government's Find a Tender site: see [Contracts](#contracts).
 
-**Search** looks inside papers and decision notices already in your archive, together or separately. **Everything** also covers contracts. Open **Narrow the papers** to filter by committee and meeting date, or to change the order.
+**Search** looks inside papers and decision notices already in your archive, together or separately. **Everything** also covers contracts. Open **Narrow to some papers** to filter by committee and meeting date, or to change the order. These filters only fit papers, so while one is set **Everything** shows papers only; **Clear filters** brings the rest back.
 
 **Tools** has four options. **Set-up** holds the Chrome button, watch-words, automatic checks and email alerts. **Problems** lists papers and pages that could not be retrieved. **Upkeep** refreshes the full meeting list, reads scanned pages, adds PDFs you copied in yourself and checks the website connection. **History** shows past checks, replaced PDFs and the activity log.
 
