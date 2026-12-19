@@ -4,7 +4,7 @@ A local browser app for downloading council papers, searching inside PDFs and re
 
 ## Finding your way around
 
-The menu on the left has seven sections. Each section's options run across the top of the main screen. Numbers in the menu show what is waiting. While the app is working, a strip at the top shows progress and a **Stop** button. The foot of the menu shows when you last checked.
+The menu on the left has eight sections. Each section's options run across the top of the main screen. Numbers in the menu show what is waiting. While the app is working, a strip at the top shows progress and a **Stop** button. The foot of the menu shows when you last checked.
 
 **To do** opens first. **What to do next** lists the jobs waiting, in order: meetings to collect, the decisions register to read, downloaded papers to file and new papers to save. A job disappears when it is done. The register is suggested again after three days, or sooner if notices are waiting to be read. **New finds** shows what turned up in the last seven days.
 
@@ -23,6 +23,8 @@ The menu on the left has seven sections. Each section's options run across the t
 **Decisions** (ModernGov councils only) follows the council's register of decisions taken by officers under delegated powers. See [Officer decisions](#officer-decisions) below. **Forthcoming** shows what the council plans to decide and when: see [Forthcoming decisions](#forthcoming-decisions).
 
 **Contracts** shows the council's tenders and contracts from the government's Find a Tender site: see [Contracts](#contracts).
+
+**People** keeps track of senior officers and where they move to: see [People](#people).
 
 **Search** looks inside papers and decision notices already in your archive, together or separately. **Everything** also covers contracts. Open **Narrow to some papers** to filter by committee and meeting date, or to change the order. These filters only fit papers, so while one is set **Everything** shows papers only; **Clear filters** brings the rest back.
 
@@ -134,6 +136,19 @@ Find a Tender cannot send one council's notices alone, so the app reads every UK
 * **All contracts** can also show tenders that closed with no award seen, and those that ended without a contract.
 
 Values are as published: some are before VAT, some include it, and some notices give none. Contracts let by another body that your council can also use are left out, as are council-owned companies. Older and smaller contracts may be only on Contracts Finder, which the app does not read. Bidding documents are usually on a supplier site that needs a login, so the app links to it. The app's copy of each notice leaves out named contacts.
+
+## People
+
+**People** is your own record of where senior officers have worked. One list covers every council in your archive, because people move between them.
+
+1. **Suggested** lists names printed beside a senior title, such as Chief Executive or Director, in at least two of this council's papers. Open a paper to check, untick any title that looks wrong, then click **Follow**. If it is another spelling of someone you already follow, choose them under **Same person as**. The first visit reads the whole archive and can take up to a minute.
+2. **People you follow** shows each person's posts. Use **Add a post** for a new job, or **Edit** to fill in dates. Every post needs a source. Dates can be a year, a month or a day.
+3. When a post is outside your councils, click **Check dealings**. The app looks for that organisation in the decisions, contracts, forward plans and papers of every council the person worked for. It shows which date from their time in post, whether the paper or decision names them, and whether the decision was taken by the post they held. Mark each one **Relevant** or **Not the same organisation**.
+4. **Signs of a move** points out people who have stopped appearing in papers or have not been shown in their post for six months, someone else shown in their post, or a title you have not recorded.
+
+The app does not look anyone up online, so you add each new job and its source. Where you give no dates, the app only treats someone as in post between the first and last papers that name them in it, and says "not known if in post" for other dates. A match shows that a dealing happened and who was in post. It does not show influence, and two organisations or people can share a name, so check before you rely on it.
+
+The records are in people.sqlite3 beside your settings, not in the archive folder, so OneDrive does not back them up. The app keeps copies from the last ten days you changed them in people-backups. UK data protection law applies to records about people, with a conditional exemption for journalism. Keep to senior public posts and to people's work.
 
 ## Coverage limits
 

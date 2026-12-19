@@ -1,0 +1,456 @@
+"""People: where senior council officers have worked, and what the archive holds about an organisation they join later.
+
+The records are the user's own, kept in one file on this computer because a career can cross several councils. Every post
+needs a source. The app suggests officers from names printed beside a senior job title in papers, but only the user adds
+anyone. Nothing here looks people up online, and only job titles, employers, dates and sources are kept.
+
+Dealings with a later employer are found by name in decisions, contracts and papers. They show what happened while the
+officer was in post. They do not show that the officer influenced it."""
+import json
+import re
+import sqlite3
+import threading
+from contextlib import contextmanager
+from datetime import date, timedelta
+from urllib.parse import urlparse
+
+QUIET_DAYS = 120        # a current officer not named at all for this long is a sign to look into
+UNTITLED_DAYS = 180     # nor shown in their post for this long; titles are printed less often than names
+GAP_DAYS = 550          # a longer gap than this between mentions starts a new period
+PAPERS = 60             # papers listed for one employer and council
+scanning = threading.Lock()
+
+
+class Store:
+    """The user's records of people, shared by every council in the app."""
+    def __init__(self, path):
+        self.path = path
+        with self.connect() as db:
+            db.executescript('''
+            CREATE TABLE IF NOT EXISTS people(id INTEGER PRIMARY KEY, name TEXT, also TEXT DEFAULT '', note TEXT DEFAULT '', created TEXT);
+            CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY, person INTEGER, council TEXT DEFAULT '', organisation TEXT, also TEXT DEFAULT '',
+                title TEXT DEFAULT '', started TEXT DEFAULT '', ended TEXT DEFAULT '', source TEXT, source_url TEXT DEFAULT '',
+                confirmed INTEGER DEFAULT 0, seen_from TEXT DEFAULT '', seen_to TEXT DEFAULT '');
+            CREATE TABLE IF NOT EXISTS ignored(council TEXT, name TEXT, PRIMARY KEY(council,name));
+            CREATE TABLE IF NOT EXISTS marks(post INTEGER, ref TEXT, mark TEXT, PRIMARY KEY(post,ref));
+            ''')
+
+    @contextmanager
+    def connect(self):
+        db = sqlite3.connect(self.path, timeout=30); db.row_factory = sqlite3.Row
+        try:
+            with db: yield db
+        finally: db.close()
+
+    def all(self):
+        with self.connect() as db:
+            posts = {}
+            for r in db.execute('SELECT * FROM posts'): posts.setdefault(r['person'], []).append(dict(r))
+            people = [dict(r, posts=posts.get(r['id'], [])) for r in db.execute('SELECT * FROM people ORDER BY name COLLATE NOCASE')]
+        for p in people: p['posts'].sort(key=lambda x: (low(x['started']) or x['seen_from'] or low(x['ended']) or '9999', x['id']), reverse=True)
+        return people
+
+    def one(self, ident):
+        p = next((p for p in self.all() if p['id'] == int(ident)), None)
+        if not p: raise ValueError('That person is no longer in your list.')
+        return p
+
+
+# ---------- dates the user may only half know ----------
+def part_date(text):
+    """'2019', '2019-06' or '2019-06-30'. The user may type 06/2019 or 30/06/2019."""
+    t = str(text or '').strip()
+    if not t: return ''
+    m = re.fullmatch(r'(?:(?:(\d{1,2})[/.])?(\d{1,2})[/.])?(\d{4})', t)
+    if m: t = '-'.join(x.zfill(2) for x in (m[3], m[2], m[1]) if x)
+    try:
+        if not re.fullmatch(r'\d{4}(-\d\d){0,2}', t): raise ValueError
+        date.fromisoformat(low(t))
+    except ValueError: raise ValueError('Give dates as a year, month/year or day/month/year, for example 2019, 06/2019 or 30/06/2019.') from None
+    return t
+
+
+def low(d):
+    """The earliest day a part date could mean."""
+    return d + '-01-01'[len(d) - 4:] if d else ''
+
+
+def high(d):
+    """The latest day a part date could mean."""
+    if not d or len(d) == 10: return d
+    if len(d) == 4: return d + '-12-31'
+    y, m = int(d[:4]), int(d[5:])
+    return (date(y + m // 12, m % 12 + 1, 1) - timedelta(days=1)).isoformat()
+
+
+# ---------- changes the user makes ----------
+def _text(data, name, limit=500): return ' '.join(str(data.get(name) or '').split())[:limit]
+
+
+def change(store, data, archives):
+    """One change to the records. Returns the person's id, or None."""
+    from archive import now
+    what = data.get('what')
+    if what == 'accept':
+        council = str(data.get('council') or ''); a = archives.get(council)
+        found = next((s for s in suggestions(store, a, council, everyone=True) if s['name'] == data.get('name')), None) if a else None
+        if not found: raise ValueError('That name is no longer among the suggestions.')
+        wanted = data.get('titles'); chosen = [t for t in found['titles'] if not isinstance(wanted, list) or t['title'] in wanted]
+        with store.connect() as db:
+            n = db.execute('INSERT INTO people(name,created) VALUES(?,?)', (found['name'], now())).lastrowid
+            for t in chosen:
+                d = t['doc']; where = ', '.join(x for x in (d['title'], ' '.join((d['committee'] + ' ' + d['meeting']).split()), f"page {d['page']}") if x)
+                db.execute('INSERT INTO posts(person,council,organisation,title,source,source_url,confirmed,seen_from,seen_to) VALUES(?,?,?,?,?,?,0,?,?)',
+                           (n, council, a.profile['name'], t['title'], where, f"/pdf/{council}/{d['id']}#page={d['page']}", t['first'], t['last']))
+        return n
+    with store.connect() as db:
+        exists = lambda table, n: db.execute(f'SELECT * FROM {table} WHERE id=?', (int(n or 0),)).fetchone()
+        if what == 'person':
+            name = _text(data, 'name', 120)
+            if not name: raise ValueError('Enter a name.')
+            row = (name, _text(data, 'also', 300), str(data.get('note') or '').strip()[:4000])
+            if data.get('id'):
+                db.execute('UPDATE people SET name=?,also=?,note=? WHERE id=?', (*row, int(data['id']))); return int(data['id'])
+            return db.execute('INSERT INTO people(name,also,note,created) VALUES(?,?,?,?)', (*row, now())).lastrowid
+        if what == 'post':
+            if not exists('people', data.get('person')): raise ValueError('That person is no longer in your list.')
+            council = _text(data, 'where'); council = council if council in archives else ''
+            organisation = archives[council].profile['name'] if council else _text(data, 'organisation', 200)
+            if not organisation: raise ValueError('Enter the organisation.')
+            started, ended = part_date(data.get('started')), part_date(data.get('ended'))
+            if started and ended and low(started) > high(ended): raise ValueError('The end date must follow the start date.')
+            source = _text(data, 'source', 1000)
+            if not source: raise ValueError('Add a source: a web address, or the document where you saw it.')
+            old = exists('posts', data.get('id'))
+            row = dict(council=council, organisation=organisation, also=_text(data, 'also', 300), title=_text(data, 'title', 200), started=started, ended=ended, source=source,
+                       source_url=source if urlparse(source).scheme in ('http', 'https') else old['source_url'] if old and old['source'] == source else '', confirmed=int(bool(data.get('confirmed'))))
+            if old: db.execute('UPDATE posts SET ' + ','.join(f'{k}=?' for k in row) + ' WHERE id=?', (*row.values(), old['id']))
+            else: db.execute(f"INSERT INTO posts(person,{','.join(row)}) VALUES(?{',?' * len(row)})", (int(data['person']), *row.values()))
+            return int(data['person'])
+        if what == 'deletepost':
+            p = exists('posts', data.get('id'))
+            if p:
+                db.execute('DELETE FROM posts WHERE id=?', (p['id'],)); db.execute('DELETE FROM marks WHERE post=?', (p['id'],))
+            return p['person'] if p else None
+        if what == 'deleteperson':
+            n = int(data.get('id') or 0)
+            db.execute('DELETE FROM marks WHERE post IN (SELECT id FROM posts WHERE person=?)', (n,))
+            db.execute('DELETE FROM posts WHERE person=?', (n,)); db.execute('DELETE FROM people WHERE id=?', (n,)); return None
+        if what == 'alias':     # a suggested name is another spelling of someone already listed
+            p = exists('people', data.get('person')); name = _text(data, 'name', 120)
+            if not p or not name: raise ValueError('Choose who this is.')
+            db.execute('UPDATE people SET also=? WHERE id=?', (', '.join(x for x in (p['also'], name) if x), p['id'])); return p['id']
+        if what == 'ignore':
+            db.execute('INSERT OR IGNORE INTO ignored VALUES(?,?)', (_text(data, 'council'), _text(data, 'name'))); return None
+        if what == 'mark':
+            mark = data.get('mark') or ''; key = (int(data['post']), _text(data, 'ref', 800))
+            if mark not in ('relevant', 'unrelated', ''): raise ValueError('Unknown mark.')
+            db.execute('DELETE FROM marks WHERE post=? AND ref=?', key)
+            if mark: db.execute('INSERT INTO marks VALUES(?,?,?)', (*key, mark))
+            return None
+    raise ValueError('Unknown change.')
+
+
+# ---------- names beside senior job titles in papers ----------
+_WORD = r"[A-Z][a-zà-ÿ]+(?:['’-][A-Z]?[a-zà-ÿ]+)*"
+_NAME = rf"{_WORD}(?: [A-Z]\.?)?(?: (?:Mc|Mac|O['’]|[Dd]e |[Ll]e |van )?{_WORD}){{1,2}}"
+_SENIOR = (r"(?:(?:Interim|Acting|Deputy|Assistant|Joint|Corporate|Executive|Strategic|Service) )*(?:Director|Chief Executive(?: Officer)?|Chief Finance Officer|"
+           r"Chief Operating Officer|Monitoring Officer|City Solicitor|Head of)\b")
+_FOUND = re.compile(rf"({_NAME})[ \t]*(?:[,:(–-]|\n)\s*({_SENIOR})([^\n.;()]{{0,80}})(\n[^\n.;()]{{0,60}})?")
+_NOT_NAMES = set('''team director directors executive chief officer officers committee council councils councillor cllr review service services city head report
+ reports author lead owner risk project board manager partner support statutory paid strategic interim acting deputy assistant finance legal equality equalities
+ inclusion policy public health adult adults children childrens people place growth regeneration resources housing education transport property corporate
+ democratic digital commissioning communities community management area group mayor member members chair present attendance apologies agenda item page date
+ approved approval signed sign off section business change human environment economy development planning strategy governance internal audit external road centre
+ bristol the and for with from all other contact name title role responsible senior presenting consultation cabinet scrutiny commission directorate department
+ dear yours sincerely january february march april june july august september october november december monday tuesday wednesday thursday friday saturday
+ sunday thornton england county borough district national local authority programme delivery operations customer waste energy culture
+ reference routine severance payments communication communications technology dispute resolution schools forum update independent verbal clinical quality social care mayors transformation portfolio industrial agency pensions trust
+ that mr mrs ms miss dr sponsor capital investment post designation mass vaccination financial deficit shareholder liaison minimum maximum'''.split())
+_ELSEWHERE = re.compile(r'\b(NHS|Trust|Ltd|Limited|LLP|plc|CIC|University|College|Police|Constabulary|Charity|Association|Foundation|Hospital|Academy|Combined Authority|Ofsted|CCG|ICB|NBT|UHBW|AWP|BNSSG|Sirona|Savills|Centre|Architects|Clinical|Institute|Chamber|Holdings|Farm|Federation)\b')
+_STOP = re.compile(r'(Date|Page|Email|Tel|Report|Reports|Contact|Cllr|Councillor|Name|Job|Ward|Apologies|Also|Committee|Proposal|Purpose|Director)\b')
+_RANKS = {'executive', 'deputy', 'assistant', 'strategic'}
+_SMALL = {'of', 'and', 'for', 'the', 'to', 'in'}
+_PLAIN = {'interim', 'acting', 'of', 'for', 'and', 'the', 'service', 'services', 'officer'}
+_OPEN_END = re.compile(r'(\b(?:of|and|for)|[&,:–-])\s*$')
+
+
+def _title(start, rest, more):
+    """The job title as printed, without whatever sentence follows it."""
+    if more and (_OPEN_END.search(rest) or start.endswith('Head of') and not rest.strip()): rest += ' ' + more.strip()
+    out = []
+    for w in re.sub(r'\s[–—-]\s', ' - ', rest.replace('&', ' and ')).split():
+        if _STOP.match(w) or re.search(r'\d|@', w) or w[0].islower() and w not in _SMALL: break
+        out.append(w)
+    text = re.sub(r'\s+([,:])', r'\1', ' '.join([start, *out]))
+    while text != 'Head of':
+        shorter = re.sub(r'(?:[\s,:–—-]+|\s(?:of|and|for|the|to|in))$', '', text)
+        if shorter == text: break
+        text = shorter
+    return 'Head of' if text == 'Head' else text
+
+
+def title_key(title):
+    """'Director: Finance', 'Finance Director' and 'Interim Director of Finance' are the same post."""
+    words = re.findall(r'[a-z0-9]+', title.lower().replace("'", '').replace('’', ''))
+    return frozenset(w.rstrip('s') for w in words if w not in _PLAIN)
+
+
+def same_post(a, b):
+    """Whether two title keys are one post. 'Chief Executive' and 'Chief Executive and Head of Paid Service' are; a deputy is not."""
+    top = {'chief', 'executive'}; lower = {'deputy', 'assistant', 'director', 'finance', 'internal'}
+    small, big = sorted((a, b), key=len)
+    if len(small) >= 3 and small <= big and not (big - small) & _RANKS: return True     # one is printed with extra words
+    return bool(a) and (a == b or top <= a and top <= b and not (a | b) & lower)
+
+
+def _tidy(title, first_names):
+    """Cut a printed title where the next person in a list begins, and drop the council's own name."""
+    title = re.split(r",\s+[A-Z][\w'’-]+ [A-Z][\w'’-]+ [-–] |,?\s*(?:and\s+)?(?:Executive |Service |Strategic )?Directors\b", title)[0] or title
+    words = title.split()
+    for i in range(2, len(words) - 1):
+        if words[i] in first_names and re.match(r'[A-Z]', words[i + 1]): words = words[:i]; break
+    if words[-1] in first_names and len(words) > 2: words = words[:-1]
+    t = re.sub(r"[,:–-]?\s*(?:at )?(?:BCC\b|(?:[A-Z][\w']+ )+Council\b).*$", '', ' '.join(words))
+    t = re.sub(r'[\s,/]*(?:(?:and|/) (?:Section|Deputy)\b.*|/ ?Deputy.*|\bS)$', '', t)
+    return _title(t, '', '') or title
+
+
+def names_in(text):
+    """[(name, title)] for people printed beside a senior job title."""
+    out = []
+    for m in _FOUND.finditer(text):
+        name = ' '.join(m[1].replace('’', "'").split()); words = re.split(r'[ -]', name.lower())
+        if any(w.strip('.').replace("'", '') in _NOT_NAMES for w in words) or re.search(r'(Cllr|Councillor|Mayor)\.?\s*$', text[max(0, m.start() - 14):m.start()]): continue
+        title = _title(m[2], m[3], m[4])
+        if title == 'Head of' or 'Sign' in title or _ELSEWHERE.search(m[3] + (m[4] or '')): continue
+        out.append((name, title))
+    return out
+
+
+def initialise(a):
+    with a.connect() as db:
+        db.executescript('''
+        CREATE TABLE IF NOT EXISTS officer_mentions(doc_id INTEGER, page INTEGER, name TEXT, title TEXT);
+        CREATE INDEX IF NOT EXISTS officer_doc ON officer_mentions(doc_id);
+        CREATE TABLE IF NOT EXISTS officer_scan(doc_id INTEGER PRIMARY KEY, mark TEXT);
+        ''')
+
+
+def scan(a):
+    """Read papers that are new or have changed (or been OCRed) since the last scan. A first scan takes well under a minute."""
+    with scanning:
+        with a.connect() as db:
+            done = {r['doc_id']: r['mark'] for r in db.execute('SELECT * FROM officer_scan')}
+            marks = {r['id']: f"{r['stamp']}|{r['warning']}" for r in db.execute('SELECT id,stamp,warning FROM docs')}
+            fresh = {i for i, m in marks.items() if done.get(i) != m}; stale = fresh | (done.keys() - marks.keys())
+            if not stale: return
+            rows = db.execute('''SELECT doc_id,page,body FROM pages WHERE pages MATCH 'body:(director OR "chief executive" OR "head of" OR "monitoring officer" OR "city solicitor" OR "chief finance officer" OR "chief operating officer")' ''') if fresh else ()
+            found = {(int(r['doc_id']), int(r['page']), n, t) for r in rows if int(r['doc_id']) in fresh for n, t in names_in(r['body'])}
+        with a.connect() as db:
+            db.executemany('DELETE FROM officer_mentions WHERE doc_id=?', [(i,) for i in stale if i in done])
+            db.executemany('DELETE FROM officer_scan WHERE doc_id=?', [(i,) for i in stale if i in done])
+            db.executemany('INSERT INTO officer_mentions VALUES(?,?,?,?)', sorted(found))
+            db.executemany('INSERT INTO officer_scan VALUES(?,?)', [(i, marks[i]) for i in fresh])
+
+
+def _paper(title): return re.sub(r'\s*PDF\s+[\d.]+\s*[KMG]B\s*$', '', title or 'Council paper').replace(' ,', ',').strip(' ,')
+
+
+def _latest_run(days):
+    """First and last day of the latest unbroken run, so one stray early mention does not stretch the period."""
+    days = sorted(days)
+    if not days: return '', ''
+    first = days[-1]
+    for d in reversed(days):
+        if (date.fromisoformat(first) - date.fromisoformat(d)).days > GAP_DAYS: break
+        first = d
+    return first, days[-1]
+
+
+def _mentions(a):
+    """{name: {title key: dict(title, docs, first, last, doc)}}, dated by each paper's meeting."""
+    from planning import meeting_date
+    out = {}; days = {}; tidy = {}
+    with a.connect() as db:
+        rows = db.execute('SELECT m.page,m.name,m.title,d.id,d.title AS paper,d.committee,d.meeting FROM officer_mentions m JOIN docs d ON d.id=m.doc_id').fetchall()
+    first_names = {r['name'].split()[0] for r in rows}
+    for r in rows:
+        if r['meeting'] not in days: days[r['meeting']] = meeting_date(r['meeting'] or '')
+        if r['title'] not in tidy: tidy[r['title']] = _tidy(r['title'], first_names)
+        day = days[r['meeting']]; title = tidy[r['title']]
+        t = out.setdefault(r['name'], {}).setdefault(title_key(title), dict(names={}, docs=set(), days=set(), doc=None, at=''))
+        t['names'][title] = t['names'].get(title, 0) + 1; t['docs'].add(r['id'])
+        if t['doc'] is None or day > t['at']: t['at'] = day; t['doc'] = dict(id=r['id'], page=r['page'], title=_paper(r['paper']), committee=r['committee'] or '', meeting=r['meeting'] or '')
+        if day: t['days'].add(day)
+    for titles in out.values():
+        for k in sorted(titles, key=len):       # a bare 'Director', or a title cut off by a line end, joins the fullest version of it
+            fuller = [j for j in titles if k < j and (len(k) == 1 or not (j - k) & _RANKS)]
+            if not fuller: continue
+            big = titles[max(fuller, key=lambda j: len(titles[j]['docs']))]; small = titles.pop(k); big['docs'] |= small['docs']
+            if len(k) > 1:
+                big['days'] |= small['days']
+                if small['at'] > big['at']: big.update(at=small['at'], doc=small['doc'])
+        for t in titles.values():
+            t['title'] = max(t['names'], key=lambda n: (t['names'][n], len(n))); t['first'], t['last'] = _latest_run(t['days'])
+    return out
+
+
+def _names(person): return [n for n in [person['name'], *re.split(r'\s*[,;]\s*', person['also'])] if n]
+
+
+def suggestions(store, a, council, query='', heads=False, recent=False, everyone=False, today=None):
+    """People named beside a senior title in at least two papers, whom the user has neither added nor turned down."""
+    scan(a); words = query.casefold().split(); since = ((today or date.today()) - timedelta(days=730)).isoformat()
+    have = {n.casefold() for p in store.all() for n in _names(p)}
+    with store.connect() as db: have |= {r['name'].casefold() for r in db.execute('SELECT name FROM ignored WHERE council=?', (council,))}
+    out = []
+    for name, titles in _mentions(a).items():
+        if name.casefold() in have: continue
+        rows = sorted((dict(title=t['title'], docs=len(t['docs']), first=t['first'], last=t['last'], doc=t['doc'], head=bool(re.search(r'\bHead\b(?! of Paid)', t['title']))) for t in titles.values() if len(t['docs']) >= 2),
+                      key=lambda t: (t['last'], t['docs']), reverse=True)
+        if not rows: continue
+        s = dict(name=name, titles=rows, docs=len(set().union(*(t['docs'] for t in titles.values()))), last=max(t['last'] for t in rows), senior=any(not t['head'] for t in rows))
+        if not everyone and (not heads and not s['senior'] or recent and s['last'] < since): continue
+        body = ' '.join([name, *(t['title'] for t in rows)]).casefold()
+        if all(w in body for w in words): out.append(s)
+    return sorted(out, key=lambda s: (-s['docs'], s['name']))
+
+
+def refresh(store, archives):
+    """Bring 'named in papers' dates up to date for the posts people are recorded in, as new papers arrive."""
+    people = store.all(); changes = []
+    for council in {x['council'] for p in people for x in p['posts'] if x['council'] in archives}:
+        scan(archives[council]); found = _mentions(archives[council])
+        for p in people:
+            titles = [t for n in _names(p) for t in found.get(n, {}).items()]
+            for x in (x for x in p['posts'] if x['council'] == council):
+                seen = [t for k, t in titles if t['last'] and same_post(k, title_key(x['title']))]
+                if not seen: continue
+                first = min([t['first'] for t in seen] + [x['seen_from'] or '9999']); last = max([t['last'] for t in seen] + [x['seen_to']])
+                if (first, last) != (x['seen_from'], x['seen_to']): changes.append((first, last, x['id']))
+    if changes:
+        with store.connect() as db: db.executemany('UPDATE posts SET seen_from=?,seen_to=? WHERE id=?', changes)
+
+
+def superseded(person, post):
+    """Whether a post with no end date was followed by a newer one at the same council."""
+    begin = lambda p: low(p['started']) or p['seen_from']
+    return any(p['id'] != post['id'] and p['council'] == post['council'] and begin(p) > begin(post) and (p['seen_to'] or begin(p)) > (post['seen_to'] or begin(post)) for p in person['posts'])
+
+
+# ---------- signs of a move ----------
+def _phrase(name): return '"' + ' '.join(name.replace('"', ' ').split()) + '"'
+
+
+def _days(a, b): return (date.fromisoformat(b) - date.fromisoformat(a)).days
+
+
+def signs(store, a, council, today=None):
+    """For people recorded as still in post here: not shown lately, someone else in the post, or a new title."""
+    from planning import meeting_date
+    refresh(store, {council: a}); today = (today or date.today()).isoformat(); found = _mentions(a); out = []
+    with a.connect() as db:
+        dated = {r['id']: meeting_date(r['meeting'] or '') for r in db.execute('SELECT id,meeting FROM docs')}
+        newest = max((d for d in dated.values() if d and d <= today), default='')
+        for p in store.all():
+            current = [x for x in p['posts'] if x['council'] == council and not x['ended'] and not superseded(p, x)]
+            if not current: continue
+            mine = {n.casefold() for n in _names(p)}; notes = []
+            rows = db.execute('SELECT DISTINCT doc_id FROM pages WHERE pages MATCH ?', (' OR '.join(_phrase(n) for n in _names(p)),))
+            last = max((d for r in rows if (d := dated.get(int(r['doc_id']), '')) and d <= today), default='')
+            shown = max(x['seen_to'] for x in current)
+            if last and _days(last, newest) >= QUIET_DAYS: notes.append(dict(kind='quiet', last=last, newest=newest))
+            elif shown and _days(shown, newest) >= UNTITLED_DAYS: notes.append(dict(kind='untitled', last=shown, newest=newest))
+            for post in current:
+                key = title_key(post['title'])
+                if len(key) < 2: continue
+                others = [dict(name=n, title=t['title'], first=t['first'], last=t['last'], doc=t['doc']) for n, ts in found.items() if n.casefold() not in mine
+                          for k, t in ts.items() if same_post(k, key) and len(t['docs']) >= 2 and post['seen_to'] < t['last'] <= today]
+                # Only the latest name matters: earlier ones are usually predecessors quoted in later papers.
+                if others:
+                    o = max(others, key=lambda o: o['last']); words = p['name'].lower().split()
+                    notes.append(dict(o, kind='spelling' if o['name'].lower().split()[-1] == words[-1] and o['name'][0].lower() == words[0][0] else 'other'))
+            held = {title_key(x['title']) for x in p['posts'] if x['council'] == council}; latest = max([shown] + [low(x['started']) for x in current])
+            for k, t in ((k, t) for n, ts in found.items() if n.casefold() in mine for k, t in ts.items()):
+                if len(t['docs']) >= 2 and latest < t['last'] <= today and not any(k <= h or h <= k or same_post(k, h) for h in held):
+                    notes.append(dict(kind='title', title=t['title'], first=t['first'], last=t['last'], doc=t['doc']))
+            if notes: out.append(dict(person=p['id'], name=p['name'], title=', '.join(x['title'] for x in current if x['title']), last=last, notes=notes))
+    return out
+
+
+# ---------- dealings with a later employer ----------
+_SUFFIX = r'(?: (?:limited|ltd|plc|llp|lp|inc|cic|uk|company|co))+$'
+
+
+def _plain(t): return ' '.join(re.sub(r'[^a-z0-9 ]', ' ', str(t or '').lower().replace('&', ' and ').replace("'", '').replace('’', '')).split())
+
+
+def employer_names(post):
+    """The employer's name and the other names the user gave, without Ltd and the like."""
+    return list(dict.fromkeys(n for n in (re.sub(_SUFFIX, '', _plain(x)) for x in [post['organisation'], *re.split(r'\s*[,;]\s*', post['also'])]) if len(n) >= 3))
+
+
+def _in_post(person, council, day, later):
+    """(when, posts held) for a day: during, before, after, or unknown where the records do not settle it.
+
+    Dates the user gave count first. Without them, a post is only taken as held between the first and last papers that
+    name the person in it, and never past the start of the later job."""
+    if not day: return 'undated', []
+    posts = [p for p in person['posts'] if p['council'] == council]; held = []
+    for p in posts:
+        start = low(p['started']) or p['seen_from']; end = high(p['ended']) or min([d for d in (p['seen_to'], low(later['started'])) if d], default='')
+        open_ended = not p['ended'] and not p['seen_to'] and superseded(person, p)
+        if start and start <= day and (not end or day <= end) and not open_ended: held.append(p)
+    if held: return 'during', held
+    if all(p['ended'] and day > high(p['ended']) for p in posts) or later['started'] and day >= low(later['started']): return 'after', []
+    if all(p['started'] and day < low(p['started']) for p in posts): return 'before', []
+    return 'unknown', []
+
+
+def dealings(store, archives, ident):
+    """What the archives hold about each organisation outside these councils that the person has worked for."""
+    from planning import meeting_date
+    refresh(store, archives); person = store.one(ident); out = []; names = [_plain(n) for n in _names(person)]
+    here = [c for c in dict.fromkeys(p['council'] for p in person['posts']) if c in archives]
+    with store.connect() as db: marks = {(r['post'], r['ref']): r['mark'] for r in db.execute('SELECT * FROM marks')}
+    for post in [p for p in person['posts'] if not p['council']]:
+        firm = employer_names(post); hits = []; total = {}
+        says = lambda text: any(re.search(rf'\b{re.escape(n)}\b', text) for n in firm)
+
+        def add(council, kind, ref, title, url, day, text='', maker='', detail=''):
+            when, held = _in_post(person, council, day, post); key = title_key(maker); plain = _plain(text)
+            hits.append(dict(kind=kind, council=council, ref=ref, title=title, url=url, date=day, when=when, detail=detail, mark=marks.get((post['id'], ref), ''),
+                             named=any(re.search(rf'\b{re.escape(n)}\b', plain) for n in names), held=next((h['title'] for h in held if same_post(title_key(h['title']), key)), ''),
+                             posts=list(dict.fromkeys(h['title'] for h in held if h['title']))))
+
+        for council in here if firm else []:
+            with archives[council].connect() as db:
+                for r in db.execute('SELECT * FROM decisions'):
+                    text = ' '.join(str(r[k] or '') for k in ('title', 'purpose', 'decision', 'alternatives', 'other'))
+                    if says(_plain(text)): add(council, 'decision', r['url'], r['title'] or f"Decision {r['number']}", r['url'], r['decided'] or r['published'] or '', text, r['maker'] or '', 'Decided by ' + r['maker'] if r['maker'] else 'Decision maker not given')
+                for r in db.execute('SELECT id,published,facts FROM contract_notices'):
+                    f = json.loads(r['facts']); suppliers = ', '.join(s['name'] for s in f['suppliers']); won = says(_plain(suppliers))
+                    if won or says(_plain(f['title'] + ' ' + f['about'])):
+                        add(council, 'contract', r['id'], f['title'], f"https://www.find-tender.service.gov.uk/Notice/{r['id']}", f['signed'] or r['published'][:10],
+                            detail=f['kind'] + (', supplier ' + suppliers if won else ', mentioned in the description'))
+                for r in db.execute('SELECT number,title,url,due,officer,other FROM plan_items'):
+                    if says(_plain((r['title'] or '') + ' ' + (r['other'] or ''))):
+                        add(council, 'plan', r['url'], r['title'], r['url'], r['due'] or '', r['officer'] or '', detail='Forward plan item' + (', lead officer ' + r['officer'] if r['officer'] else ''))
+                wanted = ' OR '.join(_phrase(v) for v in dict.fromkeys(v for n in firm for v in (n, ' '.join(w for w in n.split() if w != 'and') or n)))
+                docs = {}
+                for r in db.execute('SELECT d.id,d.title,d.committee,d.meeting,pages.page,pages.body FROM pages JOIN docs d ON d.id=pages.doc_id WHERE pages MATCH ?', (f'body:({wanted})',)):
+                    e = docs.setdefault(r['id'], dict(id=r['id'], title=r['title'], committee=r['committee'] or '', meeting=r['meeting'] or '', pages=[], named=0)); e['pages'].append(int(r['page']))
+                    if not e['named'] and any(n in _plain(r['body']) for n in names): e['named'] = int(r['page'])
+            total[council] = len(docs)
+            # Papers that also name the person on the same page come first, then those from their time in post, then the newest.
+            for e in docs.values(): e['day'] = meeting_date(e['meeting']); e['during'] = _in_post(person, council, e['day'], post)[0] == 'during'
+            for e in sorted(docs.values(), key=lambda e: (bool(e['named']), e['during'], e['day']), reverse=True)[:PAPERS]:
+                n = len(e['pages']); page = e['named'] or min(e['pages'])
+                add(council, 'paper', f"{council}:{e['title']}:{e['meeting']}"[:700], _paper(e['title']), f"/pdf/{council}/{e['id']}#page={page}", e['day'], person['name'] if e['named'] else '',
+                    detail=f"{e['committee'] or 'Committee unknown'}, mentioned on {n} page{'' if n == 1 else 's'}")
+        order = dict(during=0, unknown=1, undated=1, before=2, after=3)
+        hits.sort(key=lambda h: h['date'], reverse=True)
+        hits.sort(key=lambda h: (h['mark'] == 'unrelated', order[h['when']], not (h['named'] or h['held']), h['kind'] == 'paper'))
+        out.append(dict(post=post, names=firm, hits=hits, papers=total))
+    return dict(person=dict(id=person['id'], name=person['name']), councils=here, employers=out)

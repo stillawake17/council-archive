@@ -150,6 +150,8 @@ class Archive:
         plans.initialise(self)
         import contracts
         contracts.initialise(self)
+        import people
+        people.initialise(self)
         import coverage
         coverage.initialise(self)
         self.repair_names()

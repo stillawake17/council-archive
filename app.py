@@ -29,6 +29,7 @@ ARCHIVES=documents_folder()/'Council Archive' if FROZEN else BASE/'archives'
 VERSION=(BASE/'VERSION').read_text(encoding='utf-8').strip() if (BASE/'VERSION').exists() else 'development'
 settings=HOME/'councils-local.json'
 MAIL=HOME/'mail-local.json'   # mail address and app password for council email alerts; stays on this computer
+PEOPLE=HOME/'people.sqlite3'   # the user's own record of officers' careers, shared by every council; stays on this computer
 BUTTON=HOME/'chrome-button'   # the Chrome button, copied here with this computer's key so it needs no setting up
 profiles={}; archives={}
 state={'running':False,'council':'','messages':[]}
@@ -58,6 +59,19 @@ def read_contracts(days,auto=False):
 
 def progress(info):
     with lock:state['progress']=dict(info)
+
+
+def people_store():
+    import people
+    HOME.mkdir(parents=True,exist_ok=True);return people.Store(PEOPLE)
+
+def keep_people():
+    """These records are typed by hand and cannot be downloaded again, so keep a copy from the start of each day they change."""
+    if not PEOPLE.exists():return
+    folder=HOME/'people-backups';folder.mkdir(exist_ok=True);target=folder/f'people-{date.today().isoformat()}.sqlite3'
+    if target.exists():return
+    shutil.copyfile(PEOPLE,target)
+    for old in sorted(folder.glob('people-*.sqlite3'))[:-10]:old.unlink()
 
 
 def save():
@@ -308,6 +322,16 @@ class Handler(BaseHTTPRequestHandler):
                 for name,days in (('month',30),('quarter',91),('year',contracts.DAYS)):
                     left=contracts.missing_days(a,days);out[name]=dict(zip(('minutes','mb'),contracts.estimate(left)),days=len(left))
                 self.respond(out)
+            elif p.path.startswith('/api/people'):
+                import people
+                store=people_store()
+                if p.path=='/api/people':people.refresh(store,archives);self.respond(dict(people=store.all(),councils=[dict(id=k,name=v['name']) for k,v in profiles.items()]))
+                elif p.path=='/api/people/suggested':
+                    found=people.suggestions(store,a,key,one('q'),one('heads')=='1',one('recent')=='1')
+                    self.respond(dict(suggestions=found[:200],total=len(found),people=[dict(id=x['id'],name=x['name']) for x in store.all()]))
+                elif p.path=='/api/people/signs':self.respond(dict(signs=people.signs(store,a,key)))
+                elif p.path=='/api/people/dealings':self.respond(people.dealings(store,archives,int(one('person','0'))))
+                else:self.respond({'error':'Not found'},404)
             elif p.path=='/api/contractsprogress':
                 with lock:self.respond(dict(tenders,progress=dict(tenders['progress'])))
             elif p.path=='/api/removals':self.respond(a.removals())
@@ -410,6 +434,10 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_header('Content-Length',str(size));self.end_headers()
                     shutil.copyfileobj(tmp,self.wfile)
                 return
+            if action=='people':
+                import people
+                store=people_store();keep_people()
+                return self.respond({'person':people.change(store,data,archives)})
             if action=='lookup':
                 a=archives.get(data.get('council',''))
                 if not a:raise ValueError('Choose a council first.')
