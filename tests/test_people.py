@@ -33,6 +33,21 @@ class PeopleTests(unittest.TestCase):
             self.assertEqual(p.names_in(text),[('Rowan Ashdown',want)],text)
         for text in('Legal Services, Director of Finance','Cllr Rowan Ashdown, Director of Finance','Rowan Ashdown, Head of','Rowan Ashdown, Director, Quay Trust','Executive Directors, Director of Place','Rowan Ashdown, Planning Officer'):
             self.assertEqual(p.names_in(text),[],text)
+    def test_the_next_entry_is_not_the_title_of_the_name_above(self):
+        self.assertEqual(p.names_in('Officer presenting the report: Kit Marlow Job title: Head of City Cranes\n \nCommittee Chair: Robin Vale \n \nExecutive Director lead: Rowan Ashdown: Executive Director for Growth & Quays'),
+            [('Kit Marlow','Head of City Cranes'),('Rowan Ashdown','Executive Director for Growth and Quays')])
+        self.assertEqual(p.names_in('Robin Vale\nHead of Service: Rowan Ashdown'),[]);self.assertEqual(p.names_in('Committee Chair: Robin Vale, Director of Finance'),[])
+        self.assertEqual(p.names_in('Rowan Ashdown\nExecutive Director: Children and Education'),[('Rowan Ashdown','Executive Director: Children and Education')])
+    def test_councillors_are_not_officers(self):
+        for d in('5 May 2026','9 Jun 2026'):self.paper(d,'Robin Vale, Director of Finance','Rowan Ashdown, Director of Place')
+        self.assertEqual(set(self.suggested()),{'Robin Vale','Rowan Ashdown'})
+        for d in('1 Jul 2026','2 Jul 2026','3 Jul 2026'):self.paper(d,'Councillor Robin Vale Chair','Cllr Robin Vale spoke')
+        self.paper('3 Jul 2026','Cllr Rowan Ashdown');self.assertEqual(set(self.suggested()),{'Rowan Ashdown'})     # one slip does not hide an officer
+    def test_papers_are_read_again_when_the_rules_change(self):
+        for d in('5 May 2026','9 Jun 2026'):self.paper(d,'Rowan Ashdown, Director of Finance')
+        self.suggested()
+        with self.a.connect() as db:db.execute("UPDATE officer_mentions SET name='Wrong Person'");db.execute("UPDATE officer_scan SET mark='1|'||mark")
+        self.assertEqual(set(self.suggested()),{'Rowan Ashdown'})
     def test_lists_of_people_are_not_run_together(self):
         self.assertEqual(p._tidy('Director of Finance, Kit Marlow - Head of Audit',{'Kit'}),'Director of Finance')
         self.assertEqual(p._tidy('Chief Executive, Executive Directors and Directors',set()),'Chief Executive')

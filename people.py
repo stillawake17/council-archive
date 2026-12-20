@@ -16,6 +16,7 @@ from urllib.parse import urlparse
 
 QUIET_DAYS = 120        # a current officer not named at all for this long is a sign to look into
 UNTITLED_DAYS = 180     # nor shown in their post for this long; titles are printed less often than names
+RULES = 3               # raise this when names_in changes, so papers already read are read again
 GAP_DAYS = 550          # a longer gap than this between mentions starts a new period
 PAPERS = 60             # papers listed for one employer and council
 PAPERS_ELSEWHERE = 20   # the same, for councils where the person has no recorded post
@@ -172,7 +173,11 @@ _WORD = r"[A-Z][a-zà-ÿ]+(?:['’-][A-Z]?[a-zà-ÿ]+)*"
 _NAME = rf"{_WORD}(?: [A-Z]\.?)?(?: (?:Mc|Mac|O['’]|[Dd]e |[Ll]e |van )?{_WORD}){{1,2}}"
 _SENIOR = (r"(?:(?:Interim|Acting|Deputy|Assistant|Joint|Corporate|Executive|Strategic|Service) )*(?:Director|Chief Executive(?: Officer)?|Chief Finance Officer|"
            r"Chief Operating Officer|Monitoring Officer|City Solicitor|Head of)\b")
-_FOUND = re.compile(rf"({_NAME})[ \t]*(?:[,:(–-]|\n)\s*({_SENIOR})([^\n.;()]{{0,80}})(\n[^\n.;()]{{0,60}})?")
+_FOUND = re.compile(rf"({_NAME})[ \t]*(?:[,:(–-]|\n|\s[Jj]ob [Tt]itle:)\s*({_SENIOR})([^\n.;()]{{0,80}})(\n[^\n.;()]{{0,60}})?")
+# 'Executive Director lead: Someone Else' on the next line is the start of another entry, not the title of the person above.
+_NEXT_ENTRY = re.compile(rf"\s*(?:(?:[Ll]ead|LEAD|[Ss]ponsor|[Ss]ign)\b|[^\n:]{{0,60}}:\s*(?P<who>{_NAME}))")
+# People introduced as members, not officers.
+_MEMBER = re.compile(r'(?:\b(?:Cllr|Councillor|Mayor)\.?|\b(?:Chair|Vice[- ]Chair|Cabinet [Mm]ember|Ward [Mm]ember|Committee [Mm]embers?)(?: [Ll]ead)?:)\s*$')
 _NOT_NAMES = set('''team director directors executive chief officer officers committee council councils councillor cllr review service services city head report
  reports author lead owner risk project board manager partner support statutory paid strategic interim acting deputy assistant finance legal equality equalities
  inclusion policy public health adult adults children childrens people place growth regeneration resources housing education transport property corporate
@@ -234,13 +239,29 @@ def _tidy(title, first_names):
 
 def names_in(text):
     """[(name, title)] for people printed beside a senior job title."""
-    out = []
-    for m in _FOUND.finditer(text):
+    out = []; at = 0
+    while m := _FOUND.search(text, at):
+        at = m.end(1)       # a rejected name must not hide the entry that follows it
         name = ' '.join(m[1].replace('’', "'").split()); words = re.split(r'[ -]', name.lower())
-        if any(w.strip('.').replace("'", '') in _NOT_NAMES for w in words) or re.search(r'(Cllr|Councillor|Mayor)\.?\s*$', text[max(0, m.start() - 14):m.start()]): continue
+        if any(w.strip('.').replace("'", '') in _NOT_NAMES for w in words) or _MEMBER.search(text[max(0, m.start() - 24):m.start()]): continue
+        after = _NEXT_ENTRY.match(text, m.end(2)) if '\n' in text[m.end(1):m.start(2)] else None
+        if after and (not after['who'] or not any(w in _NOT_NAMES for w in re.split(r'[ -]', after['who'].lower()))): continue
         title = _title(m[2], m[3], m[4])
         if title == 'Head of' or 'Sign' in title or _ELSEWHERE.search(m[3] + (m[4] or '')): continue
-        out.append((name, title))
+        out.append((name, title)); at = m.end()
+    return out
+
+
+_COUNCILLOR = 'Councillor'    # stored in place of a job title
+_CLLR = re.compile(rf"\b(?:Cllrs?|Councillors?)\.? ({_NAME})")
+
+
+def councillors_in(text):
+    out = set()
+    for m in _CLLR.finditer(text):
+        words = ' '.join(m[1].replace('’', "'").split()).split()
+        while len(words) > 2 and words[-1].lower() in _NOT_NAMES: words.pop()       # 'Cllr Jo Bloggs Chair'
+        if not any(w.lower() in _NOT_NAMES for w in words): out.add(' '.join(words))
     return out
 
 
@@ -258,11 +279,17 @@ def scan(a):
     with scanning:
         with a.connect() as db:
             done = {r['doc_id']: r['mark'] for r in db.execute('SELECT * FROM officer_scan')}
-            marks = {r['id']: f"{r['stamp']}|{r['warning']}" for r in db.execute('SELECT id,stamp,warning FROM docs')}
+            marks = {r['id']: f"{RULES}|{r['stamp']}|{r['warning']}" for r in db.execute('SELECT id,stamp,warning FROM docs')}
             fresh = {i for i, m in marks.items() if done.get(i) != m}; stale = fresh | (done.keys() - marks.keys())
             if not stale: return
-            rows = db.execute('''SELECT doc_id,page,body FROM pages WHERE pages MATCH 'body:(director OR "chief executive" OR "head of" OR "monitoring officer" OR "city solicitor" OR "chief finance officer" OR "chief operating officer")' ''') if fresh else ()
-            found = {(int(r['doc_id']), int(r['page']), n, t) for r in rows if int(r['doc_id']) in fresh for n, t in names_in(r['body'])}
+            rows = db.execute('''SELECT doc_id,page,body FROM pages WHERE pages MATCH 'body:(director OR "chief executive" OR "head of" OR "monitoring officer" OR "city solicitor" OR "chief finance officer" OR "chief operating officer" OR cllr OR cllrs OR councillor OR councillors)' ''') if fresh else ()
+            found = set(); members = {}
+            for r in rows:
+                i = int(r['doc_id'])
+                if i not in fresh: continue
+                found.update((i, int(r['page']), n, t) for n, t in names_in(r['body']))
+                for n in councillors_in(r['body']): members.setdefault((i, n), int(r['page']))
+            found.update((i, page, n, _COUNCILLOR) for (i, n), page in members.items())
         with a.connect() as db:
             db.executemany('DELETE FROM officer_mentions WHERE doc_id=?', [(i,) for i in stale if i in done])
             db.executemany('DELETE FROM officer_scan WHERE doc_id=?', [(i,) for i in stale if i in done])
@@ -284,13 +311,24 @@ def _latest_run(days):
     return first, days[-1]
 
 
+def _wording(names):
+    """The commonest printed form of a title, or a fuller one if that is also common, as line ends cut titles short."""
+    best = max(names, key=lambda n: (names[n], len(n)))
+    for n in sorted(names, key=lambda n: (-names[n], n)):
+        if title_key(best) < title_key(n) and names[n] >= names[best] / 5: best = n
+    return best
+
+
 def _mentions(a):
     """{name: {title key: dict(title, docs, first, last, doc)}}, dated by each paper's meeting."""
     from planning import meeting_date
     out = {}; days = {}; tidy = {}
     with a.connect() as db:
         rows = db.execute('SELECT m.page,m.name,m.title,d.id,d.title AS paper,d.committee,d.meeting FROM officer_mentions m JOIN docs d ON d.id=m.doc_id').fetchall()
-    first_names = {r['name'].split()[0] for r in rows}
+    members = {}
+    for r in rows:
+        if r['title'] == _COUNCILLOR: members[r['name']] = members.get(r['name'], 0) + 1
+    rows = [r for r in rows if r['title'] != _COUNCILLOR]; first_names = {r['name'].split()[0] for r in rows}
     for r in rows:
         if r['meeting'] not in days: days[r['meeting']] = meeting_date(r['meeting'] or '')
         if r['title'] not in tidy: tidy[r['title']] = _tidy(r['title'], first_names)
@@ -299,6 +337,8 @@ def _mentions(a):
         t['names'][title] = t['names'].get(title, 0) + 1; t['docs'].add(r['id'])
         if t['doc'] is None or day > t['at']: t['at'] = day; t['doc'] = dict(id=r['id'], page=r['page'], title=_paper(r['paper']), committee=r['committee'] or '', meeting=r['meeting'] or '')
         if day: t['days'].add(day)
+    # Lists and headings can put a job title after a councillor's name. Anyone called a councillor in more papers is not an officer here.
+    for name in [n for n, ts in out.items() if members.get(n, 0) > len(set().union(*(t['docs'] for t in ts.values())))]: del out[name]
     for titles in out.values():
         for k in sorted(titles, key=len):       # a bare 'Director', or a title cut off by a line end, joins the fullest version of it
             fuller = [j for j in titles if k < j and (len(k) == 1 or not (j - k) & _RANKS)]
@@ -306,9 +346,11 @@ def _mentions(a):
             big = titles[max(fuller, key=lambda j: len(titles[j]['docs']))]; small = titles.pop(k); big['docs'] |= small['docs']
             if len(k) > 1:
                 big['days'] |= small['days']
+                if len(k) >= 3:     # show the wording most papers use, not the longest
+                    for n, c in small['names'].items(): big['names'][n] = big['names'].get(n, 0) + c
                 if small['at'] > big['at']: big.update(at=small['at'], doc=small['doc'])
         for t in titles.values():
-            t['title'] = max(t['names'], key=lambda n: (t['names'][n], len(n))); t['first'], t['last'] = _latest_run(t['days'])
+            t['title'] = _wording(t['names']); t['first'], t['last'] = _latest_run(t['days'])
     return out
 
 
@@ -420,8 +462,10 @@ def elsewhere(a, person):
     from planning import meeting_date
     scan(a); names = {n.casefold() for n in _names(person)}; homes = [h for h in (_place(p['organisation']) for p in person['posts']) if len(h) > 2]; out = {}
     with a.connect() as db:
-        first = {r[0].split()[0] for r in db.execute('SELECT DISTINCT name FROM officer_mentions')}
+        first = {r[0].split()[0] for r in db.execute('SELECT DISTINCT name FROM officer_mentions WHERE title<>?', (_COUNCILLOR,))}
         rows = [r for n in names for r in db.execute('SELECT m.page,m.title,d.id,d.title AS paper,d.committee,d.meeting FROM officer_mentions m JOIN docs d ON d.id=m.doc_id WHERE m.name=? COLLATE NOCASE', (n,))]
+    member = {r['id'] for r in rows if r['title'] == _COUNCILLOR}; rows = [r for r in rows if r['title'] != _COUNCILLOR]
+    if len(member) > len({r['id'] for r in rows}): return []
     for r in rows:
         if any(h in r['title'].casefold() for h in homes): continue
         title = _tidy(r['title'], first); day = meeting_date(r['meeting'] or '')
