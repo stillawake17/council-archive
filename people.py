@@ -39,6 +39,8 @@ class Store:
             ''')
             import councillors
             councillors.initialise(db)
+            import whodecided
+            whodecided.initialise(db); import inspection; inspection.initialise(db)
 
     @contextmanager
     def connect(self):

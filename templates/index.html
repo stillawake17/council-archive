@@ -126,6 +126,7 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 <button data-view="papers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9.5 13h6M9.5 17h6"/></svg>Papers<span class="count" id="newbadge" hidden></span></button>
 <button data-view="decisions" id="decisionstab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4l6 6M9 8l6 6M14 5L10 9M18 9l-4 4M11.5 11.5L4 19M13 20.5h7"/></svg>Decisions</button>
 <button data-view="contracts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16M12 11.5v3"/></svg>Contracts</button>
+<button data-view="accounts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-2.4-1.6-1.8 1.6-1.8-1.6-1.8 1.6-1.8-1.6L6 20.5zM9 8h6M9 11.5h6M9 15h3.5"/></svg>Accounts</button>
 <button data-view="people"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3.4 2.4-5.5 5.5-5.5s5.5 2.1 5.5 5.5M15.5 5.3a3 3 0 010 5.4M17 13.9c2.1.6 3.5 2.4 3.5 5.1"/></svg>People</button>
 <button data-view="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>Search</button>
 <button data-view="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Tools</button>
@@ -246,6 +247,26 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 <p class="muted" id="decisionsopenstatus">After loading a saved register page, notices it lists can be opened ten at a time in your usual browser. Save each one with Ctrl+S (Webpage, HTML only) into the folder above, close the tab, then click Load saved pages. Notices mentioning your watch-words come first.</p>
 <p class="muted">Saving the register page as well lets the app match each notice to its number. Loading again is safe: unchanged pages are skipped and changed ones are recorded as changes. Notices loaded this way show when you loaded them, not when they appeared on the website.</p></details>
 </section>
+<section data-pane="decisions/who" class="panel">
+<p>How many decisions are made by councillors, by officers, or by both? Check a random sample of 100 and the app estimates the figures for the whole list.</p>
+<div id="whostart"><div class="bar low"><div><label class="field" for="whofrom">Decisions from</label><input id="whofrom" type="text" size="12" placeholder="17/06/2024"></div><div><label class="field" for="whoto">To</label><input id="whoto" type="text" size="12" placeholder="Today"></div><button id="whodraw">Draw a sample</button><button type="button" class="link" id="whokeep" hidden>Keep the sample I have</button></div></div>
+<p id="whostate" class="muted" role="status"></p>
+<details class="how"><summary>How this works</summary>
+<p>The app picks 50 officer decision notices and 50 committee items at random. For each, it suggests who decided and shows the council's own words. You choose the answer. Only your answers count.</p>
+<p><b>Councillors first, then an officer</b> covers both sides of the same process: an officer acting on an earlier decision by councillors, and a committee giving an officer authority to finish the job. <b>An officer, after consulting a councillor</b> means a councillor was asked, but there was no earlier vote that the notice mentions.</p>
+<p>Committee items come from the council's forward plans. Some listed items never reach the meeting, so they have their own answer.</p>
+<p>The results estimate the two lists the sample came from: published officer notices, and items in committee forward plans. They do not cover decisions published in neither, such as most planning applications, licensing, and day-to-day decisions that are not announced. They also count each decision once, whether it is worth £5,000 or £50 million.</p>
+<p>Seeing the suggestion first can sway you. Tick <b>Hide the suggestion until I answer</b> for a fairer test of how clear the council's wording is. For published work, ask a second person to check some of your answers.</p></details>
+<div id="whocard" hidden>
+<div class="bar wide"><b id="whoprogress"></b><button type="button" class="link" id="whoprev">Previous</button><button type="button" class="link" id="whonext">Next</button><button type="button" class="link" id="whotodo">Next unanswered</button><label class="bar"><input type="checkbox" id="whohide"> Hide the suggestion until I answer</label></div>
+<article class="result"><div id="whoitem"></div>
+<form id="whoform"><fieldset style="border:0;padding:0;margin:14px 0 0"><legend class="field">Who decided?</legend><div id="whochoices"></div></fieldset>
+<label class="field" for="whonote" style="margin-top:10px">Note (optional)</label><input id="whonote" type="text" maxlength="2000">
+<p id="whoerror" class="warning" hidden></p><div class="bar" style="margin-top:12px"><button type="submit">Save and go to the next</button></div></form><p id="wholast" class="muted" role="status"></p></article>
+<h2>Results so far</h2><p id="whoresults" class="muted"></p><div id="whotable"></div><p id="whoagree" class="muted"></p>
+<div class="bar"><button type="button" class="secondary" id="whocsv">Save sample and answers (.csv)</button><button type="button" class="link" id="whoagain">Draw a new sample</button></div></div>
+</section>
+
 <section data-pane="decisions/all decisions/gone decisions/late" class="panel">
 <div class="bar low"><div class="grow"><label class="field" for="decisionq">Find a notice</label><input id="decisionq" type="search" placeholder='Number, or words such as "direct award"'></div>
 <div><label class="field" for="decisionwindow">Show</label><select id="decisionwindow"><option value="all">All in my archive</option><option value="latest">Found by the latest check</option><option value="7d">Found in the last 7 days</option><option value="30d">Found in the last 30 days</option><option value="90d">Found in the last 90 days</option></select></div>
@@ -308,6 +329,43 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 <p id="membersummary" class="muted" role="status"></p>
 <details class="how"><summary>How this works</summary><p>The lists come from <a href="https://opencouncildata.co.uk/" target="_blank" rel="noopener">Open Council Data UK</a>, which publishes every councillor's name, ward and party each year from shortly after the May elections, back to 2016. The app downloads them when you click the button, keeps only your councils, and sends nothing about you.</p><p>Two lists can show that a councillor changed party, but not the day. The app says which two years the change fell between, and whether it was during their term or after an election. If you know the date, use <b>Add a change</b> and give your source.</p><p>The lists put small local parties under “Independent or other”, and they can contain slips. <b>Printed in papers</b> shows the party your papers give beside the name. Check both before you publish.</p><p>Anyone who joined, left or changed party since the latest list is missing until you add them. The site's <a id="memberlog" href="https://opencouncildata.co.uk/changes.php" target="_blank" rel="noopener">log of changes</a> is a good place to look, but its dates show when the site was updated.</p></details>
 <div id="memberlist"></div>
+</section>
+
+<!-- TOPIC REPORT -->
+<section data-pane="search/report">
+<form id="reportform" class="panel">
+<p>Type a topic to get one report on it: the background, where it stands now, a timeline, who heard about it, who decided, the money, the organisations and the payments. Every report has the same sections in the same order.</p>
+<div class="bar low"><div class="grow"><label class="field" for="reportq">Topic, with any other names separated by commas</label><input id="reportq" type="search" placeholder="Try Bottle Yard, TBY2"></div>
+<div><label class="field" for="reportfrom">From (optional)</label><input id="reportfrom" type="date"></div><div><label class="field" for="reportto">To (optional)</label><input id="reportto" type="date"></div><button type="submit" id="reportmake">Make the report</button></div>
+<p id="reportstate" class="muted" role="status"></p>
+<div class="bar" id="reporttools" hidden><button type="button" class="secondary" id="reportprint">Print or save as PDF</button><a class="button secondary" id="reportsave">Save the report</a><a id="reporttab" target="_blank" rel="noopener">Open in its own tab</a></div>
+<details class="how"><summary>How this works</summary><p>The report is put together from the papers, notices, forward plans and contracts already in your archive. Its passages are copied from those documents and numbered to their source. The app does not write a summary, so check the source before you quote anything.</p><p>The app labels each committee outcome by its wording, and it can be wrong. A report on a common phrase will be long, so use a precise name or choose dates.</p></details>
+</form></section>
+
+<!-- ACCOUNTS -->
+<section data-pane="accounts/inspect">
+<p>Keep a list of what you want to see when the council’s accounts are open for inspection, then turn it into a request.</p>
+<div class="bar"><button id="inspectadd">Add an item</button><button class="secondary" id="inspectcsv">Save the list as a spreadsheet</button></div>
+<p id="inspectstate" class="muted" role="status"></p>
+<details class="how"><summary>Your rights, and when you can use them</summary>
+<p>Anyone with an interest, and any journalist, can inspect a council’s accounting records for the year being audited, with the contracts, bills, vouchers and receipts behind them, and take copies. This comes from <a href="https://www.legislation.gov.uk/ukpga/2014/2/section/26" target="_blank" rel="noopener">section 26 of the Local Audit and Accountability Act 2014</a>. The council can hold back personal information, and commercially confidential information where no overriding public interest favours releasing it.</p>
+<p>The right lasts for <a href="https://www.legislation.gov.uk/uksi/2015/234/regulation/14" target="_blank" rel="noopener">one period of 30 working days</a> each year. For the accounts of 2024/25 to 2027/28, a larger council must start it <a href="https://www.legislation.gov.uk/uksi/2015/234/regulation/15" target="_blank" rel="noopener">on or before the first working day of July</a> after the year ends. It can start earlier, so watch for the council’s notice from the start of April and enter its dates here.</p>
+<p>Only that year’s records are covered. For earlier years, use a freedom of information request. A local elector can also <a href="https://www.legislation.gov.uk/ukpga/2014/2/section/27" target="_blank" rel="noopener">object to the auditor</a>, but only in the same 30 days.</p></details>
+<div id="inspectlist"></div>
+</section>
+<section data-pane="accounts/payments">
+<form id="payform" class="panel"><div class="bar low"><div class="grow"><label class="field" for="payq">Supplier, service, project or transaction number</label><input id="payq" type="search" placeholder="Try a supplier’s name"></div>
+<div><label class="field" for="payfrom">From (optional)</label><input id="payfrom" type="date"></div><div><label class="field" for="payto">To (optional)</label><input id="payto" type="date"></div><button type="submit">Search</button></div>
+<p id="paystate" class="muted" role="status"></p><div id="paylist" class="tablewrap"></div></form>
+</section>
+
+<section data-pane="search/report accounts/payments">
+<div class="panel"><h2>Payment files</h2><p id="spendheld" class="muted" role="status"></p>
+<div class="bar"><button type="button" class="secondary" id="spendcollect">Get the council’s spending files</button><button type="button" class="secondary" id="spendadd">Add files you have saved</button><input id="spendfile" type="file" accept=".csv,.xlsx" multiple hidden></div>
+<p id="spendstate" role="status"></p>
+<details class="how"><summary>Which files can I add?</summary><p>The council’s monthly “spending over £500” files, its purchase card spreadsheets, and a CSV downloaded from your own Bristol council spending page. A payment you already hold is not added twice.</p><p>Payments are matched by the council’s own description, so a payment for the topic under another name will not appear. Purchase card payments can be under £500.</p></details></div></section>
+<section data-pane="search/report">
+<iframe id="reportframe" title="Topic report" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads" hidden style="width:100%;border:1px solid var(--line);border-radius:var(--radius);background:#fff"></iframe>
 </section>
 
 <!-- SEARCH -->
@@ -400,6 +458,21 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 <label class="bar" style="margin-top:10px"><input type="checkbox" id="postconfirmed"> I have checked this</label>
 <p id="posterror" class="warning" hidden></p><div class="bar end"><button type="button" class="secondary" id="postcancel">Cancel</button><button type="submit">Save</button></div></form></dialog>
 
+<dialog id="inspectdialog"><form id="inspectform" method="dialog"><h2 id="inspecttitle">Add an item</h2>
+<label class="field" for="inname">What it is</label><input id="inname" type="text" maxlength="500" placeholder="Security contract for the studios">
+<label class="field" for="inask" style="margin-top:8px">Documents to ask for</label><textarea id="inask" rows="3" maxlength="4000" style="width:100%" placeholder="The signed contract, the purchase orders and all invoices"></textarea>
+<div class="bar low" style="margin-top:8px"><div><label class="field" for="inyear">Financial year</label><input id="inyear" type="text" maxlength="7" placeholder="2026/27" style="width:110px"></div><div><label class="field" for="inday">Date (optional)</label><input id="inday" type="date"></div><div class="grow"><label class="field" for="inamount">Amount (optional)</label><input id="inamount" type="text" maxlength="200"></div></div>
+<label class="field" for="insupplier" style="margin-top:8px">Supplier (optional)</label><input id="insupplier" type="text" maxlength="300">
+<label class="field" for="inwhy" style="margin-top:8px">Why you want it (your own note, not put in the request)</label><input id="inwhy" type="text" maxlength="2000">
+<label class="field" for="insource" style="margin-top:8px">Where you found it (put in the request)</label><input id="insource" type="text" maxlength="1000">
+<label class="field" for="inurl" style="margin-top:8px">Web address (optional)</label><input id="inurl" type="text" maxlength="1000">
+<div class="bar low" style="margin-top:8px"><div><label class="field" for="instatus">Status</label><select id="instatus"></select></div><div class="grow"><label class="field" for="inanswer">What came back (optional)</label><input id="inanswer" type="text" maxlength="4000"></div></div>
+<p id="inerror" class="warning" hidden></p><div class="bar end"><button type="button" class="secondary" id="incancel">Cancel</button><button type="submit">Save</button></div></form></dialog>
+<dialog id="datesdialog"><form id="datesform" method="dialog"><h2 id="datestitle">Inspection dates</h2><p>Copy these from the council’s notice of public rights. Leave both dates empty to go back to the legal deadline.</p>
+<div class="bar low"><div><label class="field" for="dateopens">Opens</label><input id="dateopens" type="date"></div><div><label class="field" for="datecloses">Closes</label><input id="datecloses" type="date"></div></div><label class="field" for="datesource" style="margin-top:8px">Where you found them</label><input id="datesource" type="text" maxlength="1000">
+<p id="dateserror" class="warning" hidden></p><div class="bar end"><button type="button" class="secondary" id="datescancel">Cancel</button><button type="submit">Save</button></div></form></dialog>
+<dialog id="letterdialog" style="max-width:820px"><h2 id="lettertitle">Your request</h2><p>Check it, fill in the parts in square brackets and send it yourself. The app sends nothing.</p><textarea id="lettertext" rows="18" style="width:100%"></textarea><p id="letterstate" role="status"></p>
+<div class="bar end"><button type="button" class="secondary" id="letterclose">Close</button><button type="button" class="secondary" id="letterasked">Mark these as asked for</button><button type="button" id="lettercopy">Copy the text</button></div></dialog>
 <dialog id="memberdialog"><form id="memberform" method="dialog"><h2 id="membertitle">Add a change</h2>
 <label class="field" for="membername">Name</label><input id="membername" type="text" required maxlength="120">
 <div id="memberwardbox"><label class="field" for="memberward" style="margin-top:8px">Ward (optional)</label><input id="memberward" type="text" maxlength="200"></div>
@@ -735,6 +808,64 @@ let offset=0,total=0,searchResults=[],searchSeq=0;
 // The filters only fit papers, so while any is set the other kinds of result are put away rather than left looking unfiltered.
 function narrowing(){const c=everywhere()?[]:searchPicker.get(),f=$('searchfrom').value,t=$('searchto').value;
   return[c.length?(c.length>3?c.length+' committees':c.map(x=>x||'committee unknown').join(', ')):'',f?'from '+ukDay(f):'',t?'up to '+ukDay(t):'',$('issues').checked?'needing attention':''].filter(Boolean)}
+const INSTATES={wanted:'To ask for',asked:'Asked for',received:'Received',refused:'Refused or held back',dropped:'Dropped'};
+let inspectData=null,inspectItem=null,inspectYear='',inspectFrom=null;
+$('instatus').replaceChildren(...Object.entries(INSTATES).map(([k,v])=>new Option(v,k)));
+async function loadInspect(){
+  if(!council())return;const key=council();let d;try{d=await get('/api/inspection',{})}catch(e){$('inspectstate').textContent=e.message;return}if(key!==council())return;
+  inspectData=d;const n=d.items.filter(i=>i.status==='wanted').length;$('inspectstate').textContent=d.items.length?plural(d.items.length,'item')+' on your list, '+n+' still to ask for.':'Nothing on your list yet. Add an item here, or use “Ask to inspect” in a payment search or a topic report.';$('inspectcsv').hidden=!d.items.length;
+  $('inspectlist').replaceChildren(...d.years.map(y=>{const box=el('div',undefined,'panel'),items=d.items.filter(i=>i.year===y.year),left=items.filter(i=>i.status==='wanted').length;box.append(el('h2','Accounts for '+y.year));
+    const when=y.state==='closed'?'The inspection period for this year has closed'+(y.known?' ('+day(y.opens)+' to '+day(y.closes)+').':'. By law it had to start by '+day(y.opens)+'.')+(items.length?' Ask for these with a freedom of information request instead.':''):
+      y.state==='open'?'Open now, until '+day(y.closes)+'.':y.known?'Opens '+day(y.opens)+' and closes '+day(y.closes)+'.':y.state==='due'?'The council must open these accounts by '+day(y.opens)+'. Look for its notice of public rights now.':'The council must open these accounts by '+day(y.opens)+', and can open them sooner once the year ends.';
+    box.append(el('p',when,y.state==='open'?'warning':'muted'));const bar=el('div',undefined,'bar');bar.append(button(y.known?'Change the dates':'Enter the council’s dates',()=>openDates(y),'secondary'));if(left&&y.state!=='closed')bar.append(button('Write the request ('+left+')',()=>openLetter(y.year),''));box.append(bar);
+    for(const i of items){const row=el('div',undefined,'paper decision'),b=el('div');b.append(el('div',i.title,'title'),el('div',[INSTATES[i.status],i.supplier,i.amount,i.day?ukDay(i.day):''].filter(Boolean).join(' · '),'muted'));if(i.ask)b.append(el('p','Ask for: '+i.ask));if(i.why)b.append(el('p','Why: '+i.why,'muted'));if(i.answer)b.append(el('p','What came back: '+i.answer));
+      if(i.source||i.url){const s=el('p','Found in: ','muted');s.append(i.url?link(i.source||i.url,i.url):i.source);b.append(s)}
+      const acts=el('div',undefined,'bar');acts.append(button('Change',()=>openInspect(i)),button('Remove',sure('Remove “'+i.title+'” from the list? This cannot be undone.',async()=>{await post('inspection',{what:'delete',id:i.id});await loadInspect()})));b.append(acts);row.append(b);box.append(row)}
+    if(!items.length)box.append(el('p','Nothing listed for this year.','muted'));return box}))}
+function financialYear(d){const y=+d.slice(0,4)-(+d.slice(5,7)<4);return y+'/'+String((y+1)%100).padStart(2,'0')}
+function openInspect(i={},from=null){inspectItem=i;inspectFrom=from;$('inspecttitle').textContent=i.id?'Change an item':'Add an item';$('inerror').hidden=true;
+  for(const[k,f]of Object.entries({inname:'title',inask:'ask',inyear:'year',inday:'day',inamount:'amount',insupplier:'supplier',inwhy:'why',insource:'source',inurl:'url',inanswer:'answer'}))$(k).value=i[f]||'';
+  $('inyear').value=i.year||financialYear(i.day||new Date().toLocaleDateString('en-CA'));$('instatus').value=i.status||'wanted';$('inspectdialog').showModal()}
+$('inday').onchange=()=>{if($('inday').value)$('inyear').value=financialYear($('inday').value)};
+$('inspectadd').onclick=()=>openInspect();$('incancel').onclick=()=>$('inspectdialog').close();
+$('inspectform').onsubmit=async e=>{e.preventDefault();try{const r=await post('inspection',{what:'save',id:inspectItem.id,title:$('inname').value,ask:$('inask').value,year:$('inyear').value,day:$('inday').value,amount:$('inamount').value,supplier:$('insupplier').value,why:$('inwhy').value,source:$('insource').value,url:$('inurl').value,status:$('instatus').value,answer:$('inanswer').value});
+  $('inspectdialog').close();if(inspectFrom)inspectFrom.textContent=r.added?'Added to your list':'Already on your list';if(at('accounts/inspect'))loadInspect()}catch(x){$('inerror').textContent=x.message;$('inerror').hidden=false}};
+function openDates(y){inspectYear=y.year;$('datestitle').textContent='Inspection dates for '+y.year;$('dateopens').value=y.known?y.opens:'';$('datecloses').value=y.known?y.closes:'';$('datesource').value=y.source;$('dateserror').hidden=true;$('datesdialog').showModal()}
+$('datescancel').onclick=()=>$('datesdialog').close();
+$('datesform').onsubmit=async e=>{e.preventDefault();try{await post('inspection',{what:'dates',year:inspectYear,opens:$('dateopens').value,closes:$('datecloses').value,source:$('datesource').value});$('datesdialog').close();loadInspect()}catch(x){$('dateserror').textContent=x.message;$('dateserror').hidden=false}};
+async function openLetter(year){inspectYear=year;try{const d=await get('/api/inspection',{letter:year});$('lettertitle').textContent='Your request for '+year;$('lettertext').value=d.text;$('letterstate').textContent='';$('letterdialog').showModal()}catch(e){$('inspectstate').textContent=e.message}}
+$('letterclose').onclick=()=>$('letterdialog').close();$('lettercopy').onclick=async()=>{try{await navigator.clipboard.writeText($('lettertext').value);$('letterstate').textContent='Copied.'}catch(e){$('lettertext').select();$('letterstate').textContent='Press Ctrl+C to copy the selected text.'}};
+$('letterasked').onclick=async()=>{try{for(const i of inspectData.items.filter(i=>i.year===inspectYear&&i.status==='wanted'))await post('inspection',{what:'save',...i,status:'asked'});$('letterdialog').close();loadInspect()}catch(e){$('letterstate').textContent=e.message}};
+$('inspectcsv').onclick=()=>saveCsv('Accounts to inspect.csv',['Year','Item','Documents to ask for','Supplier','Amount','Date','Status','What came back','Why','Found in','Web address'],inspectData.items.map(i=>[i.year,i.title,i.ask,i.supplier,i.amount,i.day,INSTATES[i.status],i.answer,i.why,i.source,i.url]));
+const pounds=p=>(p<0?'-':'')+'£'+(Math.abs(p)/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+$('payform').onsubmit=async e=>{e.preventDefault();const key=council(),q=$('payq').value.trim();if(!q){$('paystate').textContent='Type a supplier, service, project or transaction number.';return}$('paystate').textContent='Searching…';
+  try{const d=await get('/api/payments',{q,from:$('payfrom').value,to:$('payto').value});if(key!==council())return;$('paystate').textContent=d.total?plural(d.total,'payment line')+', '+pounds(d.pence)+' in all.'+(d.total>d.rows.length?' The latest '+d.rows.length+' are shown.':''):'No payments match. Check which files you hold below.';
+    const t=el('table'),h=el('tr');for(const x of['Date','Supplier','Amount','Described as',''])h.append(el('th',x));t.append(h);
+    for(const p of d.rows){const r=el('tr'),about=[p.service,p.project,p.kind].filter(Boolean).filter((x,n,a)=>a.indexOf(x)===n).join(' / '),c=el('td'),b=button('Ask to inspect',()=>openInspect({title:'Payment to '+p.supplier,supplier:p.supplier,amount:pounds(p.pence),day:p.day,source:(p.tx?'Transaction '+p.tx+', ':'')+(p.card?'purchase card spending':'spending over £500')+', '+about,ask:'the invoice, the purchase order, the contract or order it was made under, and the record of who approved it'},b));c.append(b);r.append(el('td',ukDay(p.day)),el('td',p.supplier+(p.card?' (purchase card)':'')),el('td',pounds(p.pence)),el('td',about),c);t.append(r)}
+    $('paylist').replaceChildren(...(d.rows.length?[t]:[]))}catch(x){$('paystate').textContent=x.message}};
+let reportFor='',spendTimer=0;
+async function loadReport(){
+  if(!council())return;const key=council();clearTimeout(spendTimer);
+  if(reportFor&&reportFor!==key){reportFor='';$('reportframe').hidden=$('reporttools').hidden=true;$('reportstate').textContent=''}
+  try{const d=await get('/api/spending',{});if(key!==council())return;
+    $('spendheld').textContent=d.held.length?'You hold '+d.held.map(h=>plural(h.n,'payment line')+(h.card?' on purchase cards':' over £500')+' from '+plural(h.files,'file')+', '+ukDay(h.first)+' to '+ukDay(h.last)).join('; ')+'.':'No payments have been added yet, so reports will say that payments were not checked.';
+    $('spendcollect').hidden=!d.pages.length;$('spendcollect').disabled=d.job.running;if(d.job.text)$('spendstate').textContent=d.job.text;
+    if(d.job.running&&(at('search/report')||at('accounts/payments')))spendTimer=setTimeout(loadReport,2000)}catch(e){$('spendstate').textContent=e.message}}
+$('spendcollect').onclick=async()=>{$('spendcollect').disabled=true;$('spendstate').textContent='Looking for the files…';try{await post('spending/collect',{});loadReport()}catch(e){$('spendstate').textContent=e.message;$('spendcollect').disabled=false}};
+$('spendadd').onclick=()=>$('spendfile').click();
+$('spendfile').onchange=async()=>{const files=[...$('spendfile').files],said=[],key=council();
+  for(const f of files){$('spendstate').textContent='Reading '+f.name+'…';
+    try{const r=await fetch('/api/spending/file',{method:'POST',headers:{'X-Archive-Token':TOKEN,'X-Council':key,'X-File-Name':encodeURIComponent(f.name)},body:f}),d=await r.json();if(!r.ok)throw Error(d.error);said.push(f.name+': '+plural(d.added,'payment line')+' added'+(d.repeated?', '+d.repeated.toLocaleString('en-GB')+' already held':'')+'.')}catch(e){said.push(f.name+': '+e.message)}}
+  $('spendfile').value='';await loadReport();$('spendstate').textContent=said.join(' ')};
+$('reportform').onsubmit=async e=>{e.preventDefault();const key=council(),q=$('reportq').value.trim();if(!key)return;if(!q){$('reportstate').textContent='Type a topic first.';$('reportq').focus();return}
+  const params={council:key,q,from:$('reportfrom').value,to:$('reportto').value},where='/api/report?'+new URLSearchParams(params),b=$('reportmake'),frame=$('reportframe');
+  b.disabled=true;$('reportstate').textContent='Putting the report together…';
+  try{const r=await fetch(where);if(!r.ok)throw Error((await r.json()).error);const page=await r.text();if(key!==council())return;
+    frame.onload=()=>{frame.style.height=frame.contentDocument.documentElement.scrollHeight+24+'px';frame.contentDocument.body.classList.add('live');
+      for(const b of frame.contentDocument.querySelectorAll('button.add'))b.onclick=()=>openInspect({...b.dataset},b)};frame.srcdoc=page;frame.hidden=$('reporttools').hidden=false;reportFor=key;
+    $('reporttab').href=where;$('reportsave').href=where+'&save=1';$('reportstate').textContent='The report on “'+q+'” is below.'}
+  catch(x){$('reportstate').textContent=x.message}finally{b.disabled=false}};
+$('reportprint').onclick=()=>$('reportframe').contentWindow.print();
 function searchPanes(){if(view!=='search')return;const n=narrowing(),only=tab==='all'&&n.length>0,mg=anyModernGov();
   $('searchallrow').hidden=!several();$('searchcommittees').hidden=everywhere();
   $('searchdecisions').hidden=tab==='papers'||only||!mg;if(only||tab!=='all')$('cresults').hidden=true;
@@ -1037,6 +1168,49 @@ $('memberform').onsubmit=async e=>{e.preventDefault();try{await changeMember({wh
 $('membercsv').onclick=()=>saveCsv(council()+'-councillors',['Name','Other names','Ward','Party','Current councillor','Changed party','Party history','Check','Printed in papers','Your entries','List source'],
   membersShown.map(r=>[r.name,r.also.join('; '),r.ward,r.party,r.current?'yes':'no',r.moved?'yes':'',memberHistory(r).join('; '),r.unsteady?'sources go back and forth':'',r.printed.map(t=>t.party+' '+t.first+' to '+t.last+' ('+t.docs+' papers)').join('; '),r.changes.map(c=>c.party+' from '+c.day+', '+c.source).join('; '),r.years.length?'Open Council Data UK yearly lists':'']));
 
+// ---------- WHO DECIDED? ----------
+let whoData=null,whoAt=1,whoKey=null,whoSeq=0;
+const whoName=c=>(whoData.categories.find(x=>x[0]===c)||['',''])[1];
+const whoItem=()=>whoData.items.find(x=>x.place===whoAt);
+async function loadWho(){
+  if(!council())return;const key=council(),seq=++whoSeq;if(whoKey!==key){$('whocard').hidden=true;$('whostart').hidden=true;$('whostate').textContent='Looking…';whoData=null}
+  try{const d=await get('/api/who',{});if(key!==council()||seq!==whoSeq)return;const fresh=whoKey!==key||!whoData||!whoData.sample||!d.sample||whoData.sample.id!==d.sample.id;whoData=d;whoKey=key;
+    const s=d.sample,v=d.available;$('whocard').hidden=!s;$('whostart').hidden=!!s;$('whokeep').hidden=true;
+    if(!s){$('whofrom').value=d.start.split('-').reverse().join('/');$('whoto').value='';$('whostate').textContent=v.officer&&v.committee?'Your archive has '+plural(v.officer,'officer notice')+' and '+plural(v.committee,'committee item')+' from '+ukDay(d.start)+' to today.':'A sample needs both officer notices and committee items. This archive has '+plural(v.officer,'officer notice')+' and '+plural(v.committee,'committee item')+' for these dates. Use Read the register and Forthcoming first.';return}
+    $('whostate').textContent='Drawn '+ukDay(s.drawn.slice(0,10))+' from '+plural(s.officer_total,'officer notice')+' and '+plural(s.committee_total,'committee item')+', '+ukDay(s.date_from)+' to '+ukDay(s.date_to)+'. Sample number '+s.seed+'.';
+    if(fresh){const n=d.items.find(x=>!x.answer);whoAt=n?n.place:1;$('wholast').textContent=''}drawWho()}
+  catch(e){if(key===council())$('whostate').textContent=e.message}}
+function drawWho(){
+  const r=whoItem(),box=$('whoitem'),f=r.facts,hide=$('whohide').checked&&!r.answer,done=whoData.results.answered;
+  $('whoprogress').textContent='Decision '+r.place+' of '+whoData.items.length+' ('+done+' answered)';
+  const title=el('div',undefined,'title');title.append(r.url?link(r.title,r.url):r.title,' ',el('span',r.kind==='officer'?'Officer notice':'Committee item','pill upcoming'));
+  if((f.key||'').toLowerCase()==='yes')title.append(' ',el('span','Key decision','pill new'));
+  const facts=[r.who,ukDay(r.day)];if(r.kind==='officer'){if(f.gap!==null&&f.gap!==undefined)facts.push(f.gap===0?'published the same day':f.gap>0?'published '+plural(f.gap,'day')+' later':'published '+plural(-f.gap,'day')+' before its stated date');facts.push(f.attached?plural(f.attached,'document')+' attached':'no document attached in this archive')}else{if(f.status)facts.push('council’s outcome: '+f.status);if(f.restriction&&f.restriction!=='Open')facts.push(f.restriction)}
+  box.replaceChildren(title,el('div',facts.filter(Boolean).join(' · '),'meta'));
+  if(!hide){const p=el('p');p.append(el('b','Suggestion: '+whoName(r.suggested)+'. '),r.why);box.append(p);if(r.words)box.append(el('p',r.words,'excerpt'))}
+  if(r.text&&r.text!==r.words){const more=el('details',undefined,'more');more.append(el('summary',r.kind==='officer'?'Read the whole notice':'Read this part of the minutes'),el('p',r.text,'excerpt'));more.open=hide||!r.words;box.append(more)}
+  if(r.doc){const p=el('p');p.append(link('Open the minutes at page '+r.doc.page,pdfUrl(r.doc.id,r.doc.page)));box.append(p)}
+  const chosen=r.answer||(hide?'':r.suggested);$('whochoices').replaceChildren(...whoData.categories.filter(c=>r.kind==='committee'?!c[0].startsWith('officer'):c[0]!=='committee'&&c[0]!=='not_taken').map(([c,name])=>{const l=el('label',undefined,'bar'),i=el('input');l.style.margin='4px 0';i.type='radio';i.name='who';i.value=c;i.checked=c===chosen;l.append(i,' '+name);return l}));
+  $('whonote').value=r.note;$('whoerror').hidden=true;$('whoprev').disabled=r.place===1;$('whonext').disabled=r.place===whoData.items.length;$('whotodo').disabled=done===whoData.items.length;drawWhoResults()}
+function drawWhoResults(){
+  const r=whoData.results,k=r.kinds,enough=x=>x.answered>=10,cell=(x,c)=>{const n=x.counts[c];return n.n+(enough(x)?' (about '+n.low.toLocaleString()+' to '+n.high.toLocaleString()+' in all)':'')};
+  $('whoresults').textContent=r.answered?'You have answered '+k.officer.answered+' of '+k.officer.of+' officer notices and '+k.committee.answered+' of '+k.committee.of+' committee items. '+(enough(k.officer)||enough(k.committee)?'The ranges are estimates for the whole list at 95% confidence, and they narrow as you answer more.':'Estimates for the whole list appear after 10 answers of each kind.')+' Answer them in order, so that a part-finished sample is still a random one.':'Nothing answered yet.';
+  const t=el('table'),h=el('tr');for(const x of['Who decided',plural(k.officer.total,'officer notice'),plural(k.committee.total,'committee item')])h.append(el('th',x));t.append(h);
+  for(const[c,name]of whoData.categories){const tr=el('tr');tr.append(el('td',name),el('td',c==='committee'||c==='not_taken'?'–':cell(k.officer,c)),el('td',c.startsWith('officer')?'–':cell(k.committee,c)));t.append(tr)}
+  $('whotable').replaceChildren(...(r.answered?[t]:[]));
+  $('whoagree').textContent=r.answered?'You agreed with the app’s suggestion '+r.agreed+' times out of '+r.answered+' ('+k.officer.agreed+' of '+k.officer.answered+' officer notices, '+k.committee.agreed+' of '+k.committee.answered+' committee items).'+(r.checks.some(x=>x.agreed<x.n)?' Where you disagreed, it had suggested: '+r.checks.filter(x=>x.agreed<x.n).map(x=>whoName(x.suggested)+', '+(x.n-x.agreed)+' of '+x.n).join('; ')+'.':''):''}
+function whoGo(n){whoAt=Math.max(1,Math.min(whoData.items.length,n));$('wholast').textContent='';drawWho()}
+function whoUnanswered(){const l=whoData.items,n=l.find(x=>!x.answer&&x.place>whoAt)||l.find(x=>!x.answer);return n?n.place:whoAt}
+$('whoprev').onclick=()=>whoGo(whoAt-1);$('whonext').onclick=()=>whoGo(whoAt+1);$('whotodo').onclick=()=>whoGo(whoUnanswered());$('whohide').onchange=drawWho;
+$('whodraw').onclick=async()=>{const b=$('whodraw');b.disabled=true;$('whostate').textContent='Drawing the sample…';let wrong='';try{await post('who',{what:'draw',start:$('whofrom').value,end:$('whoto').value})}catch(e){wrong=e.message}b.disabled=false;if(wrong)$('whostate').textContent=wrong;else await loadWho()};
+$('whoagain').onclick=()=>{if(!confirm('Draw a new sample? Your answers to this one stay on your computer, but the app will show the new sample. Save the .csv first if you want to keep using them.'))return;$('whocard').hidden=true;$('whostart').hidden=false;$('whokeep').hidden=false;$('whofrom').value=whoData.start.split('-').reverse().join('/');$('whoto').value=''};
+$('whokeep').onclick=loadWho;
+$('whoform').onsubmit=async e=>{e.preventDefault();const r=whoItem(),c=document.querySelector('#whochoices input:checked');if(!c){$('whoerror').textContent='Choose an answer. If the papers do not say, choose “Cannot tell from the papers”.';$('whoerror').hidden=false;return}
+  try{await post('who',{what:'answer',sample:whoData.sample.id,place:r.place,category:c.value,suggested:r.suggested,note:$('whonote').value});const said='Saved “'+whoName(c.value)+'” for decision '+r.place+'.'+(c.value===r.suggested?' The app suggested the same.':' The app had suggested “'+whoName(r.suggested)+'”.');await loadWho();whoAt=whoUnanswered();drawWho();$('wholast').textContent=said;$('whoprogress').scrollIntoView({block:'nearest'})}
+  catch(x){$('whoerror').textContent=x.message;$('whoerror').hidden=false}};
+$('whocsv').onclick=()=>saveCsv(council()+'-who-decided',['Number','List','Council reference','Title','Decision maker or committee','Date','Your answer','App suggestion when answered','App suggestion now','Why the app suggested it','Council words','Your note','Key decision','Days to publish','Outcome listed by council','Link','Sample number','Sample dates'],
+  whoData.items.map(r=>[r.place,r.kind==='officer'?'Officer notice':'Committee item',r.ref,r.title,r.who,r.day,whoName(r.answer),whoName(r.was_suggested),whoName(r.suggested),r.why,r.words,r.note,r.facts.key||'',r.facts.gap??'',r.facts.status||'',r.url,whoData.sample.seed,whoData.sample.date_from+' to '+whoData.sample.date_to]));
+
 let decisionsShown=[],decisionSeq=0;
 function ukDay(s){return s&&/^\d{4}-\d{2}-\d{2}$/.test(s)?day(s):(s||'')}
 function decisionRow(r){
@@ -1238,10 +1412,11 @@ const SECTIONS={
   todo:['To do',[['next','What to do next'],['finds','New finds']]],
   meetings:['Meetings',[['needs','Needs collecting'],['soon','Not due yet'],['done','Done'],['all','All meetings']]],
   papers:['Papers',[['new','New'],['late','Late and removed'],['add','Add downloaded papers']]],
-  decisions:['Decisions',[['all','All notices'],['forthcoming','Forthcoming'],['gone','No longer listed'],['late','Published late'],['register','Read the register']]],
+  decisions:['Decisions',[['all','All notices'],['forthcoming','Forthcoming'],['gone','No longer listed'],['late','Published late'],['register','Read the register'],['who','Who decided?']]],
   contracts:['Contracts',[['open','Open tenders'],['awarded','Awarded and changed'],['planned','Planned'],['all','All contracts']]],
+  accounts:['Accounts',[['inspect','To inspect'],['payments','Payments']]],
   people:['People',[['list','People you follow'],['suggested','Suggested'],['signs','Signs of a move'],['councillors','Councillors']]],
-  search:['Search',[['all','Everything'],['papers','Papers'],['decisions','Decisions']]],
+  search:['Search',[['all','Everything'],['papers','Papers'],['decisions','Decisions'],['report','Topic report']]],
   tools:['Tools',[['setup','Set-up'],['problems','Problems'],['upkeep','Upkeep'],['history','History']]]};
 function at(place){return view+'/'+tab===place}
 function tabsFor(v){return SECTIONS[v][1].filter(([t])=>!(v==='search'&&t==='decisions'&&status0.system&&!anyModernGov()))}
@@ -1258,7 +1433,7 @@ function show(v,t,{keep=false}={}){
   const place='#'+v+'/'+t;if(!keep&&location.hash!==place)history.pushState(null,'',place);if(moved)window.scrollTo(0,0);
   return loadView()}
 function loadView(){
-  const what={todo:loadTodo,meetings:tab==='all'?loadAllMeetings:loadCoverage,papers:{new:loadNews,late:()=>{loadLate();loadRemoved()},add:loadInbox}[tab],decisions:tab==='forthcoming'?loadPlans:loadDecisions,contracts:loadContracts,people:{list:loadPeople,suggested:loadSuggested,signs:loadSigns,councillors:loadMembers}[tab],search:runSearch,
+  const what={todo:loadTodo,meetings:tab==='all'?loadAllMeetings:loadCoverage,papers:{new:loadNews,late:()=>{loadLate();loadRemoved()},add:loadInbox}[tab],decisions:tab==='forthcoming'?loadPlans:tab==='who'?loadWho:loadDecisions,contracts:loadContracts,accounts:tab==='inspect'?loadInspect:loadReport,people:{list:loadPeople,suggested:loadSuggested,signs:loadSigns,councillors:loadMembers}[tab],search:tab==='report'?loadReport:runSearch,
     tools:{setup:loadMail,problems:loadProblems,upkeep:refreshOCR,history:()=>{loadRuns();loadReplacements()}}[tab]}[view];
   return what&&what()}
 function fromAddress(){const[v,t]=location.hash.slice(1).split('/');show(v,t,{keep:true})}

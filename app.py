@@ -1,5 +1,5 @@
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-from urllib.parse import urlparse, parse_qs, quote
+from urllib.parse import urlparse, parse_qs, quote, unquote
 from pathlib import Path
 import argparse, json, os, secrets, sys, threading, webbrowser, shutil, re, time
 from datetime import datetime, date, timedelta
@@ -43,6 +43,7 @@ LABELS={'alerts':'Reading council email alerts','inbox':'Filing papers you downl
 
 # Find a Tender is a separate website and a full read takes hours, so it runs beside the other jobs, not in their queue.
 tenders={'running':False,'text':'','progress':{}}
+spendstate={'running':False,'council':'','text':''}
 tenders_stop=threading.Event()
 
 def read_contracts(days,auto=False):
@@ -55,6 +56,22 @@ def read_contracts(days,auto=False):
         try:text={'stopped':'Stopped. What was read is saved; reading again carries on from there.'}.get(contracts.read(list(archives.values()),log,show,tenders_stop.is_set,days,auto),'')
         except Exception as e:text=str(e);log('Find a Tender: '+text)
         with lock:tenders.update(running=False,text=text)
+    threading.Thread(target=run,daemon=True).start()
+
+def read_spending(key):
+    """Collect the council's published payment files in the background."""
+    import spending
+    with lock:
+        if spendstate['running']:raise ValueError('The spending files are already being read.')
+        spendstate.update(running=True,council=key,text='Looking for the files…')
+    def show(i,n,label):
+        with lock:spendstate['text']=f'Reading file {i+1} of {n}: {label}'
+    def run():
+        try:
+            r=spending.collect(archives[key],spending.pages(profiles[key]),show);text=f"Read {r['read']} new files and added {r['added']:,} payment lines. The council lists {r['listed']} files."
+            if r['failed']:text+=f" {len(r['failed'])} could not be read: "+', '.join(x['name'] for x in r['failed'][:6])+'. Try again later.'
+        except Exception as e:text=str(e)
+        with lock:spendstate.update(running=False,text=text)
     threading.Thread(target=run,daemon=True).start()
 
 def progress(info):
@@ -338,6 +355,27 @@ class Handler(BaseHTTPRequestHandler):
                 for name,days in (('month',30),('quarter',91),('year',contracts.DAYS)):
                     left=contracts.missing_days(a,days);out[name]=dict(zip(('minutes','mb'),contracts.estimate(left)),days=len(left))
                 self.respond(out)
+            elif p.path=='/api/inspection':
+                import inspection
+                if one('letter'):self.respond({'text':inspection.letter(people_store(),key,profiles[key]['name'],one('letter'))})
+                else:self.respond(inspection.show(people_store(),key))
+            elif p.path=='/api/payments':
+                import spending
+                self.respond(spending.search(a,one('q'),one('from'),one('to'),max(1,min(5000,int(one('limit','200'))))))
+            elif p.path=='/api/spending':
+                import spending
+                with lock:job=dict(spendstate) if spendstate['council'] in ('',key) else dict(running=False,text='')
+                self.respond(dict(held=spending.summary(a),pages=list(spending.pages(profiles[key])),job=job))
+            elif p.path=='/api/report':
+                import reports
+                saving=one('save')=='1';page=reports.make(people_store(),a,key,profiles[key]['name'],one('q'),one('from'),one('to'),local=not saving).encode()
+                self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(page)));self.send_header('Cache-Control','no-store')
+                self.send_header('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'")
+                if saving:self.send_header('Content-Disposition',disposition(clean(reports.terms(one('q'))[0])[:80]+' report '+date.today().isoformat()+'.html',True))
+                self.end_headers();self.wfile.write(page)
+            elif p.path=='/api/who':
+                import whodecided
+                self.respond(whodecided.show(people_store(),a,key))
             elif p.path.startswith('/api/people'):
                 import people
                 store=people_store()
@@ -405,6 +443,14 @@ class Handler(BaseHTTPRequestHandler):
                     return self.respond({'error':'The Chrome button does not match this copy of the app. Open Tools › Set-up in the app and follow “Chrome button” to load it again.'},403)
                 if length>400_000_000:raise ValueError('That file is too large.')
                 return self.respond(browser_step(action.removeprefix('browser/'),json.loads(self.rfile.read(length) or b'{}')))
+            if action=='spending/file':
+                # One spreadsheet, sent as it is.
+                if self.headers.get('X-Archive-Token')!=TOKEN:return self.respond({'error':'Refresh the page before trying again.'},403)
+                if length>60_000_000:raise ValueError('That file is too large.')
+                import spending
+                a=archives.get(self.headers.get('X-Council',''))
+                if not a:raise ValueError('Choose a council first.')
+                return self.respond(spending.add(a,self.rfile.read(length),unquote(self.headers.get('X-File-Name','file'))[:200]))
             if length>2_000_000:raise ValueError('Request too large.')
             body=self.rfile.read(length)
             # ZIP downloads are posted as a form so the browser saves the file itself, however large.
@@ -454,6 +500,24 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_header('Content-Length',str(size));self.end_headers()
                     shutil.copyfileobj(tmp,self.wfile)
                 return
+            if action=='spending/collect':
+                import spending
+                key=data.get('council','')
+                if key not in archives:raise ValueError('Choose a council first.')
+                if not spending.pages(profiles[key]):raise ValueError('The app does not know where this council lists its spending. Add its files yourself.')
+                read_spending(key);return self.respond({'ok':True})
+            if action=='inspection':
+                import inspection
+                council=data.get('council','')
+                if council not in archives:raise ValueError('Choose a council first.')
+                store=people_store();keep_people()
+                return self.respond(inspection.change(store,council,data))
+            if action=='who':
+                import whodecided
+                council=data.get('council','')
+                if council not in archives:raise ValueError('Choose a council first.')
+                store=people_store();keep_people()
+                return self.respond({'sample':whodecided.change(store,archives[council],council,data)})
             if action=='people':
                 import people
                 store=people_store();keep_people()

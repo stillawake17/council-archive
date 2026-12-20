@@ -4,7 +4,7 @@ A local browser app for downloading council papers, searching inside PDFs and re
 
 ## Finding your way around
 
-The menu on the left has eight sections. Each section's options run across the top of the main screen. Numbers in the menu show what is waiting. While the app is working, a strip at the top shows progress and a **Stop** button. The foot of the menu shows when you last checked.
+The menu on the left has nine sections. Each section's options run across the top of the main screen. Numbers in the menu show what is waiting. While the app is working, a strip at the top shows progress and a **Stop** button. The foot of the menu shows when you last checked.
 
 **To do** opens first. **What to do next** lists the jobs waiting, in order: meetings to collect, the decisions register to read, downloaded papers to file and new papers to save. A job disappears when it is done. The register is suggested again after three days, or sooner if notices are waiting to be read. **New finds** shows what turned up in the last seven days.
 
@@ -23,6 +23,8 @@ The menu on the left has eight sections. Each section's options run across the t
 **Decisions** (ModernGov councils only) follows the council's register of decisions taken by officers under delegated powers. See [Officer decisions](#officer-decisions) below. **Forthcoming** shows what the council plans to decide and when: see [Forthcoming decisions](#forthcoming-decisions).
 
 **Contracts** shows the council's tenders and contracts from the government's Find a Tender site: see [Contracts](#contracts).
+
+**Accounts** holds your list of documents to ask for when the accounts are open for inspection, and a search over the council's payments: see [Accounts](#accounts).
 
 **People** keeps track of senior officers and where they move to: see [People](#people).
 
@@ -113,6 +115,45 @@ Once you have checked officer decisions once, automatic checks include them. Unt
 None of these flags proves a rule was broken. The law asks for officer decision records to be made available, but the timing rules depend on the kind of decision and on your council's constitution.
 
 Not every ModernGov council publishes an officer decisions register. If yours does not, the check says so and records nothing. The register's address and layout were checked for Bristol only.
+
+## Who decided?
+
+**Decisions → Who decided?** helps you estimate how many decisions councillors make, how many officers make, and how many go through both.
+
+1. Read the register and the forward plans first, so the app has both lists.
+2. Choose the dates and click **Draw a sample**. The app picks 50 officer notices and 50 committee items at random.
+3. For each one, read the council's words and choose who decided. The app suggests an answer, but only yours counts. Tick **Hide the suggestion until I answer** if you want to judge it unaided.
+4. The table shows your counts, with a range for the whole list once you have answered 10 of each kind. It also shows how often you agreed with the app.
+
+Your answers are saved as you go, so you can stop at any time. **Save sample and answers (.csv)** keeps a copy you can publish or share for checking.
+
+The results cover only published officer notices and items in committee forward plans. Most planning applications, licensing and unpublished day-to-day decisions are in neither list, so do not describe the results as covering every decision the council makes.
+
+## Topic reports
+
+**Search → Topic report** puts everything your archive holds on one topic into a single report. Type a name, with any other names for it after commas, such as `Bottle Yard, TBY2`. You can also choose dates.
+
+Every report has the same 14 sections in the same order, so you can compare one with another. An empty section says that nothing was found.
+
+- The passages are copied from the council's documents and numbered to their source. The app does not write a summary. Read the source before you quote anything.
+- **Who heard about it** shows each committee, and each officer post that issued a notice, on its own line. A mark for a meeting means the topic was in its papers, not that councillors discussed it.
+- **Who decided** quotes each committee resolution and officer notice, and any wording that says who gave the authority. The app labels each outcome by its wording, and the label can be wrong.
+- **Where the decisions came from** lists the "Proposal origin" printed on committee reports, and points out wording that may show a decision was already well advanced. These are prompts to read the paper, not evidence of intent.
+- **Payments** includes only payments whose own description names the topic.
+
+**Print or save as PDF** and **Save the report** keep a copy. A saved report links to the council's website, not to your own files.
+
+## Accounts
+
+**Payments** searches the council's published payments. For Bristol, click **Get the council's spending files** to collect every monthly file of spending over £500 since January 2020 and the purchase card files. The first time takes about five minutes; after that only new files are read. For other councils, save the files from the council's website and click **Add files you have saved**. The app reads .csv and .xlsx files that have a date, an amount and a supplier. A payment you already hold is not added twice. If the council publishes a corrected file, changed payments are added beside the originals.
+
+**To inspect** is your list for the yearly inspection of accounts. Click **Ask to inspect** beside a payment, or beside a payment, contract or officer notice in a topic report, or add an item yourself. The app works out the financial year from the date. Check it: a contract signed in one year may be paid for in the next.
+
+Anyone with an interest, and any journalist, can inspect the records for the year being audited, for one period of 30 working days. For the accounts of 2024/25 to 2027/28, larger councils must start that period on or before the first working day of July. The council publishes a notice with the dates. Enter them when you see it, because the app does not look for it.
+
+**Write the request** turns the items still to ask for into a letter. Fill in the parts in square brackets and send it yourself. Your own note on why you want something is left out. For years whose inspection has closed, use a freedom of information request.
+
+The list is kept in people.sqlite3 with your other notes, and the payments in spending.sqlite3 beside the search database.
 
 ## Forthcoming decisions
 
