@@ -297,6 +297,10 @@ class Handler(BaseHTTPRequestHandler):
                     auto_check_hours=profiles[key].get('auto_check_hours',0),auto_download=profiles[key].get('auto_download',True),
                     watch=profiles[key].get('watch',[]),system=a.profile.get('system',''),auto_decisions=profiles[key].get('auto_decisions',True))
                 self.respond(result)
+            elif one('everywhere')=='1' and p.path in ('/api/search','/api/decisions','/api/plans','/api/contracts'):
+                import across
+                if p.path=='/api/search':self.respond(across.papers(profiles,archives,one('q'),max(0,int(one('offset','0'))),one('issues')=='1',one('date_from'),one('date_to'),one('sort','relevance')))
+                else:self.respond(getattr(across,p.path[5:])(profiles,archives,one('q'),max(1,min(1000,int(one('limit','200'))))))
             elif p.path=='/api/search':self.respond(a.search(one('q'),q.get('committee',[]),max(0,int(one('offset','0'))),one('issues')=='1',one('date_from'),one('date_to'),one('sort','relevance')))
             elif p.path=='/api/committees':self.respond(a.committees())
             elif p.path=='/api/meetings':self.respond(a.meetings(q.get('committee',[]),valid_date(one('date_from')),valid_date(one('date_to'))))
@@ -327,9 +331,10 @@ class Handler(BaseHTTPRequestHandler):
                 store=people_store()
                 if p.path=='/api/people':people.refresh(store,archives);self.respond(dict(people=store.all(),councils=[dict(id=k,name=v['name']) for k,v in profiles.items()]))
                 elif p.path=='/api/people/suggested':
-                    found=people.suggestions(store,a,key,one('q'),one('heads')=='1',one('recent')=='1')
+                    if one('everywhere')=='1':found=people.suggestions_everywhere(store,archives,one('q'),one('heads')=='1',one('recent')=='1')
+                    else:found=people.suggestions(store,a,key,one('q'),one('heads')=='1',one('recent')=='1')
                     self.respond(dict(suggestions=found[:200],total=len(found),people=[dict(id=x['id'],name=x['name']) for x in store.all()]))
-                elif p.path=='/api/people/signs':self.respond(dict(signs=people.signs(store,a,key)))
+                elif p.path=='/api/people/signs':self.respond(people.signs_everywhere(store,archives))
                 elif p.path=='/api/people/dealings':self.respond(people.dealings(store,archives,int(one('person','0'))))
                 else:self.respond({'error':'Not found'},404)
             elif p.path=='/api/contractsprogress':

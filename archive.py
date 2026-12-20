@@ -343,7 +343,7 @@ class Archive:
                         warnings=db.execute("SELECT count(*) FROM docs WHERE warning<>''").fetchone()[0],
                         committees=[r[0] for r in db.execute("SELECT DISTINCT committee FROM docs WHERE committee<>'' ORDER BY committee")])
 
-    def search(self, query='', committees=(), offset=0, issues=False, date_from='', date_to='', sort='relevance'):
+    def search(self, query='', committees=(), offset=0, issues=False, date_from='', date_to='', sort='relevance', limit=30):
         from planning import meeting_date
         for value in (date_from,date_to):
             if value:date.fromisoformat(value)
@@ -372,7 +372,7 @@ class Archive:
         with self.connect() as db:
             db.create_function('meeting_date',1,meeting_date,deterministic=True)
             total=db.execute('SELECT count(*) FROM '+source+clause,args).fetchone()[0]
-            rows=db.execute(f'SELECT {fields} FROM {source}{clause} ORDER BY {order} LIMIT 30 OFFSET ?',args+[offset]).fetchall()
+            rows=db.execute(f'SELECT {fields} FROM {source}{clause} ORDER BY {order} LIMIT ? OFFSET ?',args+[limit,offset]).fetchall()
         results=[dict(r) for r in rows]
         import ocr
         for r in results:

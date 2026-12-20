@@ -89,6 +89,7 @@ details.how[open],details.more[open]{border-left:3px solid var(--line);padding-l
 .paper .actions{display:flex;gap:4px 14px;font-size:13.5px;flex-wrap:wrap;justify-content:flex-end;max-width:240px;padding-top:2px}
 .paper .attached{font-size:13.5px;margin-top:6px}.paper .attached a{margin-right:12px}.paper input[type=checkbox]{margin-top:4px}
 .paper.decision{grid-template-columns:minmax(0,1fr) auto}
+.place{font-size:13px;font-weight:600;margin-top:2px}
 .group{margin-top:22px;border-top:1px solid var(--ink)}.grouphead{display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
 .excerpt{white-space:pre-line;font-size:14px;color:var(--ink-2);border-left:3px solid var(--line);padding:4px 12px;margin-top:8px;overflow-wrap:anywhere}
 
@@ -282,19 +283,19 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 <button id="peopleadd">Add a person</button><button class="secondary" id="peoplecsv">Save list (.csv)</button></div>
 <div class="bar wide"><label class="bar"><input type="checkbox" id="peoplemoved"> Has worked outside your councils</label></div>
 <p id="peoplesummary" class="muted" role="status"></p>
-<details class="how"><summary>How this works</summary><p>You decide who is listed. Keep it to people in senior public posts, and to their work. Every post needs a source, and you can mark it confirmed once you have checked it.</p><p>Dates can be a year, a month or a day. Where you give none, the app shows when papers first and last named the person in that post. It does not assume they held it before or after that.</p><p>When you add an employer outside your councils, <b>Check dealings</b> looks for its name in decisions, contracts, forward plans and papers from every council the person worked for. That shows what happened and who was in post. It does not show that the person influenced it, and a different organisation may share the name.</p><p>These records stay in one file on this computer. The app also keeps copies from the last ten days you changed them, so someone you delete stays in those copies until newer ones replace them. UK data protection law applies to records about people, with a conditional exemption for journalism.</p></details>
+<details class="how"><summary>How this works</summary><p>You decide who is listed. Keep it to people in senior public posts, and to their work. Every post needs a source, and you can mark it confirmed once you have checked it.</p><p>Dates can be a year, a month or a day. Where you give none, the app shows when papers first and last named the person in that post. It does not assume they held it before or after that.</p><p>When you add an employer outside your councils, <b>Check dealings</b> looks for its name in decisions, contracts, forward plans and papers from all your councils. It keeps dealings at councils where the person has no recorded post in a separate group. That shows what happened and who was in post. It does not show that the person influenced it, and a different organisation may share the name.</p><p>These records stay in one file on this computer. The app also keeps copies from the last ten days you changed them, so someone you delete stays in those copies until newer ones replace them. UK data protection law applies to records about people, with a conditional exemption for journalism.</p></details>
 <div id="peoplelist"></div>
 </section>
 <section data-pane="people/suggested" class="panel">
-<p>Names printed beside a senior job title in this council's papers. Add the people you want to follow.</p>
+<p>Names printed beside a senior job title in council papers. Add the people you want to follow.</p>
 <div class="bar low"><div class="grow"><label class="field" for="suggestq">Find a name or title</label><input id="suggestq" type="search" placeholder="Name or job title"></div></div>
-<div class="bar wide"><label class="bar"><input type="checkbox" id="suggestrecent"> Only people named in the last two years</label><label class="bar"><input type="checkbox" id="suggestheads"> Include heads of service</label></div>
+<div class="bar wide"><label class="bar"><input type="checkbox" id="suggestrecent"> Only people named in the last two years</label><label class="bar" id="suggestallrow" hidden><input type="checkbox" id="suggestall"> All my councils</label><label class="bar"><input type="checkbox" id="suggestheads"> Include heads of service</label></div>
 <p id="suggestsummary" class="muted" role="status"></p>
 <details class="how"><summary>How this works</summary><p>The app looks for a name next to a title such as Chief Executive or Director, in at least two papers. It can pair a name with the wrong title when papers print lists of people, and it picks up some people from other organisations. Open a paper to check before you add someone, and untick any title that looks wrong.</p></details>
 <div id="suggestlist"></div>
 </section>
 <section data-pane="people/signs" class="panel">
-<p>Hints that someone you follow may have changed job. They are prompts to check, not proof.</p>
+<p>Hints that someone you follow may have changed job, from the papers of all your councils. They are prompts to check, not proof.</p>
 <p id="signssummary" class="muted" role="status"></p><div id="signslist"></div>
 </section>
 
@@ -303,15 +304,15 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 <form id="searchform" class="panel" style="margin-bottom:20px">
 <div class="bar low"><div class="grow"><label class="field" for="q">Words or a phrase</label><input id="q" type="search" placeholder='Try Newton or "Families First"'></div><button type="submit">Search</button></div>
 <details class="more" data-pane="search/all search/papers"><summary>Narrow to some papers</summary><div class="bar low" style="margin-top:10px">
-<div><label class="field">Committees</label><details class="picker" id="searchpicker"></details></div><div><label class="field" for="searchfrom">Meeting date from</label><input type="date" id="searchfrom"></div><div><label class="field" for="searchto">to</label><input type="date" id="searchto"></div>
+<div id="searchcommittees"><label class="field">Committees</label><details class="picker" id="searchpicker"></details></div><div><label class="field" for="searchfrom">Meeting date from</label><input type="date" id="searchfrom"></div><div><label class="field" for="searchto">to</label><input type="date" id="searchto"></div>
 <div><label class="field" for="searchsort">Order</label><select id="searchsort"><option value="relevance">Best match</option><option value="newest">Newest meetings first</option><option value="oldest">Oldest meetings first</option></select></div></div>
 <label class="bar" style="margin-top:10px"><input type="checkbox" id="issues"> Only papers needing attention</label><p class="muted">Date filters leave out papers with no known meeting date.</p></details>
-<p class="muted">Put phrases in quotation marks. Search covers what is already in your archive. In papers, separate words must be on the same page.</p>
+<label class="bar" id="searchallrow" style="margin-top:10px" hidden><input type="checkbox" id="searchall"> Search all my councils</label><p class="muted">Put phrases in quotation marks. Search covers what is already in your archive. In papers, separate words must be on the same page.</p>
 <p id="narrowed" role="status" hidden><span id="narrowedtext"></span> <button type="button" class="link" id="clearnarrow">Clear filters</button></p></form>
 <div class="panel" data-pane="search/all search/decisions" id="searchdecisions"><h2 id="dsearchsummary">Decisions</h2><div id="dresults"></div><div id="presults"></div></div>
 <div class="panel" data-pane="search/all" id="cresults"></div>
 <div class="panel" data-pane="search/all search/papers"><div class="bar"><h2 style="margin:0" id="searchsummary">Papers</h2><span class="spacer"></span><button class="secondary" id="searchselect">Select all on this page</button></div>
-<div id="results"></div><div class="bar" style="margin-top:12px"><button class="secondary" id="prev">Previous</button><span id="pageinfo"></span><button class="secondary" id="next">Next</button></div></div>
+<div id="spread"></div><div id="results"></div><div class="bar" style="margin-top:12px"><button class="secondary" id="prev">Previous</button><span id="pageinfo"></span><button class="secondary" id="next">Next</button></div></div>
 </section>
 
 <!-- TOOLS -->
@@ -409,7 +410,7 @@ function when(s){if(!s)return'';const d=new Date(s);return d.toLocaleString(unde
 function ago(s){if(!s)return'never';const m=Math.round((Date.now()-new Date(s))/60000);if(m<1)return'just now';if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<48)return h+' hour'+(h>1?'s':'')+' ago';return Math.round(h/24)+' days ago'}
 function plural(n,word){return n.toLocaleString()+' '+word+(n===1?'':'s')}
 function cleanTitle(t){t=t||'Council paper';const m=t.match(/\s*PDF\s+([\d.]+\s*[KMG]B)\s*$/i);let name=m?t.slice(0,m.index):t;name=name.replace(/\s+,/g,',').replace(/[\s,]+$/,'');return{name:name||t,size:m?m[1]:''}}
-function pdfUrl(id,page,download){return '/pdf/'+encodeURIComponent(council())+'/'+id+(download?'?download=1':'')+(page?'#page='+page:'')}
+function pdfUrl(id,page,download,where){return '/pdf/'+encodeURIComponent(where||council())+'/'+id+(download?'?download=1':'')+(page?'#page='+page:'')}
 
 // ---------- committee picker ----------
 class Picker{
@@ -550,7 +551,7 @@ async function status(){
     for(const id of['checknow','browsecheck','browsefetch','browsezip','trayfetch','rescan','index','sitecheck','runocr','retrypapers','retrymeetings','mailread','decisionscheck','decisionsall','decisionsload'])$(id).disabled=d.running;for(const b of document.querySelectorAll('.jobbtn'))b.disabled=d.running;
         if(document.activeElement!==$('watchterms')&&!watchDirty){$('watchterms').value=(d.watch||[]).join('\n')}
     $('watchcount').textContent=(d.watch||[]).length?'('+d.watch.length+' set)':'(none set)';
-    const mg=d.system==='moderngov';$('decisionstab').hidden=$('autodecisionsbox').hidden=!mg;searchPanes();if(!mg&&(view==='decisions'||at('search/decisions')))show('todo');
+    const mg=d.system==='moderngov';$('decisionstab').hidden=$('autodecisionsbox').hidden=!mg;searchPanes();if(!mg&&view==='decisions')show('todo');else if(at('search/decisions')&&!anyModernGov())show('search');
     if(document.activeElement!==$('autodecisions'))$('autodecisions').checked=d.auto_decisions!==false;
     if(document.activeElement!==$('autohours')){$('autohours').value=String(d.auto_check_hours);$('autodownload').checked=d.auto_download}
     const logText=d.messages.join('\n')||'No activity in this session.',sel=window.getSelection();
@@ -703,39 +704,51 @@ $('browsefetch').onclick=()=>{const t=browseTargets();if(t.length&&confirmBig(t.
 $('browsezip').onclick=()=>{const t=browseTargets();if(t.length&&confirmBig(t.length))downloadMeetings(t)};
 
 // ---------- SEARCH ----------
+// Looking in every council at once. Committee names belong to one council, so that filter is put away.
+const several=()=>$('council').options.length>1,everywhere=()=>several()&&$('searchall').checked,wide=()=>everywhere()?'1':'';
+const anyModernGov=()=>everywhere()||status0.system==='moderngov';
+function place(main,r){if(r.council_name)main.append(el('div',r.council_name,'place'))}
+// How many matches and how much is held, council by council, so that nothing found is not read as nothing there.
+function spread(councils,held,found=n=>n.toLocaleString()){if(!councils)return el('span');const none=councils.filter(c=>!c.problem&&!c.held).map(c=>c.name),box=el('div',undefined,'muted');
+  box.append(el('p',councils.filter(c=>c.problem||c.held).map(c=>c.name+': '+(c.problem||found(c.total)+' from '+held(c.held))).join(' · ')));if(none.length)box.append(el('p','Nothing saved yet to search for: '+none.join(', ')+'.'));return box}
 let offset=0,total=0,searchResults=[],searchSeq=0;
 // The filters only fit papers, so while any is set the other kinds of result are put away rather than left looking unfiltered.
-function narrowing(){const c=searchPicker.get(),f=$('searchfrom').value,t=$('searchto').value;
+function narrowing(){const c=everywhere()?[]:searchPicker.get(),f=$('searchfrom').value,t=$('searchto').value;
   return[c.length?(c.length>3?c.length+' committees':c.map(x=>x||'committee unknown').join(', ')):'',f?'from '+ukDay(f):'',t?'up to '+ukDay(t):'',$('issues').checked?'needing attention':''].filter(Boolean)}
-function searchPanes(){if(view!=='search')return;const n=narrowing(),only=tab==='all'&&n.length>0,mg=status0.system==='moderngov';
+function searchPanes(){if(view!=='search')return;const n=narrowing(),only=tab==='all'&&n.length>0,mg=anyModernGov();
+  $('searchallrow').hidden=!several();$('searchcommittees').hidden=everywhere();
   $('searchdecisions').hidden=tab==='papers'||only||!mg;if(only||tab!=='all')$('cresults').hidden=true;
   $('narrowed').hidden=!n.length||tab==='decisions';$('narrowedtext').textContent=(only?'Showing papers only: ':'Narrowed to: ')+n.join(', ')+'.'}
 async function search(){
   if(!council())return;const key=council(),seq=++searchSeq;$('searchsummary').textContent='Searching papers…';$('results').style.opacity=.45;
-  try{const d=await get('/api/search',{q:$('q').value,committee:searchPicker.get(),offset,issues:$('issues').checked?'1':'0',date_from:$('searchfrom').value,date_to:$('searchto').value,sort:$('searchsort').value});
+  try{const d=await get('/api/search',{everywhere:wide(),q:$('q').value,committee:everywhere()?[]:searchPicker.get(),offset,issues:$('issues').checked?'1':'0',date_from:$('searchfrom').value,date_to:$('searchto').value,sort:$('searchsort').value});
     if(key!==council()||seq!==searchSeq)return;$('results').style.opacity='';
     searchResults=d.results;total=d.total;$('searchsummary').textContent=$('q').value.trim()?'Papers: '+plural(total,'matching page'):plural(total,'paper');
-    const box=$('results');box.replaceChildren();
+    const box=$('results');box.replaceChildren();$('spread').replaceChildren(spread(d.councils,n=>plural(n,'paper'),n=>$('q').value.trim()?plural(n,'page'):n.toLocaleString()));
+    if(d.councils&&$('q').value.trim()&&$('searchsort').value==='relevance'&&d.results.length)$('spread').append(el('p','The best matches from each council are shown in turn.','muted'));
     for(const r of d.results){const p={url:r.url,doc_id:r.id,title:r.title};const card=el('article',undefined,'result'),row=el('div',undefined,'paper');
-      const main=el('div');const t=cleanTitle(r.title);main.append(el('div',t.name,'title'),el('div',[r.committee,r.meeting,t.size,'PDF page '+r.page].filter(Boolean).join(' · '),'meta'));
+      const main=el('div');const t=cleanTitle(r.title);main.append(el('div',t.name,'title'));place(main,r);main.append(el('div',[r.committee,r.meeting,t.size,'PDF page '+r.page].filter(Boolean).join(' · '),'meta'));
       if(r.ocr)main.append(el('p','Text read by OCR: check against the original.','muted'));
       if(r.extract)main.append(el('p',r.extract,'excerpt'));if(r.warning)main.append(el('p',r.warning,'warning'));
-      const acts=el('div',undefined,'actions');acts.append(link('Open at page '+r.page,pdfUrl(r.id,r.page)),link('Save PDF',pdfUrl(r.id,0,true),false));if(/^https?:\/\//.test(r.url))acts.append(link('Council site',r.url));
-      row.append(paperBox(p),main,acts);card.append(row);box.append(card)}
+      const acts=el('div',undefined,'actions');acts.append(link('Open at page '+r.page,pdfUrl(r.id,r.page,false,r.council)),link('Save PDF',pdfUrl(r.id,0,true,r.council),false));if(/^https?:\/\//.test(r.url))acts.append(link('Council site',r.url));
+      if(d.councils)row.classList.add('decision');else row.append(paperBox(p));row.append(main,acts);card.append(row);box.append(card)}
+    $('searchselect').hidden=!!d.councils;
     if(!d.results.length)box.append(el('p','No results. Try fewer words or wider filters.','muted'));
     $('prev').disabled=offset===0;$('next').disabled=offset+30>=total;$('pageinfo').textContent=total?`${offset+1}–${Math.min(offset+30,total)} of ${total.toLocaleString()}`:'';
   }catch(e){if(seq===searchSeq){$('results').style.opacity='';$('results').replaceChildren(el('p',e.message,'warning'));$('searchsummary').textContent='Papers'}}
 }
 async function searchDecisions(){
-  if(!council()||status0.system!=='moderngov')return;const key=council(),q=$('q').value.trim(),some=tab==='all',box=$('dresults');
+  if(!council()||!anyModernGov())return;const key=council(),all=wide(),q=$('q').value.trim(),some=tab==='all',box=$('dresults');
   if(!q){box.replaceChildren(el('p','Type what you are looking for, then click Search.','muted'));$('dsearchsummary').textContent='Decisions';return}
-  try{const d=await get('/api/decisions',{q,limit:some?5:200});if(key!==council()||q!==$('q').value.trim()||view!=='search')return;
-    $('dsearchsummary').textContent='Decisions: '+plural(d.total,'notice');box.replaceChildren(...d.decisions.map(decisionRow));
+  try{const d=await get('/api/decisions',{everywhere:all,q,limit:some?5:200});if(key!==council()||all!==wide()||q!==$('q').value.trim()||view!=='search')return;
+    $('dsearchsummary').textContent='Decisions: '+plural(d.total,'notice');box.replaceChildren(spread(d.councils,n=>plural(n,'notice')),...d.decisions.map(decisionRow));
     if(!d.total)box.append(el('p','No decision notices match.','muted'));
     if(d.total>d.decisions.length){if(some){const b=el('button','Show all '+d.total.toLocaleString()+' notices','secondary');b.onclick=()=>show('search','decisions');box.append(b)}else box.append(el('p','The first '+d.decisions.length+' are shown. Add a word to narrow it.','muted'))}
   }catch(e){$('notice').textContent=e.message}}
-function runSearch(){searchPanes();const only=tab==='papers'||tab==='all'&&narrowing().length>0;if(tab!=='decisions')search();if(!only){searchContracts();if(status0.system!=='cmis'){searchDecisions();searchPlans()}}}
+function runSearch(){searchPanes();const only=tab==='papers'||tab==='all'&&narrowing().length>0;if(tab!=='decisions')search();if(!only){searchContracts();if(anyModernGov()){searchDecisions();searchPlans()}}}
 $('searchform').onsubmit=e=>{e.preventDefault();offset=0;runSearch()};
+$('searchall').onchange=()=>{try{localStorage.setItem('archive-everywhere',wide())}catch(e){}offset=0;for(const id of['results','spread','dresults','presults','cresults'])$(id).replaceChildren();show('search',tab)};
+try{$('searchall').checked=!!localStorage.getItem('archive-everywhere')}catch(e){}
 for(const id of['issues','searchfrom','searchto'])$(id).onchange=()=>{offset=0;runSearch()};
 searchPicker.onchange=()=>{offset=0;runSearch()};
 $('searchsort').onchange=()=>{offset=0;search();$('searchsummary').scrollIntoView({block:'center'})};
@@ -754,7 +767,7 @@ function planRow(r){
   if(/^y/i.test(r.key_decision))title.append(' ',el('span','Key decision','pill upcoming'));
   if(/^y/i.test(r.urgent))title.append(' ',el('span','Urgent','pill late'));
   if(r.state==='dropped')title.append(' ',el('span','Dropped','pill upcoming'));
-  main.append(title);
+  main.append(title);place(main,r);
   if(r.due_text)main.append(el('div',(r.status&&r.state==='past'?'Decision date ':'Decision due ')+(r.due&&/^\d/.test(r.due_text)?ukDay(r.due):r.due?r.due_text.replace(/[\d/]+\s*$/,'')+ukDay(r.due):r.due_text)+(r.maker?', '+r.maker:'')));
   if(r.status)main.append(el('div','Outcome: '+r.status));
   main.append(el('div',[r.published?'Notice published '+ukDay(r.published)+(r.notice_days>0?', '+plural(r.notice_days,'day')+' before the decision date':''):'',r.officer?'Lead officer: '+r.officer:''].filter(Boolean).join(' · '),'meta'));
@@ -770,7 +783,7 @@ function planRow(r){
   if(r.watch.length)main.append(el('p','Mentions: '+r.watch.join(', '),'excerpt'));
   if(r.other.Summary)main.append(el('p',r.other.Summary.length>400?r.other.Summary.slice(0,400)+'…':r.other.Summary,'excerpt'));
   const facts=Object.entries(r.other).filter(([k,v])=>k!=='Summary'||v.length>400);if(facts.length){const more=el('details');more.append(el('summary','Full details'));for(const[k,v]of facts)more.append(el('h4',k),el('p',v));main.append(more)}
-  if(r.documents.length){const att=el('div','Documents: ','attached');for(const d of r.documents){const name=cleanTitle(d.title).name;att.append(d.doc_id?link(name,pdfUrl(d.doc_id)):link(name+' (on the council site; not in your archive yet)',d.url),' ')}main.append(att)}
+  if(r.documents.length){const att=el('div','Documents: ','attached');for(const d of r.documents){const name=cleanTitle(d.title).name;att.append(d.doc_id?link(name,pdfUrl(d.doc_id,0,false,r.council)):link(name+' (on the council site; not in your archive yet)',d.url),' ')}main.append(att)}
   const acts=el('div',undefined,'actions'),find=el('button','Search for this','link');find.onclick=()=>{$('q').value=r.title.replace(/"/g,'');show('search','all')};
   acts.append(find,link('Council site',r.url));row.append(main,acts);card.append(row);return card}
 async function loadPlans(){
@@ -789,9 +802,9 @@ $('planscsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const url=URL.createObjectURL(new Blob(['\ufeff'+[head,...rows].map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'})),a=el('a');
   a.href=url;a.download=council()+'-forthcoming-decisions-'+isoDay(new Date())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 async function searchPlans(){
-  const q=$('q').value.trim(),box=$('presults');box.replaceChildren();if(!q||!council())return;const key=council();
-  try{const d=await get('/api/plans',{window:'all',q,limit:50});if(key!==council()||q!==$('q').value.trim()||view!=='search'||!d.total)return;
-    box.replaceChildren(el('h2','Forthcoming and past plan items: '+plural(d.total,'item')),...d.items.slice(0,tab==='all'?5:50).map(planRow));
+  const q=$('q').value.trim(),box=$('presults');box.replaceChildren();if(!q||!council())return;const key=council(),all=wide();
+  try{const d=await get('/api/plans',{everywhere:all,window:'all',q,limit:50});if(key!==council()||all!==wide()||q!==$('q').value.trim()||view!=='search'||!d.total)return;
+    box.replaceChildren(el('h2','Forthcoming and past plan items: '+plural(d.total,'item')),spread(d.councils,n=>plural(n,'plan item')),...d.items.slice(0,tab==='all'?5:50).map(planRow));
     if(tab==='all'&&d.total>5){const b=el('button','Show more','secondary');b.onclick=()=>show('search','decisions');box.append(b)}
   }catch(e){}}
 
@@ -807,7 +820,7 @@ function contractRow(r){
   if(!at('contracts/'+r.state))title.append(' ',el('span',CONTRACT_STATES[r.state],'pill upcoming'));
   if(r.direct)title.append(' ',el('span',directLabel(r),'pill late'));
   if(r.terminated)title.append(' ',el('span','Contract ended','pill upcoming'));else if(r.changed)title.append(' ',el('span','Changed','pill upcoming'));
-  main.append(title);
+  main.append(title);place(main,r);
   if(['open','closed'].includes(r.state))main.append(el('div',r.closes?(r.state==='open'?'Closes ':'Closed ')+when(r.closes):'No closing date given'));
   if(r.suppliers.length&&!many)main.append(el('div','Supplier: '+(r.suppliers[0].name||'not named')));
   if(many){const d=el('details');d.append(el('summary',r.suppliers.length+' awards'));for(const s of r.suppliers)d.append(el('p',(s.name||'Supplier not named')+', '+(money(s.value)||'no value given')));main.append(d)}
@@ -850,10 +863,11 @@ $('contractscsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/^([=+@-])/,
   const url=URL.createObjectURL(new Blob(['\ufeff'+[head,...rows].map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'})),a=el('a');
   a.href=url;a.download=council()+'-contracts-'+isoDay(new Date())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 async function searchContracts(){
-  const q=$('q').value.trim(),box=$('cresults');box.hidden=true;if(!q||!council()||tab==='papers')return;const key=council(),some=tab==='all';
-  try{const d=await get('/api/contracts',{window:'all',q,limit:some?5:200});if(key!==council()||q!==$('q').value.trim()||view!=='search'||!d.days||(some&&(!d.total||narrowing().length)))return;
-    box.replaceChildren(el('h2','Contracts: '+plural(d.total,'contract')),...d.contracts.map(contractRow));box.hidden=false;
-    if(d.total>d.contracts.length&&some){const b=el('button','Show all '+d.total+' contracts','secondary');b.onclick=()=>{$('contractsq').value=q;show('contracts','all')};box.append(b)}
+  const q=$('q').value.trim(),box=$('cresults');box.hidden=true;if(!q||!council()||tab==='papers')return;const key=council(),some=tab==='all',all=wide();
+  try{const d=await get('/api/contracts',{everywhere:all,window:'all',q,limit:some&&!all?5:200});if(key!==council()||all!==wide()||q!==$('q').value.trim()||view!=='search'||!d.days&&!d.councils||(some&&(!d.total||narrowing().length)))return;
+    const first=some?d.contracts.slice(0,5):d.contracts;box.replaceChildren(el('h2','Contracts: '+plural(d.total,'contract')),spread(d.councils,n=>plural(n,'contract')),...first.map(contractRow));box.hidden=false;
+    if(all&&d.contracts.length>first.length){const b=el('button','Show '+(d.total>d.contracts.length?'the latest '+d.contracts.length:'all '+d.total)+' contracts','secondary');b.onclick=()=>b.replaceWith(...d.contracts.slice(first.length).map(contractRow));box.append(b)}
+    else if(d.total>d.contracts.length&&some){const b=el('button','Show all '+d.total+' contracts','secondary');b.onclick=()=>{$('contractsq').value=q;show('contracts','all')};box.append(b)}
   }catch(e){}}
 
 // ---------- PEOPLE ----------
@@ -874,25 +888,26 @@ function postRow(person,p){
   if(outside){const b=button(dealingsOpen.has(p.id)?'Hide dealings':'Check dealings',async()=>{if(dealingsOpen.delete(p.id)){drawPeople();return}b.textContent='Looking…';b.disabled=true;try{await loadDealings(person.id);dealingsOpen.add(p.id)}catch(e){alert(e.message)}drawPeople()});acts.append(b)}
   acts.append(button('Edit',()=>openPost(person,p)),button('Delete',sure('Delete this post?',()=>change({what:'deletepost',id:p.id}))));
   row.append(main,acts);const box=el('div');box.append(row);if(outside&&dealingsOpen.has(p.id))box.append(dealingsBox(person,p));return box}
-const WHEN={during:'While in post',unknown:'Not known if in post',undated:'No date',before:'Before their time',after:'After they left'};
+const WHEN={during:'While in post',unknown:'Not known if in post',undated:'No date',before:'Before their time',after:'After they left',elsewhere:'At councils where they have no recorded post'};
 function dealingsBox(person,p){
   const d=dealingsFor.get(person.id),box=el('div');box.style.margin='4px 0 14px 18px';const e=d&&d.employers.find(x=>x.post.id===p.id);if(!e)return box;
-  if(!d.councils.length){box.append(el('p','Add a post at one of your councils first, so there is something to check.','muted'));return box}
   if(!e.names.length){box.append(el('p','That name is too short to search for. Edit the post and add a fuller name.','muted'));return box}
   const papers=Object.values(e.papers).reduce((a,b)=>a+b,0),shown=e.hits.filter(h=>h.kind==='paper').length;
-  box.append(el('p','Looked for “'+e.names.join('” or “')+'”. Found in '+plural(e.hits.length-shown,'decision, contract or plan item')+' and '+plural(papers,'paper')+(papers>shown?' (the '+shown+' most relevant are shown)':'')+'.','muted'));
+  box.append(el('p','Looked for “'+e.names.join('” or “')+'”. Found in '+plural(e.hits.length-shown,'decision, contract or plan item')+' and '+plural(papers,'paper')+(papers>shown?' (the '+shown+' most relevant are shown)':'')+'.','muted'),el('p','Papers looked in: '+papersHeld(d.councils)+'.','muted'));
+  if(!d.councils.some(c=>c.here))box.append(el('p','No post is recorded at any of your councils, so nothing can be matched to their time in post.','muted'));
   if(!e.hits.length)return box;
   box.append(el('p','A match shows that a dealing happened, not that '+person.name+' influenced it. Check it is the same organisation.','muted'));
   const group=(label,hits,open)=>{if(!hits.length)return;const g=el('details');g.open=open;g.append(el('summary',label+' ('+hits.length+')'));for(const h of hits)g.append(hitRow(person,p,h));box.append(g)};
   for(const w of Object.keys(WHEN))group(WHEN[w],e.hits.filter(h=>h.when===w&&h.mark!=='unrelated'),w==='during');
   group('Marked as a different organisation',e.hits.filter(h=>h.mark==='unrelated'),false);
-  box.append(button('Save dealings (.csv)',()=>saveCsv('dealings',['Person','Later employer','When','Date','Kind','Title','Detail','Names the person','Decision taken by their post','Posts held then','Your mark','Link'],
-    e.hits.map(h=>[person.name,p.organisation,WHEN[h.when],h.date,h.kind,h.title,h.detail,h.named?'yes':'',h.held,h.posts.join('; '),h.mark,fullUrl(h.url)])),'secondary'));
+  box.append(button('Save dealings (.csv)',()=>saveCsv('dealings',['Person','Later employer','Council','When','Date','Kind','Title','Detail','Names the person','Decision taken by their post','Posts held then','Your mark','Link'],
+    e.hits.map(h=>[person.name,p.organisation,councilName(h.council),WHEN[h.when],h.date,h.kind,h.title,h.detail,h.named?'yes':'',h.held,h.posts.join('; '),h.mark,fullUrl(h.url)])),'secondary'));
   return box}
+const councilName=id=>peopleCouncils.find(c=>c.id===id)?.name||id;
 function hitRow(person,p,h){
   const row=el('div',undefined,'paper decision'),main=el('div'),t=el('div');t.append(link(h.title,h.url));
   if(h.named)t.append(' ',el('span',h.kind==='plan'?'Lead officer':'Names them','pill late'));if(h.held)t.append(' ',el('span','Decided by their post','pill late'));if(h.mark==='relevant')t.append(' ',el('span','Relevant','pill saved'));
-  main.append(t,el('div',[h.date?ukDay(h.date):'No date',h.detail,h.posts.length?'in post as '+h.posts.join(', '):''].filter(Boolean).join(' · '),'meta'));
+  main.append(t,el('div',[peopleCouncils.length>1?councilName(h.council):'',h.date?ukDay(h.date):'No date',h.detail,h.posts.length?'in post as '+h.posts.join(', '):''].filter(Boolean).join(' · '),'meta'));
   const mark=m=>async()=>{try{await post('people',{what:'mark',post:p.id,ref:h.ref,mark:m});h.mark=m;drawPeople()}catch(e){alert(e.message)}},acts=el('div',undefined,'actions');
   if(h.mark)acts.append(button('Clear mark',mark('')));else acts.append(button('Relevant',mark('relevant')),button('Not the same organisation',mark('unrelated')));
   row.append(main,acts);return row}
@@ -930,28 +945,36 @@ $('postform').onsubmit=async e=>{e.preventDefault();const{person,p}=postEditing;
 let suggestSeq=0,suggestTimer;
 function suggestRow(key,s,people){
   const row=el('div',undefined,'paper decision'),main=el('div'),acts=el('div',undefined,'actions'),top=Math.max(...s.titles.map(t=>t.docs)),boxes=[];main.append(el('h3',s.name));
-  for(const t of s.titles){const l=el('label',undefined,'bar'),b=el('input'),text=el('span');b.type='checkbox';b.checked=t.docs>=top/10;boxes.push([b,t.title]);
-    text.append(t.title+' ',el('span','· '+plural(t.docs,'paper')+(t.last?', '+(t.first===t.last?ukDay(t.last):ukDay(t.first)+' to '+ukDay(t.last)):''),'muted'),' ',link('See one',pdfUrl(t.doc.id,t.doc.page)));l.append(b,text);main.append(l)}
-  const act=async body=>{try{await change({council:key,name:s.name,...body},loadSuggested)}catch(e){alert(e.message)}};
-  acts.append(button('Follow',()=>act({what:'accept',titles:boxes.filter(([b])=>b.checked).map(([,t])=>t)}),'secondary'),button('Not wanted',()=>act({what:'ignore'})));
+  if(s.councils&&s.councils.length>1)main.append(el('p','Named at '+s.councils.length+' councils. Check it is the same person before ticking titles from more than one.','warning'));
+  for(const t of s.titles){const l=el('label',undefined,'bar'),b=el('input'),text=el('span');b.type='checkbox';b.checked=t.docs>=top/10&&(!t.council||t.council===s.main);boxes.push([b,t.council?{council:t.council,title:t.title}:t.title]);
+    text.append(t.title+(t.council_name?', '+t.council_name:'')+' ',el('span','· '+plural(t.docs,'paper')+(t.last?', '+(t.first===t.last?ukDay(t.last):ukDay(t.first)+' to '+ukDay(t.last)):''),'muted'),' ',link('See one',pdfUrl(t.doc.id,t.doc.page,false,t.council)));l.append(b,text);main.append(l)}
+  const act=async body=>{try{await change({council:s.main||key,name:s.name,...body},loadSuggested)}catch(e){alert(e.message)}};
+  acts.append(button('Follow',()=>act({what:'accept',titles:boxes.filter(([b])=>b.checked).map(([,t])=>t)}),'secondary'),button('Not wanted',()=>act({what:'ignore',councils:s.councils})));
   if(people.length){const pick=el('select');pick.setAttribute('aria-label',s.name+' is the same person as');pick.append(new Option('Same person as…',''),...people.map(p=>new Option(p.name,p.id)));pick.onchange=()=>pick.value&&act({what:'alias',person:pick.value});acts.append(pick)}
   row.append(main,acts);return row}
 async function loadSuggested(){
-  if(!council())return;const key=council(),seq=++suggestSeq,list=$('suggestlist');if(!list.children.length)$('suggestsummary').textContent='Reading your papers for names. The first time can take up to a minute…';
-  try{const d=await get('/api/people/suggested',{q:$('suggestq').value,recent:$('suggestrecent').checked?'1':'',heads:$('suggestheads').checked?'1':''});if(key!==council()||seq!==suggestSeq)return;
+  if(!council())return;const key=council(),seq=++suggestSeq,list=$('suggestlist'),all=several()&&$('suggestall').checked;$('suggestallrow').hidden=!several();if(!list.children.length)$('suggestsummary').textContent='Reading your papers for names. The first time can take up to a minute…';
+  try{const d=await get('/api/people/suggested',{everywhere:all?'1':'',q:$('suggestq').value,recent:$('suggestrecent').checked?'1':'',heads:$('suggestheads').checked?'1':''});if(key!==council()||seq!==suggestSeq)return;
     $('suggestsummary').textContent=plural(d.total,'name')+' found'+(d.total>d.suggestions.length?' (first '+d.suggestions.length+' shown)':'')+', most often named first.';
     list.replaceChildren(...d.suggestions.map(s=>suggestRow(key,s,d.people)))}catch(e){if(key===council()&&seq===suggestSeq){list.replaceChildren();$('suggestsummary').textContent=e.message}}}
-$('suggestq').oninput=()=>{clearTimeout(suggestTimer);suggestTimer=setTimeout(loadSuggested,300)};for(const id of['suggestrecent','suggestheads'])$(id).onchange=loadSuggested;
+$('suggestq').oninput=()=>{clearTimeout(suggestTimer);suggestTimer=setTimeout(loadSuggested,300)};for(const id of['suggestrecent','suggestheads','suggestall'])$(id).onchange=loadSuggested;
+const papersHeld=cs=>{const none=cs.filter(c=>!c.papers).map(c=>c.name);return cs.filter(c=>c.papers).map(c=>c.name+' ('+plural(c.papers,'paper')+')').join(', ')+(none.length?'. No papers saved yet for '+none.join(', '):'')};
+let signsSeq=0;
 async function loadSigns(){
-  if(!council())return;const key=council(),list=$('signslist');list.replaceChildren();$('signssummary').textContent='Checking papers…';
-  try{const d=await get('/api/people/signs');if(key!==council())return;$('signssummary').textContent=d.signs.length?folk(d.signs.length)+' to look into.':'Nothing to look into for the people you follow at this council.';
-    list.replaceChildren(...d.signs.map(s=>{const card=el('article',undefined,'result');card.append(el('h3',s.name),el('div',(s.title||'Post not given')+(s.last?' · last named in a paper for '+ukDay(s.last):''),'meta'));
+  if(!council())return;const seq=++signsSeq,list=$('signslist');list.replaceChildren();$('signssummary').textContent='Checking the papers of all your councils. The first time can take a few minutes…';
+  try{const d=await get('/api/people/signs');if(seq!==signsSeq)return;const n=new Set(d.signs.map(s=>s.person)).size;
+    $('signssummary').textContent=(n?folk(n)+' to look into.':'Nothing to look into for the people you follow.')+' Papers looked in: '+papersHeld(d.councils)+'.';
+    list.replaceChildren(...d.signs.map(s=>{const card=el('article',undefined,'result'),away=s.notes[0].kind==='elsewhere',see=n=>link('See one',pdfUrl(n.doc.id,n.doc.page,false,s.council));
+      card.append(el('h3',s.name),el('div',away?'Also named at '+s.council_name:(s.title||'Post not given')+', '+s.council_name+(s.last?' · last named in a paper for '+ukDay(s.last):''),'meta'));
       for(const n of s.notes){const p=el('p');if(n.kind==='quiet')p.textContent='Not named in any paper since '+ukDay(n.last)+'. Your papers run to '+ukDay(n.newest)+'.';
         else if(n.kind==='untitled')p.textContent='Last shown in that post on '+ukDay(n.last)+', though still named in some papers. Your papers run to '+ukDay(n.newest)+'.';
-        else if(n.kind==='spelling')p.append(n.name+' is shown in the same post up to '+ukDay(n.last)+'. This may be the same person: if so, find that name in Suggested and choose '+s.name+' under Same person as. ',link('See one',pdfUrl(n.doc.id,n.doc.page)));
-        else if(n.kind==='other')p.append(n.name+' is shown as '+n.title+' in papers up to '+ukDay(n.last)+', after '+s.name+' was last shown in that post. ',link('See one',pdfUrl(n.doc.id,n.doc.page)));
-        else p.append('Papers up to '+ukDay(n.last)+' show a title you have not recorded: '+n.title+'. ',link('See one',pdfUrl(n.doc.id,n.doc.page)));card.append(p)}
-      card.append(button('Update their posts',()=>{$('peopleq').value=s.name;show('people','list')}));return card}))}catch(e){if(key===council())$('signssummary').textContent=e.message}}
+        else if(n.kind==='spelling')p.append(n.name+' is shown in the same post up to '+ukDay(n.last)+'. This may be the same person: if so, find that name in Suggested and choose '+s.name+' under Same person as. ',see(n));
+        else if(n.kind==='other')p.append(n.name+' is shown as '+n.title+' in papers up to '+ukDay(n.last)+', after '+s.name+' was last shown in that post. ',see(n));
+        else if(n.kind==='elsewhere')p.append('Shown as '+n.title+' in '+plural(n.docs,'paper')+(n.last?', '+(n.first===n.last?ukDay(n.last):ukDay(n.first)+' to '+ukDay(n.last)):'')+'. '+(n.same?'This is like a post you have already recorded, so the paper may be describing them in that job. ':''),see(n));
+        else p.append('Papers up to '+ukDay(n.last)+' show a title you have not recorded: '+n.title+'. ',see(n));card.append(p)}
+      if(away){const act=what=>async()=>{try{await change({what,person:s.person,where:s.council},loadSigns)}catch(e){alert(e.message)}},acts=el('div',undefined,'bar');
+        card.append(el('p','This could be a move, a visit, or someone else with the same name. Open the paper to check.','muted'));acts.append(button('Same person: add these posts',act('join'),'secondary'),button('Someone else',act('namesake')));card.append(acts)}
+      else card.append(button('Update their posts',()=>{$('peopleq').value=s.name;show('people','list')}));return card}))}catch(e){if(seq===signsSeq)$('signssummary').textContent=e.message}}
 
 let decisionsShown=[],decisionSeq=0;
 function ukDay(s){return s&&/^\d{4}-\d{2}-\d{2}$/.test(s)?day(s):(s||'')}
@@ -962,7 +985,7 @@ function decisionRow(r){
   if(r.key_decision.toLowerCase()==='yes')title.append(' ',el('span','Key decision','pill upcoming'));
   if(r.lag)title.append(' ',el('span','Missing after publication date','pill late'));
   if(r.missing_since)title.append(' ',el('span','No longer listed','pill late'));
-  main.append(title);
+  main.append(title);place(main,r);
   const gap=r.gap_days===null||r.gap_days===undefined?'':r.gap_days===0?'published the same day':'published '+plural(r.gap_days,'day')+' after the decision';
   main.append(el('div',[r.maker,r.decided?'Decided '+ukDay(r.decided):'',r.published?'Published '+ukDay(r.published):'',gap].filter(Boolean).join(' · '),'meta'));
   main.append(el('div',[r.status,r.call_in?'Subject to call-in: '+r.call_in:'',r.read?'':'Notice not read yet'].filter(Boolean).join(' · '),'meta'));
@@ -978,7 +1001,7 @@ function decisionRow(r){
     main.append(more)}
   // Attachment titles can be long, so they go under the notice rather than in the narrow right-hand column.
   if((r.documents||[]).length){const att=el('div','Attached: ','attached');
-    for(const d of r.documents){const name=cleanTitle(d.title).name;att.append(d.doc_id?link(name,pdfUrl(d.doc_id)):link(name+' (on the council site; not in your archive yet)',d.url))}
+    for(const d of r.documents){const name=cleanTitle(d.title).name;att.append(d.doc_id?link(name,pdfUrl(d.doc_id,0,false,r.council)):link(name+' (on the council site; not in your archive yet)',d.url))}
     main.append(att)}
   const acts=el('div',undefined,'actions');acts.append(link('Council site',r.url));
   row.append(main,acts);card.append(row);return card}
@@ -1160,7 +1183,7 @@ const SECTIONS={
   search:['Search',[['all','Everything'],['papers','Papers'],['decisions','Decisions']]],
   tools:['Tools',[['setup','Set-up'],['problems','Problems'],['upkeep','Upkeep'],['history','History']]]};
 function at(place){return view+'/'+tab===place}
-function tabsFor(v){return SECTIONS[v][1].filter(([t])=>!(v==='search'&&t==='decisions'&&status0.system&&status0.system!=='moderngov'))}
+function tabsFor(v){return SECTIONS[v][1].filter(([t])=>!(v==='search'&&t==='decisions'&&status0.system&&!anyModernGov()))}
 function show(v,t,{keep=false}={}){
   if(!SECTIONS[v])v='todo';if(v==='decisions'&&status0.system&&status0.system!=='moderngov')v='todo';
   const tabs=tabsFor(v);if(!tabs.some(x=>x[0]===t))t=tabs[0][0];

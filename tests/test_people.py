@@ -90,7 +90,8 @@ class PeopleTests(unittest.TestCase):
         e,=p.dealings(self.store,self.archives,i)['employers'];h={x['ref']:x for x in e['hits']}
         self.assertEqual(e['names'],['dock and quay']);self.assertNotIn('u5',h);self.assertEqual({k:h[k]['when'] for k in('u1','u2','u3','u4','u6','1-2021')},{'u1':'during','u2':'during','u3':'before','u4':'after','u6':'undated','1-2021':'during'})
         self.assertEqual((h['u1']['held'],h['u1']['named'],h['u2']['held'],h['u2']['named'],h['u3']['held']),('Director of Place',False,'',True,''))
-        paper,=[x for x in e['hits'] if x['kind']=='paper'];self.assertEqual((paper['named'],paper['url'],paper['council']),(True,'/pdf/harbour/1#page=2','harbour'))     # Moor is not one of their councils
+        paper,other=[x for x in e['hits'] if x['kind']=='paper'];self.assertEqual((paper['named'],paper['url'],paper['council'],paper['when']),(True,'/pdf/harbour/1#page=2','harbour','during'))
+        self.assertEqual((other['council'],other['when'],other['posts'],e['hits'][-1]),('moor','elsewhere',[],other))     # no recorded post at Moor, so kept apart
         self.do('mark',post=e['post']['id'],ref='u1',mark='unrelated');e,=p.dealings(self.store,self.archives,i)['employers'];self.assertEqual(e['hits'][-1]['ref'],'u1')
     def test_undated_posts_claim_only_what_papers_show(self):
         for d in('5 May 2021','9 Jun 2021'):self.paper(d,'Rowan Ashdown, Director of Place')
@@ -110,6 +111,27 @@ class PeopleTests(unittest.TestCase):
         for d in('3 Nov 2026','1 Dec 2026'):self.paper(d,'Rowan Ashdown, Executive Director: Resources')
         s,=p.signs(self.store,self.a,'harbour',TODAY);self.assertEqual([(n['kind'],n['title']) for n in s['notes']],[('title','Executive Director: Resources')])
 
+    def test_moves_between_councils(self):
+        for d in('5 May 2026','9 Jun 2026'):self.paper(d,'Rowan Ashdown, Director of Finance')
+        i=self.do('accept',council='harbour',name='Rowan Ashdown')
+        self.paper('1 Sep 2026','Rowan Ashdown, Director of Finance, Harbour City Council',key='moor');away=lambda:[s for s in p.signs_everywhere(self.store,self.archives,TODAY)['signs'] if s['council']=='moor']
+        self.assertEqual(away(),[])     # quoted in their Harbour job, so not a move
+        self.paper('1 Dec 2026','x','Rowan Ashdown, Chief Executive',key='moor');s,=away();n,=s['notes'];self.assertEqual((n['kind'],n['title'],n['docs'],n['last'],n['doc']['page'],n['same']),('elsewhere','Chief Executive',1,'2026-12-01',2,False))
+        self.do('namesake',person=i,where='moor');self.assertEqual(away(),[])
+        with self.store.connect() as db:db.execute('DELETE FROM namesakes')
+        self.do('join',person=i,where='moor');x=next(x for x in self.store.one(i)['posts'] if x['council']=='moor');self.assertEqual((x['title'],x['organisation'],x['confirmed'],x['source_url']),('Chief Executive','Moor Council',0,'/pdf/moor/2#page=2'))
+        self.assertFalse([n for s in away() for n in s['notes'] if n['kind']=='elsewhere'])
+    def test_a_namesake_can_be_followed_separately(self):
+        for k in('harbour','moor'):
+            for d in('5 May 2026','9 Jun 2026'):self.paper(d,'Rowan Ashdown, Director of Finance',key=k)
+        i=self.do('accept',council='harbour',name='Rowan Ashdown');moor=lambda:[s['name'] for s in p.suggestions(self.store,self.archives['moor'],'moor',today=TODAY)]
+        self.assertEqual(moor(),[]);self.do('namesake',person=i,where='moor');self.assertEqual(moor(),['Rowan Ashdown'])
+    def test_suggestions_from_every_council(self):
+        for k,ds in(('harbour',('5 May 2026','9 Jun 2026','7 Jul 2026')),('moor',('5 May 2024','9 Jun 2024'))):
+            for d in ds:self.paper(d,'Rowan Ashdown, Director of Finance' if k=='harbour' else 'Rowan Ashdown, Director of Place',key=k)
+        s,=p.suggestions_everywhere(self.store,self.archives,today=TODAY);self.assertEqual((s['main'],s['councils'],s['docs'],[(t['council_name'],t['title']) for t in s['titles']]),('harbour',['harbour','moor'],5,[('Harbour City Council','Director of Finance'),('Moor Council','Director of Place')]))
+        i=self.do('accept',council='harbour',name='Rowan Ashdown',titles=[dict(council=t['council'],title=t['title']) for t in s['titles']]);self.assertEqual([x['organisation'] for x in self.store.one(i)['posts']],['Harbour City Council','Moor Council'])
+
 class ServerTests(unittest.TestCase):
     def test_routes_and_daily_copy(self):
         import app
@@ -126,7 +148,7 @@ class ServerTests(unittest.TestCase):
                 e.exception.close()
                 i=call('/api/people',dict(council='harbour',what='person',name='Kit Marlow'))['person'];d=call('/api/people?council=harbour')
                 self.assertEqual((d['people'][0]['id'],d['councils'][0]['name']),(i,'Harbour City Council'));self.assertEqual(len(list((tmp/'people-backups').glob('*.sqlite3'))),1)
-                self.assertEqual(call('/api/people/suggested?council=harbour')['total'],0);self.assertEqual(call('/api/people/signs?council=harbour'),{'signs':[]});self.assertEqual(call(f'/api/people/dealings?council=harbour&person={i}')['employers'],[])
+                self.assertEqual(call('/api/people/suggested?council=harbour')['total'],0);self.assertEqual(call('/api/people/signs?council=harbour')['signs'],[]);self.assertEqual(call(f'/api/people/dealings?council=harbour&person={i}')['employers'],[])
             finally:
                 server.shutdown();server.server_close();app.HOME,app.PEOPLE=old[:2];app.profiles.clear();app.profiles.update(old[2]);app.archives.clear();app.archives.update(old[3])
 

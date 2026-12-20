@@ -18,6 +18,7 @@ QUIET_DAYS = 120        # a current officer not named at all for this long is a 
 UNTITLED_DAYS = 180     # nor shown in their post for this long; titles are printed less often than names
 GAP_DAYS = 550          # a longer gap than this between mentions starts a new period
 PAPERS = 60             # papers listed for one employer and council
+PAPERS_ELSEWHERE = 20   # the same, for councils where the person has no recorded post
 scanning = threading.Lock()
 
 
@@ -32,6 +33,7 @@ class Store:
                 title TEXT DEFAULT '', started TEXT DEFAULT '', ended TEXT DEFAULT '', source TEXT, source_url TEXT DEFAULT '',
                 confirmed INTEGER DEFAULT 0, seen_from TEXT DEFAULT '', seen_to TEXT DEFAULT '');
             CREATE TABLE IF NOT EXISTS ignored(council TEXT, name TEXT, PRIMARY KEY(council,name));
+            CREATE TABLE IF NOT EXISTS namesakes(person INTEGER, council TEXT, PRIMARY KEY(person,council));
             CREATE TABLE IF NOT EXISTS marks(post INTEGER, ref TEXT, mark TEXT, PRIMARY KEY(post,ref));
             ''')
 
@@ -91,18 +93,29 @@ def change(store, data, archives):
     """One change to the records. Returns the person's id, or None."""
     from archive import now
     what = data.get('what')
+    def add_posts(db, n, council, titles):
+        for t in titles:
+            d = t['doc']; where = ', '.join(x for x in (d['title'], ' '.join((d['committee'] + ' ' + d['meeting']).split()), f"page {d['page']}") if x)
+            db.execute('INSERT INTO posts(person,council,organisation,title,source,source_url,confirmed,seen_from,seen_to) VALUES(?,?,?,?,?,?,0,?,?)',
+                       (n, council, archives[council].profile['name'], t['title'], where, f"/pdf/{council}/{d['id']}#page={d['page']}", t['first'], t['last']))
     if what == 'accept':
-        council = str(data.get('council') or ''); a = archives.get(council)
-        found = next((s for s in suggestions(store, a, council, everyone=True) if s['name'] == data.get('name')), None) if a else None
-        if not found: raise ValueError('That name is no longer among the suggestions.')
-        wanted = data.get('titles'); chosen = [t for t in found['titles'] if not isinstance(wanted, list) or t['title'] in wanted]
+        # Titles are either plain names for one council, or {council, title} when several councils were looked at together.
+        wanted = data.get('titles'); found = []
+        pairs = None if not isinstance(wanted, list) else {(t['council'], t['title']) if isinstance(t, dict) else (data.get('council'), t) for t in wanted}
+        for council in dict.fromkeys([data.get('council')] if not pairs else [c for c, t in sorted(pairs)]):
+            a = archives.get(council); s = next((s for s in suggestions(store, a, council, everyone=True) if s['name'] == data.get('name')), None) if a else None
+            if not s: raise ValueError('That name is no longer among the suggestions.')
+            found.append((council, [t for t in s['titles'] if pairs is None or (council, t['title']) in pairs]))
         with store.connect() as db:
-            n = db.execute('INSERT INTO people(name,created) VALUES(?,?)', (found['name'], now())).lastrowid
-            for t in chosen:
-                d = t['doc']; where = ', '.join(x for x in (d['title'], ' '.join((d['committee'] + ' ' + d['meeting']).split()), f"page {d['page']}") if x)
-                db.execute('INSERT INTO posts(person,council,organisation,title,source,source_url,confirmed,seen_from,seen_to) VALUES(?,?,?,?,?,?,0,?,?)',
-                           (n, council, a.profile['name'], t['title'], where, f"/pdf/{council}/{d['id']}#page={d['page']}", t['first'], t['last']))
+            n = db.execute('INSERT INTO people(name,created) VALUES(?,?)', (_text(data, 'name', 120), now())).lastrowid
+            for council, titles in found: add_posts(db, n, council, titles)
         return n
+    if what == 'join':      # the user has checked that a name at another council is the person they follow
+        person = store.one(data.get('person') or 0); council = str(data.get('where') or '')
+        titles = elsewhere(archives[council], person) if council in archives else []
+        if not titles: raise ValueError('That is no longer in the papers.')
+        with store.connect() as db: add_posts(db, person['id'], council, titles)
+        return person['id']
     with store.connect() as db:
         exists = lambda table, n: db.execute(f'SELECT * FROM {table} WHERE id=?', (int(n or 0),)).fetchone()
         if what == 'person':
@@ -135,13 +148,16 @@ def change(store, data, archives):
         if what == 'deleteperson':
             n = int(data.get('id') or 0)
             db.execute('DELETE FROM marks WHERE post IN (SELECT id FROM posts WHERE person=?)', (n,))
-            db.execute('DELETE FROM posts WHERE person=?', (n,)); db.execute('DELETE FROM people WHERE id=?', (n,)); return None
+            db.execute('DELETE FROM posts WHERE person=?', (n,)); db.execute('DELETE FROM namesakes WHERE person=?', (n,)); db.execute('DELETE FROM people WHERE id=?', (n,)); return None
         if what == 'alias':     # a suggested name is another spelling of someone already listed
             p = exists('people', data.get('person')); name = _text(data, 'name', 120)
             if not p or not name: raise ValueError('Choose who this is.')
             db.execute('UPDATE people SET also=? WHERE id=?', (', '.join(x for x in (p['also'], name) if x), p['id'])); return p['id']
+        if what == 'namesake':  # someone else with the same name
+            db.execute('INSERT OR IGNORE INTO namesakes VALUES(?,?)', (int(data['person']), _text(data, 'where'))); return int(data['person'])
         if what == 'ignore':
-            db.execute('INSERT OR IGNORE INTO ignored VALUES(?,?)', (_text(data, 'council'), _text(data, 'name'))); return None
+            for c in data.get('councils') or [_text(data, 'council')]: db.execute('INSERT OR IGNORE INTO ignored VALUES(?,?)', (str(c), _text(data, 'name')))
+            return None
         if what == 'mark':
             mark = data.get('mark') or ''; key = (int(data['post']), _text(data, 'ref', 800))
             if mark not in ('relevant', 'unrelated', ''): raise ValueError('Unknown mark.')
@@ -302,7 +318,8 @@ def _names(person): return [n for n in [person['name'], *re.split(r'\s*[,;]\s*',
 def suggestions(store, a, council, query='', heads=False, recent=False, everyone=False, today=None):
     """People named beside a senior title in at least two papers, whom the user has neither added nor turned down."""
     scan(a); words = query.casefold().split(); since = ((today or date.today()) - timedelta(days=730)).isoformat()
-    have = {n.casefold() for p in store.all() for n in _names(p)}
+    with store.connect() as db: other = {r['person'] for r in db.execute('SELECT person FROM namesakes WHERE council=?', (council,))}
+    have = {n.casefold() for p in store.all() if p['id'] not in other for n in _names(p)}
     with store.connect() as db: have |= {r['name'].casefold() for r in db.execute('SELECT name FROM ignored WHERE council=?', (council,))}
     out = []
     for name, titles in _mentions(a).items():
@@ -315,6 +332,18 @@ def suggestions(store, a, council, query='', heads=False, recent=False, everyone
         body = ' '.join([name, *(t['title'] for t in rows)]).casefold()
         if all(w in body for w in words): out.append(s)
     return sorted(out, key=lambda s: (-s['docs'], s['name']))
+
+
+def suggestions_everywhere(store, archives, query='', heads=False, recent=False, today=None):
+    """Suggestions from every council, one entry a name. The same name at two councils may be two people, so each title says where."""
+    out = {}
+    for council, a in list(archives.items()):
+        for s in suggestions(store, a, council, query, heads, recent, today=today):
+            e = out.setdefault(s['name'], dict(name=s['name'], titles=[], docs=0, last='', councils=[], most=0))
+            e['titles'] += [dict(t, council=council, council_name=a.profile['name']) for t in s['titles']]; e['councils'].append(council)
+            if s['docs'] > e['most']: e['most'] = s['docs']; e['main'] = council
+            e['docs'] += s['docs']; e['last'] = max(e['last'], s['last'])
+    return sorted(out.values(), key=lambda s: (-s['docs'], s['name']))
 
 
 def refresh(store, archives):
@@ -360,8 +389,8 @@ def signs(store, a, council, today=None):
             rows = db.execute('SELECT DISTINCT doc_id FROM pages WHERE pages MATCH ?', (' OR '.join(_phrase(n) for n in _names(p)),))
             last = max((d for r in rows if (d := dated.get(int(r['doc_id']), '')) and d <= today), default='')
             shown = max(x['seen_to'] for x in current)
-            if last and _days(last, newest) >= QUIET_DAYS: notes.append(dict(kind='quiet', last=last, newest=newest))
-            elif shown and _days(shown, newest) >= UNTITLED_DAYS: notes.append(dict(kind='untitled', last=shown, newest=newest))
+            if last and newest and _days(last, newest) >= QUIET_DAYS: notes.append(dict(kind='quiet', last=last, newest=newest))
+            elif shown and newest and _days(shown, newest) >= UNTITLED_DAYS: notes.append(dict(kind='untitled', last=shown, newest=newest))
             for post in current:
                 key = title_key(post['title'])
                 if len(key) < 2: continue
@@ -377,6 +406,47 @@ def signs(store, a, council, today=None):
                     notes.append(dict(kind='title', title=t['title'], first=t['first'], last=t['last'], doc=t['doc']))
             if notes: out.append(dict(person=p['id'], name=p['name'], title=', '.join(x['title'] for x in current if x['title']), last=last, notes=notes))
     return out
+
+
+def _place(name):
+    """The part of a council's name that tells it from others: 'Bristol' for Bristol City Council."""
+    return re.sub(r'\b(City|County|Borough|District|Metropolitan|Council|London|Royal|of|the)\b', '', name, flags=re.I).strip().casefold()
+
+
+def elsewhere(a, person):
+    """Senior titles printed beside this person's name at a council where they have no recorded post.
+
+    Titles that name an organisation they are already recorded at are left out: officers are quoted in each other's papers."""
+    from planning import meeting_date
+    scan(a); names = {n.casefold() for n in _names(person)}; homes = [h for h in (_place(p['organisation']) for p in person['posts']) if len(h) > 2]; out = {}
+    with a.connect() as db:
+        first = {r[0].split()[0] for r in db.execute('SELECT DISTINCT name FROM officer_mentions')}
+        rows = [r for n in names for r in db.execute('SELECT m.page,m.title,d.id,d.title AS paper,d.committee,d.meeting FROM officer_mentions m JOIN docs d ON d.id=m.doc_id WHERE m.name=? COLLATE NOCASE', (n,))]
+    for r in rows:
+        if any(h in r['title'].casefold() for h in homes): continue
+        title = _tidy(r['title'], first); day = meeting_date(r['meeting'] or '')
+        t = out.setdefault(title_key(title), dict(title=title, docs=set(), days=set(), doc=None, at='')); t['docs'].add(r['id'])
+        if day: t['days'].add(day)
+        if t['doc'] is None or day > t['at']: t['at'] = day; t['doc'] = dict(id=r['id'], page=r['page'], title=_paper(r['paper']), committee=r['committee'] or '', meeting=r['meeting'] or '')
+    held = {title_key(p['title']) for p in person['posts']}; result = []
+    for k, t in out.items():
+        first_day, last = _latest_run(t['days'])
+        result.append(dict(title=t['title'], docs=len(t['docs']), first=first_day, last=last, doc=t['doc'], same=any(same_post(k, h) for h in held)))
+    return sorted(result, key=lambda t: (t['last'], t['docs']), reverse=True)
+
+
+def signs_everywhere(store, archives, today=None):
+    """Signs of a move from every council: in each person's own posts, and their name turning up at another council."""
+    out = []; covered = []
+    with store.connect() as db: other = {(r['person'], r['council']) for r in db.execute('SELECT * FROM namesakes')}
+    for council, a in list(archives.items()):
+        name = a.profile['name']; out += [dict(s, council=council, council_name=name) for s in signs(store, a, council, today)]
+        with a.connect() as db: covered.append(dict(id=council, name=name, papers=db.execute('SELECT count(*) FROM docs').fetchone()[0]))
+        for p in store.all():
+            if not p['posts'] or any(x['council'] == council for x in p['posts']) or (p['id'], council) in other: continue
+            titles = elsewhere(a, p)
+            if titles: out.append(dict(person=p['id'], name=p['name'], title='', last='', council=council, council_name=name, notes=[dict(t, kind='elsewhere') for t in titles[:3]]))
+    return dict(signs=sorted(out, key=lambda s: (s['name'].casefold(), s['council_name'])), councils=covered)
 
 
 # ---------- dealings with a later employer ----------
@@ -409,7 +479,9 @@ def _in_post(person, council, day, later):
 
 
 def dealings(store, archives, ident):
-    """What the archives hold about each organisation outside these councils that the person has worked for."""
+    """What every archive holds about each organisation outside these councils that the person has worked for.
+
+    Councils where the person has no recorded post are searched too, and kept apart as 'elsewhere'."""
     from planning import meeting_date
     refresh(store, archives); person = store.one(ident); out = []; names = [_plain(n) for n in _names(person)]
     here = [c for c in dict.fromkeys(p['council'] for p in person['posts']) if c in archives]
@@ -419,12 +491,12 @@ def dealings(store, archives, ident):
         says = lambda text: any(re.search(rf'\b{re.escape(n)}\b', text) for n in firm)
 
         def add(council, kind, ref, title, url, day, text='', maker='', detail=''):
-            when, held = _in_post(person, council, day, post); key = title_key(maker); plain = _plain(text)
+            when, held = _in_post(person, council, day, post) if council in here else ('elsewhere', []); key = title_key(maker); plain = _plain(text)
             hits.append(dict(kind=kind, council=council, ref=ref, title=title, url=url, date=day, when=when, detail=detail, mark=marks.get((post['id'], ref), ''),
                              named=any(re.search(rf'\b{re.escape(n)}\b', plain) for n in names), held=next((h['title'] for h in held if same_post(title_key(h['title']), key)), ''),
                              posts=list(dict.fromkeys(h['title'] for h in held if h['title']))))
 
-        for council in here if firm else []:
+        for council in [*here, *(c for c in archives if c not in here)] if firm else []:
             with archives[council].connect() as db:
                 for r in db.execute('SELECT * FROM decisions'):
                     text = ' '.join(str(r[k] or '') for k in ('title', 'purpose', 'decision', 'alternatives', 'other'))
@@ -444,13 +516,16 @@ def dealings(store, archives, ident):
                     if not e['named'] and any(n in _plain(r['body']) for n in names): e['named'] = int(r['page'])
             total[council] = len(docs)
             # Papers that also name the person on the same page come first, then those from their time in post, then the newest.
-            for e in docs.values(): e['day'] = meeting_date(e['meeting']); e['during'] = _in_post(person, council, e['day'], post)[0] == 'during'
-            for e in sorted(docs.values(), key=lambda e: (bool(e['named']), e['during'], e['day']), reverse=True)[:PAPERS]:
+            for e in docs.values(): e['day'] = meeting_date(e['meeting']); e['during'] = council in here and _in_post(person, council, e['day'], post)[0] == 'during'
+            for e in sorted(docs.values(), key=lambda e: (bool(e['named']), e['during'], e['day']), reverse=True)[:PAPERS if council in here else PAPERS_ELSEWHERE]:
                 n = len(e['pages']); page = e['named'] or min(e['pages'])
                 add(council, 'paper', f"{council}:{e['title']}:{e['meeting']}"[:700], _paper(e['title']), f"/pdf/{council}/{e['id']}#page={page}", e['day'], person['name'] if e['named'] else '',
                     detail=f"{e['committee'] or 'Committee unknown'}, mentioned on {n} page{'' if n == 1 else 's'}")
-        order = dict(during=0, unknown=1, undated=1, before=2, after=3)
+        order = dict(during=0, unknown=1, undated=1, before=2, after=3, elsewhere=4)
         hits.sort(key=lambda h: h['date'], reverse=True)
         hits.sort(key=lambda h: (h['mark'] == 'unrelated', order[h['when']], not (h['named'] or h['held']), h['kind'] == 'paper'))
         out.append(dict(post=post, names=firm, hits=hits, papers=total))
-    return dict(person=dict(id=person['id'], name=person['name']), councils=here, employers=out)
+    councils = []
+    for c, a in archives.items():
+        with a.connect() as db: councils.append(dict(id=c, name=a.profile['name'], papers=db.execute('SELECT count(*) FROM docs').fetchone()[0], here=c in here))
+    return dict(person=dict(id=person['id'], name=person['name']), councils=councils, employers=out)
