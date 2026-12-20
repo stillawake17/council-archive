@@ -74,6 +74,18 @@ def keep_people():
     for old in sorted(folder.glob('people-*.sqlite3'))[:-10]:old.unlink()
 
 
+def name_councillors(result,key=''):
+    """Say which councillors each search result names, with their party on the day of the meeting. Search still works if this fails."""
+    import councillors
+    try:
+        store=people_store()
+        for council in {r.get('council',key) for r in result['results']}:
+            councillors.annotate(store,council,[r for r in result['results'] if r.get('council',key)==council],archives[council])
+    except Exception as e:print('Councillors could not be added to the search results:',e)
+    for r in result['results']:r.pop('body',None)
+    return result
+
+
 def save():
     HOME.mkdir(parents=True,exist_ok=True)
     tmp=settings.with_suffix('.tmp');tmp.write_text(json.dumps(profiles,indent=2),encoding='utf-8');tmp.replace(settings)
@@ -299,9 +311,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.respond(result)
             elif one('everywhere')=='1' and p.path in ('/api/search','/api/decisions','/api/plans','/api/contracts'):
                 import across
-                if p.path=='/api/search':self.respond(across.papers(profiles,archives,one('q'),max(0,int(one('offset','0'))),one('issues')=='1',one('date_from'),one('date_to'),one('sort','relevance')))
+                if p.path=='/api/search':self.respond(name_councillors(across.papers(profiles,archives,one('q'),max(0,int(one('offset','0'))),one('issues')=='1',one('date_from'),one('date_to'),one('sort','relevance'))))
                 else:self.respond(getattr(across,p.path[5:])(profiles,archives,one('q'),max(1,min(1000,int(one('limit','200'))))))
-            elif p.path=='/api/search':self.respond(a.search(one('q'),q.get('committee',[]),max(0,int(one('offset','0'))),one('issues')=='1',one('date_from'),one('date_to'),one('sort','relevance')))
+            elif p.path=='/api/search':self.respond(name_councillors(a.search(one('q'),q.get('committee',[]),max(0,int(one('offset','0'))),one('issues')=='1',one('date_from'),one('date_to'),one('sort','relevance'),body=True),key))
             elif p.path=='/api/committees':self.respond(a.committees())
             elif p.path=='/api/meetings':self.respond(a.meetings(q.get('committee',[]),valid_date(one('date_from')),valid_date(one('date_to'))))
             elif p.path=='/api/papers':self.respond(a.papers(meeting_urls=q.get('meeting',[])[:500]))
@@ -334,6 +346,9 @@ class Handler(BaseHTTPRequestHandler):
                     if one('everywhere')=='1':found=people.suggestions_everywhere(store,archives,one('q'),one('heads')=='1',one('recent')=='1')
                     else:found=people.suggestions(store,a,key,one('q'),one('heads')=='1',one('recent')=='1')
                     self.respond(dict(suggestions=found[:200],total=len(found),people=[dict(id=x['id'],name=x['name']) for x in store.all()]))
+                elif p.path=='/api/people/councillors':
+                    import councillors
+                    self.respond(councillors.listing(store,a,key,one('q'),one('party'),one('former')=='1',one('changed')=='1'))
                 elif p.path=='/api/people/signs':self.respond(people.signs_everywhere(store,archives))
                 elif p.path=='/api/people/dealings':self.respond(people.dealings(store,archives,int(one('person','0'))))
                 else:self.respond({'error':'Not found'},404)
@@ -442,6 +457,9 @@ class Handler(BaseHTTPRequestHandler):
             if action=='people':
                 import people
                 store=people_store();keep_people()
+                if str(data.get('what') or '').startswith('member'):
+                    import councillors
+                    return self.respond(councillors.read(store,dict(profiles)) if data['what']=='memberlists' else {'done':councillors.change(store,data) is None})
                 return self.respond({'person':people.change(store,data,archives)})
             if action=='lookup':
                 a=archives.get(data.get('council',''))

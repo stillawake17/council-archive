@@ -22,7 +22,7 @@ def _label(rows, key, profiles): return [dict(r, council=key, council_name=profi
 
 def papers(profiles, archives, query='', offset=0, issues=False, date_from='', date_to='', sort='relevance'):
     from planning import meeting_date
-    found, summary = _each(profiles, archives, 'SELECT count(*) FROM docs', lambda a, p: a.search(query, [], 0, issues, date_from, date_to, sort, limit=offset + 30))
+    found, summary = _each(profiles, archives, 'SELECT count(*) FROM docs', lambda a, p: a.search(query, [], 0, issues, date_from, date_to, sort, limit=offset + 30, body=True))
     lists = [_label(r['results'], key, profiles) for key, r in found]
     if sort in ('newest', 'oldest'):
         rows = [r for rows in lists for r in rows]; days = {r['meeting']: meeting_date(r['meeting'] or '') for r in rows}

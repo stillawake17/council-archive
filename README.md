@@ -10,6 +10,7 @@ A free Windows tool for council scrutineers. It keeps your own searchable copy o
 - **See what is coming up.** On ModernGov websites, the app reads each committee's forward plans, and shows what is due, what is exempt, what was added late or moved, and what was dropped without an outcome.
 - **Follow the contracts.** The app reads the government's Find a Tender site and shows your council's open tenders, awards, values, suppliers and contract changes, including contracts awarded without a call for competition.
 - **Follow senior officers.** Keep a sourced career timeline for chief executives and directors, with names suggested from the papers. When someone joins another organisation, see which decisions, contracts and papers mention it, at any of your councils, and who was in post at the time.
+- **Know each councillor's party at the time.** Yearly lists back to 2016 from [Open Council Data UK](https://opencouncildata.co.uk/) show who changed party and roughly when, and search results give the party councillors belonged to on the day of the meeting.
 - **Search all your councils at once.** Look up a company, consultant or scheme in the papers, decisions, forward plans and contracts of every council you have set up.
 - **Notice removed papers.** If a paper disappears from a meeting page, the app records when, and keeps the copy you already saved.
 - **Search across years.** Find a word or phrase inside thousands of PDFs, across one committee or several, and open the exact page.

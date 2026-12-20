@@ -16,7 +16,7 @@ from urllib.parse import urlparse
 
 QUIET_DAYS = 120        # a current officer not named at all for this long is a sign to look into
 UNTITLED_DAYS = 180     # nor shown in their post for this long; titles are printed less often than names
-RULES = 3               # raise this when names_in changes, so papers already read are read again
+RULES = 4               # raise this when names_in changes, so papers already read are read again
 GAP_DAYS = 550          # a longer gap than this between mentions starts a new period
 PAPERS = 60             # papers listed for one employer and council
 PAPERS_ELSEWHERE = 20   # the same, for councils where the person has no recorded post
@@ -37,6 +37,8 @@ class Store:
             CREATE TABLE IF NOT EXISTS namesakes(person INTEGER, council TEXT, PRIMARY KEY(person,council));
             CREATE TABLE IF NOT EXISTS marks(post INTEGER, ref TEXT, mark TEXT, PRIMARY KEY(post,ref));
             ''')
+            import councillors
+            councillors.initialise(db)
 
     @contextmanager
     def connect(self):
@@ -271,11 +273,14 @@ def initialise(a):
         CREATE TABLE IF NOT EXISTS officer_mentions(doc_id INTEGER, page INTEGER, name TEXT, title TEXT);
         CREATE INDEX IF NOT EXISTS officer_doc ON officer_mentions(doc_id);
         CREATE TABLE IF NOT EXISTS officer_scan(doc_id INTEGER PRIMARY KEY, mark TEXT);
+        CREATE TABLE IF NOT EXISTS member_parties(doc_id INTEGER, page INTEGER, name TEXT, party TEXT);
+        CREATE INDEX IF NOT EXISTS member_party_doc ON member_parties(doc_id);
         ''')
 
 
 def scan(a):
     """Read papers that are new or have changed (or been OCRed) since the last scan. A first scan takes well under a minute."""
+    from councillors import parties_in
     with scanning:
         with a.connect() as db:
             done = {r['doc_id']: r['mark'] for r in db.execute('SELECT * FROM officer_scan')}
@@ -283,15 +288,18 @@ def scan(a):
             fresh = {i for i, m in marks.items() if done.get(i) != m}; stale = fresh | (done.keys() - marks.keys())
             if not stale: return
             rows = db.execute('''SELECT doc_id,page,body FROM pages WHERE pages MATCH 'body:(director OR "chief executive" OR "head of" OR "monitoring officer" OR "city solicitor" OR "chief finance officer" OR "chief operating officer" OR cllr OR cllrs OR councillor OR councillors)' ''') if fresh else ()
-            found = set(); members = {}
+            found = set(); members = {}; parties = set()
             for r in rows:
                 i = int(r['doc_id'])
                 if i not in fresh: continue
                 found.update((i, int(r['page']), n, t) for n, t in names_in(r['body']))
+                parties.update((i, int(r['page']), n, party) for n, party in parties_in(r['body']))
                 for n in councillors_in(r['body']): members.setdefault((i, n), int(r['page']))
             found.update((i, page, n, _COUNCILLOR) for (i, n), page in members.items())
         with a.connect() as db:
             db.executemany('DELETE FROM officer_mentions WHERE doc_id=?', [(i,) for i in stale if i in done])
+            db.executemany('DELETE FROM member_parties WHERE doc_id=?', [(i,) for i in stale if i in done])
+            db.executemany('INSERT INTO member_parties VALUES(?,?,?,?)', sorted(parties))
             db.executemany('DELETE FROM officer_scan WHERE doc_id=?', [(i,) for i in stale if i in done])
             db.executemany('INSERT INTO officer_mentions VALUES(?,?,?,?)', sorted(found))
             db.executemany('INSERT INTO officer_scan VALUES(?,?)', [(i, marks[i]) for i in fresh])
@@ -363,9 +371,11 @@ def suggestions(store, a, council, query='', heads=False, recent=False, everyone
     with store.connect() as db: other = {r['person'] for r in db.execute('SELECT person FROM namesakes WHERE council=?', (council,))}
     have = {n.casefold() for p in store.all() if p['id'] not in other for n in _names(p)}
     with store.connect() as db: have |= {r['name'].casefold() for r in db.execute('SELECT name FROM ignored WHERE council=?', (council,))}
-    out = []
+    import councillors
+    out = []; known = councillors.names(store, council)
     for name, titles in _mentions(a).items():
         if name.casefold() in have: continue
+        if name.casefold() in known and len(set().union(*(t['docs'] for t in titles.values()))) < 10: continue     # an officer can share a councillor's name
         rows = sorted((dict(title=t['title'], docs=len(t['docs']), first=t['first'], last=t['last'], doc=t['doc'], head=bool(re.search(r'\bHead\b(?! of Paid)', t['title']))) for t in titles.values() if len(t['docs']) >= 2),
                       key=lambda t: (t['last'], t['docs']), reverse=True)
         if not rows: continue

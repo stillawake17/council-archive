@@ -57,7 +57,7 @@ class PageTests(unittest.TestCase):
         table=self.page[self.page.index('const SECTIONS='):];table=table[:table.index('};')]
         places={v+'/'+t for v,body in re.findall(r"^  (\w+):\['[^']+',\[(.*)\]\]",table,re.M) for t in re.findall(r"\['(\w+)',",body)}
         shown={p for x in re.findall(r'data-pane="([^"]+)"',self.page) for p in x.split()}
-        self.assertEqual(len(places),28);self.assertEqual(places,shown)
+        self.assertEqual(len(places),29);self.assertEqual(places,shown)
         self.assertLessEqual(set(re.findall(r'data-go="([^"]+)"',self.page)),places)
 
 if __name__=='__main__':unittest.main()

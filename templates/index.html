@@ -299,6 +299,17 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 <p id="signssummary" class="muted" role="status"></p><div id="signslist"></div>
 </section>
 
+<section data-pane="people/councillors" class="panel">
+<p>Councillors at the selected council, their party, and when that changed.</p>
+<div id="membersetup" class="bar low"><div class="grow"><p id="memberstate" role="status"></p></div><button id="memberread">Get the yearly lists</button></div>
+<div class="bar low"><div class="grow"><label class="field" for="memberq">Find a councillor or ward</label><input id="memberq" type="search" placeholder="Name, ward or party"></div><div><label class="field" for="memberparty">Party now or when last listed</label><select id="memberparty"><option value="">All</option></select></div>
+<button class="secondary" id="memberadd">Add a councillor</button><button class="secondary" id="membercsv">Save list (.csv)</button></div>
+<div class="bar wide"><label class="bar"><input type="checkbox" id="memberchanged"> Only those who changed party</label><label class="bar"><input type="checkbox" id="memberformer"> Include former councillors</label></div>
+<p id="membersummary" class="muted" role="status"></p>
+<details class="how"><summary>How this works</summary><p>The lists come from <a href="https://opencouncildata.co.uk/" target="_blank" rel="noopener">Open Council Data UK</a>, which publishes every councillor's name, ward and party each year from shortly after the May elections, back to 2016. The app downloads them when you click the button, keeps only your councils, and sends nothing about you.</p><p>Two lists can show that a councillor changed party, but not the day. The app says which two years the change fell between, and whether it was during their term or after an election. If you know the date, use <b>Add a change</b> and give your source.</p><p>The lists put small local parties under “Independent or other”, and they can contain slips. <b>Printed in papers</b> shows the party your papers give beside the name. Check both before you publish.</p><p>Anyone who joined, left or changed party since the latest list is missing until you add them. The site's <a id="memberlog" href="https://opencouncildata.co.uk/changes.php" target="_blank" rel="noopener">log of changes</a> is a good place to look, but its dates show when the site was updated.</p></details>
+<div id="memberlist"></div>
+</section>
+
 <!-- SEARCH -->
 <section data-pane="search/all search/papers search/decisions">
 <form id="searchform" class="panel" style="margin-bottom:20px">
@@ -388,6 +399,15 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 <label class="field" for="postsource" style="margin-top:8px">Source</label><input id="postsource" type="text" maxlength="1000" placeholder="Web address, or the document and page">
 <label class="bar" style="margin-top:10px"><input type="checkbox" id="postconfirmed"> I have checked this</label>
 <p id="posterror" class="warning" hidden></p><div class="bar end"><button type="button" class="secondary" id="postcancel">Cancel</button><button type="submit">Save</button></div></form></dialog>
+
+<dialog id="memberdialog"><form id="memberform" method="dialog"><h2 id="membertitle">Add a change</h2>
+<label class="field" for="membername">Name</label><input id="membername" type="text" required maxlength="120">
+<div id="memberwardbox"><label class="field" for="memberward" style="margin-top:8px">Ward (optional)</label><input id="memberward" type="text" maxlength="200"></div>
+<label class="field" for="membernew" style="margin-top:8px">Party they joined</label><input id="membernew" type="text" list="memberparties" maxlength="120" required><datalist id="memberparties"></datalist>
+<label class="field" for="memberday" style="margin-top:8px">From</label><input id="memberday" type="text" placeholder="14/03/2025, 03/2025 or 2025" size="28">
+<label class="field" for="membersource" style="margin-top:8px">Source</label><input id="membersource" type="text" maxlength="1000" placeholder="Web address, or the document and page">
+<p class="muted">If they have stopped being a councillor, choose “Left the council” as the party.</p>
+<p id="membererror" class="warning" hidden></p><div class="bar end"><button type="button" class="secondary" id="membercancel">Cancel</button><button type="submit">Save</button></div></form></dialog>
 
 <script>
 const TOKEN='__TOKEN__';
@@ -729,7 +749,9 @@ async function search(){
     for(const r of d.results){const p={url:r.url,doc_id:r.id,title:r.title};const card=el('article',undefined,'result'),row=el('div',undefined,'paper');
       const main=el('div');const t=cleanTitle(r.title);main.append(el('div',t.name,'title'));place(main,r);main.append(el('div',[r.committee,r.meeting,t.size,'PDF page '+r.page].filter(Boolean).join(' · '),'meta'));
       if(r.ocr)main.append(el('p','Text read by OCR: check against the original.','muted'));
-      if(r.extract)main.append(el('p',r.extract,'excerpt'));if(r.warning)main.append(el('p',r.warning,'warning'));
+      if(r.extract)main.append(el('p',r.extract,'excerpt'));
+      if(r.councillors&&r.councillors.length){const c=r.councillors,say=x=>x.name+' ('+x.party+')';main.append(el('div','Councillors named on this page, with their party at the time: '+c.slice(0,8).map(say).join(', ')+(c.length>8?' and '+(c.length-8)+' more':''),'meta'))}
+      if(r.warning)main.append(el('p',r.warning,'warning'));
       const acts=el('div',undefined,'actions');acts.append(link('Open at page '+r.page,pdfUrl(r.id,r.page,false,r.council)),link('Save PDF',pdfUrl(r.id,0,true,r.council),false));if(/^https?:\/\//.test(r.url))acts.append(link('Council site',r.url));
       if(d.councils)row.classList.add('decision');else row.append(paperBox(p));row.append(main,acts);card.append(row);box.append(card)}
     $('searchselect').hidden=!!d.councils;
@@ -976,6 +998,45 @@ async function loadSigns(){
         card.append(el('p','This could be a move, a visit, or someone else with the same name. Open the paper to check.','muted'));acts.append(button('Same person: add these posts',act('join'),'secondary'),button('Someone else',act('namesake')));card.append(acts)}
       else card.append(button('Update their posts',()=>{$('peopleq').value=s.name;show('people','list')}));return card}))}catch(e){if(seq===signsSeq)$('signssummary').textContent=e.message}}
 
+// ---------- COUNCILLORS ----------
+let membersShown=[],memberSeq=0,memberTimer,memberKnown=null;
+const mayOf=d=>'May '+d.slice(0,4);
+// Yearly lists give a May; only a date the user added is an exact one.
+function memberHistory(r){return r.history.map((s,i)=>{
+  if(s.party==='Left the council')return'Left the council: '+partDay(s.exact);
+  const next=r.history[i+1],from=s.exact?'from '+partDay(s.exact):i?'by '+mayOf(s.first):'listed '+(s.first===s.last?mayOf(s.first):mayOf(s.first)+(next||!r.current?' to '+mayOf(s.last):' onwards'));
+  const how=s.exact||!i?'':' (changed between '+mayOf(s.after)+' and '+mayOf(s.first)+(s.midterm?', during their term':s.midterm===false?', with an election in between':'')+')';
+  return s.party+': '+from+how})}
+function memberRow(r){
+  const row=el('div',undefined,'paper decision'),main=el('div'),title=el('div',undefined,'title');title.append(r.name+' ',el('span',r.party,'pill upcoming'));
+  if(r.moved)title.append(' ',el('span','Changed party','pill late'));if(!r.current)title.append(' ',el('span','Former councillor','pill missing'));
+  main.append(title,el('div',[r.ward,r.also.length?'Also in papers as '+r.also.join(', '):'',r.papers?plural(r.papers,'paper')+' call'+(r.papers===1?'s':'')+' them a councillor':''].filter(Boolean).join(' · '),'meta'));
+  const lines=memberHistory(r);if(r.moved||r.history.length>1){const l=el('ol');l.style.margin='6px 0';for(const x of lines)l.append(el('li',x));main.append(l)}else main.append(el('div',lines[0],'meta'));
+  if(r.gaps.length)main.append(el('div','Not in the lists for '+r.gaps.join(', ')+'.','meta'));
+  if(r.unsteady)main.append(el('p','The sources go back and forth between parties. That can be a slip in the lists, or two people with the same name, so check it.','warning'));
+  if(r.printed.length){const p=el('div','Printed in papers: ','meta');r.printed.forEach((t,i)=>{p.append((i?'; ':'')+t.party+', '+plural(t.docs,'paper')+(t.last?', '+(t.first===t.last?ukDay(t.last):ukDay(t.first)+' to '+ukDay(t.last)):'')+' ',link('see one',pdfUrl(t.doc.id,t.doc.page)))});main.append(p)}
+  for(const c of r.changes){const p=el('div','You added: '+c.party+', '+partDay(c.day)+'. Source: ','meta');p.append(c.source_url?link(c.source,c.source_url):c.source,' ',button('Remove',sure('Remove this entry?',()=>changeMember({what:'memberdelete',id:c.id}))));main.append(p)}
+  const acts=el('div',undefined,'actions');acts.append(button('Add a change',()=>openMember(r)),button('Other names',async()=>{const v=prompt('Other names papers use for '+r.name+', separated by commas',r.own.join(', '));if(v!==null)try{await changeMember({what:'memberalso',name:r.name,also:v})}catch(e){alert(e.message)}}),
+    button('Search for them',()=>{$('q').value='"'+r.name+'"';show('search','all')}));row.append(main,acts);return row}
+async function changeMember(body){await post('people',body);await loadMembers()}
+async function loadMembers(){
+  if(!council())return;const key=council(),seq=++memberSeq,list=$('memberlist');if(memberKnown!==key){list.replaceChildren();$('memberparty').value='';$('membersummary').textContent='Looking…';memberKnown=key}
+  try{const d=await get('/api/people/councillors',{q:$('memberq').value,party:$('memberparty').value,former:$('memberformer').checked?'1':'',changed:$('memberchanged').checked?'1':''});if(key!==council()||seq!==memberSeq)return;
+    membersShown=d.councillors;list.replaceChildren(...d.councillors.map(memberRow));$('memberlog').href=d.log;const was=$('memberparty').value;
+    $('memberparty').replaceChildren(new Option('All',''),...d.parties.map(p=>new Option(p,p)));$('memberparty').value=d.parties.includes(was)?was:'';$('memberparties').replaceChildren(...[...new Set([...d.parties,'Labour','Conservative','Liberal Democrat','Green','Reform UK','Independent','Left the council'])].map(p=>new Option(p)));
+    const newest=d.lists[d.lists.length-1],none=!d.lists.length&&!d.missing.length;
+    $('memberread').hidden=!d.missing.length;$('memberstate').textContent=none?'The yearly lists have nothing for this council. Combined authorities are left out because their members sit on other councils. You can still add people yourself.':d.missing.length?(d.lists.length?'There '+(d.missing.length===1?'is a list':'are lists')+' you do not have yet, for '+d.missing.join(', ')+'.':'Start by downloading the yearly lists, about 18 MB. It takes about half a minute and covers all your councils.'):'Lists from '+mayOf(String(d.lists[0]))+' to '+mayOf(String(newest))+'. Changes since then are not included unless you add them.';
+    $('membersummary').textContent=d.lists.length||d.total?plural(d.total,'councillor')+' shown.'+(d.counts.length?' Current: '+d.counts.map(([p,n])=>p+' '+n).join(', ')+'.':''):''}
+  catch(e){if(key===council()){list.replaceChildren();$('membersummary').textContent=e.message}}}
+$('memberread').onclick=async()=>{const b=$('memberread');b.disabled=true;$('memberstate').textContent='Downloading the lists, about half a minute…';let text='';
+  try{const d=await post('people',{what:'memberlists'});if(d.problems.length)text='Some lists could not be read: '+d.problems.join('; ')+'. Try again later.'}catch(e){text=e.message}b.disabled=false;await loadMembers();if(text)$('memberstate').textContent=text};
+$('memberq').oninput=()=>{clearTimeout(memberTimer);memberTimer=setTimeout(loadMembers,300)};for(const id of['memberparty','memberchanged','memberformer'])$(id).onchange=loadMembers;
+function openMember(r){$('membertitle').textContent=r?'Add a change: '+r.name:'Add a councillor';$('membername').value=r?r.name:'';$('membername').readOnly=!!r;$('memberwardbox').hidden=!!r;$('memberward').value='';$('membernew').value='';$('memberday').value='';$('membersource').value='';$('membererror').hidden=true;$('memberdialog').showModal()}
+$('memberadd').onclick=()=>openMember();$('membercancel').onclick=()=>$('memberdialog').close();
+$('memberform').onsubmit=async e=>{e.preventDefault();try{await changeMember({what:'member',name:$('membername').value,ward:$('memberward').value,party:$('membernew').value,day:$('memberday').value,source:$('membersource').value});$('memberdialog').close()}catch(err){$('membererror').textContent=err.message;$('membererror').hidden=false}};
+$('membercsv').onclick=()=>saveCsv(council()+'-councillors',['Name','Other names','Ward','Party','Current councillor','Changed party','Party history','Check','Printed in papers','Your entries','List source'],
+  membersShown.map(r=>[r.name,r.also.join('; '),r.ward,r.party,r.current?'yes':'no',r.moved?'yes':'',memberHistory(r).join('; '),r.unsteady?'sources go back and forth':'',r.printed.map(t=>t.party+' '+t.first+' to '+t.last+' ('+t.docs+' papers)').join('; '),r.changes.map(c=>c.party+' from '+c.day+', '+c.source).join('; '),r.years.length?'Open Council Data UK yearly lists':'']));
+
 let decisionsShown=[],decisionSeq=0;
 function ukDay(s){return s&&/^\d{4}-\d{2}-\d{2}$/.test(s)?day(s):(s||'')}
 function decisionRow(r){
@@ -1179,7 +1240,7 @@ const SECTIONS={
   papers:['Papers',[['new','New'],['late','Late and removed'],['add','Add downloaded papers']]],
   decisions:['Decisions',[['all','All notices'],['forthcoming','Forthcoming'],['gone','No longer listed'],['late','Published late'],['register','Read the register']]],
   contracts:['Contracts',[['open','Open tenders'],['awarded','Awarded and changed'],['planned','Planned'],['all','All contracts']]],
-  people:['People',[['list','People you follow'],['suggested','Suggested'],['signs','Signs of a move']]],
+  people:['People',[['list','People you follow'],['suggested','Suggested'],['signs','Signs of a move'],['councillors','Councillors']]],
   search:['Search',[['all','Everything'],['papers','Papers'],['decisions','Decisions']]],
   tools:['Tools',[['setup','Set-up'],['problems','Problems'],['upkeep','Upkeep'],['history','History']]]};
 function at(place){return view+'/'+tab===place}
@@ -1197,7 +1258,7 @@ function show(v,t,{keep=false}={}){
   const place='#'+v+'/'+t;if(!keep&&location.hash!==place)history.pushState(null,'',place);if(moved)window.scrollTo(0,0);
   return loadView()}
 function loadView(){
-  const what={todo:loadTodo,meetings:tab==='all'?loadAllMeetings:loadCoverage,papers:{new:loadNews,late:()=>{loadLate();loadRemoved()},add:loadInbox}[tab],decisions:tab==='forthcoming'?loadPlans:loadDecisions,contracts:loadContracts,people:{list:loadPeople,suggested:loadSuggested,signs:loadSigns}[tab],search:runSearch,
+  const what={todo:loadTodo,meetings:tab==='all'?loadAllMeetings:loadCoverage,papers:{new:loadNews,late:()=>{loadLate();loadRemoved()},add:loadInbox}[tab],decisions:tab==='forthcoming'?loadPlans:loadDecisions,contracts:loadContracts,people:{list:loadPeople,suggested:loadSuggested,signs:loadSigns,councillors:loadMembers}[tab],search:runSearch,
     tools:{setup:loadMail,problems:loadProblems,upkeep:refreshOCR,history:()=>{loadRuns();loadReplacements()}}[tab]}[view];
   return what&&what()}
 function fromAddress(){const[v,t]=location.hash.slice(1).split('/');show(v,t,{keep:true})}

@@ -343,7 +343,7 @@ class Archive:
                         warnings=db.execute("SELECT count(*) FROM docs WHERE warning<>''").fetchone()[0],
                         committees=[r[0] for r in db.execute("SELECT DISTINCT committee FROM docs WHERE committee<>'' ORDER BY committee")])
 
-    def search(self, query='', committees=(), offset=0, issues=False, date_from='', date_to='', sort='relevance', limit=30):
+    def search(self, query='', committees=(), offset=0, issues=False, date_from='', date_to='', sort='relevance', limit=30, body=False):
         from planning import meeting_date
         for value in (date_from,date_to):
             if value:date.fromisoformat(value)
@@ -362,7 +362,7 @@ class Archive:
             match=' AND '.join('"'+(a or b).replace('"','""')+'"' for a,b in tokens)
             where.insert(0,'pages MATCH ?'); args.insert(0,match)
             source='pages JOIN docs d ON d.id=pages.doc_id'
-            fields="d.*, pages.page, snippet(pages,3,'','', ' … ',40) AS extract"
+            fields="d.*, pages.page, snippet(pages,3,'','', ' … ',40) AS extract"+(', pages.body AS body' if body else '')
             order='bm25(pages)'
         else:
             source='docs d'; fields="d.*, 1 AS page, '' AS extract"; order='d.title COLLATE NOCASE'
