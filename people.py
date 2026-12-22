@@ -16,7 +16,7 @@ from urllib.parse import urlparse
 
 QUIET_DAYS = 120        # a current officer not named at all for this long is a sign to look into
 UNTITLED_DAYS = 180     # nor shown in their post for this long; titles are printed less often than names
-RULES = 4               # raise this when names_in changes, so papers already read are read again
+RULES = 5             # raise this when names_in changes, so papers already read are read again
 GAP_DAYS = 550          # a longer gap than this between mentions starts a new period
 PAPERS = 60             # papers listed for one employer and council
 PAPERS_ELSEWHERE = 20   # the same, for councils where the person has no recorded post
@@ -100,9 +100,9 @@ def change(store, data, archives):
     what = data.get('what')
     def add_posts(db, n, council, titles):
         for t in titles:
-            d = t['doc']; where = ', '.join(x for x in (d['title'], ' '.join((d['committee'] + ' ' + d['meeting']).split()), f"page {d['page']}") if x)
+            d = t['doc']; job, org = employer(t['title'], archives[council].profile['name']); where = ', '.join(x for x in (d['title'], ' '.join((d['committee'] + ' ' + d['meeting']).split()), f"page {d['page']}") if x)
             db.execute('INSERT INTO posts(person,council,organisation,title,source,source_url,confirmed,seen_from,seen_to) VALUES(?,?,?,?,?,?,0,?,?)',
-                       (n, council, archives[council].profile['name'], t['title'], where, f"/pdf/{council}/{d['id']}#page={d['page']}", t['first'], t['last']))
+                       (n, '' if org else council, org or archives[council].profile['name'], job, where, f"/pdf/{council}/{d['id']}#page={d['page']}", t['first'], t['last']))
     if what == 'accept':
         # Titles are either plain names for one council, or {council, title} when several councils were looked at together.
         wanted = data.get('titles'); found = []
@@ -229,16 +229,42 @@ def same_post(a, b):
     return bool(a) and (a == b or top <= a and top <= b and not (a | b) & lower)
 
 
-def _tidy(title, first_names):
-    """Cut a printed title where the next person in a list begins, and drop the council's own name."""
+def _tidy(title, first_names, own=''):
+    """Cut a printed title where the next person in a list begins, and drop the council's own name. Another council's name is kept."""
     title = re.split(r",\s+[A-Z][\w'’-]+ [A-Z][\w'’-]+ [-–] |,?\s*(?:and\s+)?(?:Executive |Service |Strategic )?Directors\b", title)[0] or title
     words = title.split()
     for i in range(2, len(words) - 1):
         if words[i] in first_names and re.match(r'[A-Z]', words[i + 1]): words = words[:i]; break
     if words[-1] in first_names and len(words) > 2: words = words[:-1]
-    t = re.sub(r"[,:–-]?\s*(?:at )?(?:BCC\b|(?:[A-Z][\w']+ )+Council\b).*$", '', ' '.join(words))
+    place = set(_place(own).split())
+    def council(m):
+        named = m['named'] or ''
+        return '' if not own or m['bcc'] or place <= set(named.casefold().split()) or not words[0] else ', ' + named
+    t = re.sub(r"[,:–-]?\s*(?:at )?(?:(?P<bcc>BCC)\b|(?P<named>(?:[A-Z][\w']+ )+Council)\b).*$", council, ' '.join(words))
     t = re.sub(r'[\s,/]*(?:(?:and|/) (?:Section|Deputy)\b.*|/ ?Deputy.*|\bS)$', '', t)
     return _title(t, '', '') or title
+
+
+_ORG = re.compile(_ELSEWHERE.pattern[:-3] + r'|Council|Company|Group|Partnership|Network|Homes|Artists|Society|Bristol|[A-Z]{2,}[a-z]?)\b')
+_BARE = re.compile(r"(?:(?:Interim|Acting|Managing|Deputy|Joint|Operations|Programme|Regional|Artistic|Creative|Executive|Company|Founding|Development) )*"
+                   r"(?:Director|Chief Executive(?: Officer)?|CEO)(?: and [A-Z][\w-]+)?")
+# Words naming a part of a council, so that 'Executive Director, Growth and Regeneration' is read as one post, not an employer.
+_DEPT = (_NOT_NAMES | set('''integrated enabling economic cultural neighbourhoods neighbourhood highways procurement commercial workforce hr ict it send hra
+ safeguarding climate sustainability resilience estates assets infrastructure revenues benefits libraries parks leisure tourism skills employment
+ learning family families early years adult adults health wellbeing prevention performance insight data analytics customers contracts major projects
+ city planning development partnership partnerships homes accessible travellers private asc harbour authority master electoral registration'''.split())) - {'bristol', 'trust', 'england', 'national', 'thornton'}
+_ROLE = re.compile(r'\b(?:Chair|Co-Chair|Officer|Lead|Member|Verbal|Manager)\b')
+
+
+def employer(title, own=''):
+    """(job, organisation) for a title printed with someone's employer, as in 'Director, Quay Trust'. The organisation is '' for council posts."""
+    parts = [x.strip() for x in title.split(', ')]; mine = set(own.casefold().split()) | {'the', 'city', 'council'}
+    for i in range(1, len(parts)):
+        words = [w for w in re.findall(r"[\w'’]+", parts[i]) if w.lower() not in _SMALL]
+        if not words or _ROLE.search(parts[i]) or all(w.casefold() in _DEPT or w.casefold() in mine for w in words): continue
+        if _ORG.search(parts[i]) or i == 1 and _BARE.fullmatch(parts[0]):
+            return ', '.join(parts[:i]), re.split(r'\s[–-]\s', ', '.join(parts[i:]))[0].strip()
+    return title, ''
 
 
 def names_in(text):
@@ -251,7 +277,10 @@ def names_in(text):
         after = _NEXT_ENTRY.match(text, m.end(2)) if '\n' in text[m.end(1):m.start(2)] else None
         if after and (not after['who'] or not any(w in _NOT_NAMES for w in re.split(r'[ -]', after['who'].lower()))): continue
         title = _title(m[2], m[3], m[4])
-        if title == 'Head of' or 'Sign' in title or _ELSEWHERE.search(m[3] + (m[4] or '')): continue
+        if title == 'Head of' or 'Sign' in title: continue
+        if m[4] and _ELSEWHERE.search(m[4]) and not _ELSEWHERE.search(title):     # the employer printed on the line below
+            org = re.split(r'\s(?:Date|Page|Email|Tel|Report|Contact)\b|\s(?!(?:of|and|for|the)\b)[a-z]|\d|@', m[4].strip())[0].strip(' ,:–-')
+            if _ELSEWHERE.search(org): title += ', ' + org
         out.append((name, title)); at = m.end()
     return out
 
@@ -341,7 +370,7 @@ def _mentions(a):
     rows = [r for r in rows if r['title'] != _COUNCILLOR]; first_names = {r['name'].split()[0] for r in rows}
     for r in rows:
         if r['meeting'] not in days: days[r['meeting']] = meeting_date(r['meeting'] or '')
-        if r['title'] not in tidy: tidy[r['title']] = _tidy(r['title'], first_names)
+        if r['title'] not in tidy: tidy[r['title']] = _tidy(r['title'], first_names, a.profile.get('name', ''))
         day = days[r['meeting']]; title = tidy[r['title']]
         t = out.setdefault(r['name'], {}).setdefault(title_key(title), dict(names={}, docs=set(), days=set(), doc=None, at=''))
         t['names'][title] = t['names'].get(title, 0) + 1; t['docs'].add(r['id'])
@@ -367,7 +396,7 @@ def _mentions(a):
 def _names(person): return [n for n in [person['name'], *re.split(r'\s*[,;]\s*', person['also'])] if n]
 
 
-def suggestions(store, a, council, query='', heads=False, recent=False, everyone=False, today=None):
+def suggestions(store, a, council, query='', heads=False, recent=False, everyone=False, today=None, council_only=False):
     """People named beside a senior title in at least two papers, whom the user has neither added nor turned down."""
     scan(a); words = query.casefold().split(); since = ((today or date.today()) - timedelta(days=730)).isoformat()
     with store.connect() as db: other = {r['person'] for r in db.execute('SELECT person FROM namesakes WHERE council=?', (council,))}
@@ -378,21 +407,21 @@ def suggestions(store, a, council, query='', heads=False, recent=False, everyone
     for name, titles in _mentions(a).items():
         if name.casefold() in have: continue
         if name.casefold() in known and len(set().union(*(t['docs'] for t in titles.values()))) < 10: continue     # an officer can share a councillor's name
-        rows = sorted((dict(title=t['title'], docs=len(t['docs']), first=t['first'], last=t['last'], doc=t['doc'], head=bool(re.search(r'\bHead\b(?! of Paid)', t['title']))) for t in titles.values() if len(t['docs']) >= 2),
+        rows = sorted((dict(title=t['title'], job=employer(t['title'], a.profile.get('name', ''))[0], organisation=employer(t['title'], a.profile.get('name', ''))[1], docs=len(t['docs']), first=t['first'], last=t['last'], doc=t['doc'], head=bool(re.search(r'\bHead\b(?! of Paid)', t['title']))) for t in titles.values() if len(t['docs']) >= 2),
                       key=lambda t: (t['last'], t['docs']), reverse=True)
         if not rows: continue
         s = dict(name=name, titles=rows, docs=len(set().union(*(t['docs'] for t in titles.values()))), last=max(t['last'] for t in rows), senior=any(not t['head'] for t in rows))
-        if not everyone and (not heads and not s['senior'] or recent and s['last'] < since): continue
+        if not everyone and (not heads and not s['senior'] or recent and s['last'] < since or council_only and all(t['organisation'] for t in rows)): continue
         body = ' '.join([name, *(t['title'] for t in rows)]).casefold()
         if all(w in body for w in words): out.append(s)
     return sorted(out, key=lambda s: (-s['docs'], s['name']))
 
 
-def suggestions_everywhere(store, archives, query='', heads=False, recent=False, today=None):
+def suggestions_everywhere(store, archives, query='', heads=False, recent=False, today=None, council_only=False):
     """Suggestions from every council, one entry a name. The same name at two councils may be two people, so each title says where."""
     out = {}
     for council, a in list(archives.items()):
-        for s in suggestions(store, a, council, query, heads, recent, today=today):
+        for s in suggestions(store, a, council, query, heads, recent, today=today, council_only=council_only):
             e = out.setdefault(s['name'], dict(name=s['name'], titles=[], docs=0, last='', councils=[], most=0))
             e['titles'] += [dict(t, council=council, council_name=a.profile['name']) for t in s['titles']]; e['councils'].append(council)
             if s['docs'] > e['most']: e['most'] = s['docs']; e['main'] = council
@@ -480,7 +509,7 @@ def elsewhere(a, person):
     if len(member) > len({r['id'] for r in rows}): return []
     for r in rows:
         if any(h in r['title'].casefold() for h in homes): continue
-        title = _tidy(r['title'], first); day = meeting_date(r['meeting'] or '')
+        title = _tidy(r['title'], first, a.profile.get('name', '')); day = meeting_date(r['meeting'] or '')
         t = out.setdefault(title_key(title), dict(title=title, docs=set(), days=set(), doc=None, at='')); t['docs'].add(r['id'])
         if day: t['days'].add(day)
         if t['doc'] is None or day > t['at']: t['at'] = day; t['doc'] = dict(id=r['id'], page=r['page'], title=_paper(r['paper']), committee=r['committee'] or '', meeting=r['meeting'] or '')

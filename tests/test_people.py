@@ -31,7 +31,7 @@ class PeopleTests(unittest.TestCase):
                          ('Rowan Ashdown – Service Director – Legal Services','Service Director - Legal Services'),('Rowan Ashdown (Director: Finance)','Director: Finance'),
                          ('Rowan Ashdown, Head of\nHousing Options','Head of Housing Options'),('Rowan Ashdown, Director of Finance Date: 4 May','Director of Finance')):
             self.assertEqual(p.names_in(text),[('Rowan Ashdown',want)],text)
-        for text in('Legal Services, Director of Finance','Cllr Rowan Ashdown, Director of Finance','Rowan Ashdown, Head of','Rowan Ashdown, Director, Quay Trust','Executive Directors, Director of Place','Rowan Ashdown, Planning Officer'):
+        for text in('Legal Services, Director of Finance','Cllr Rowan Ashdown, Director of Finance','Rowan Ashdown, Head of','Executive Directors, Director of Place','Rowan Ashdown, Planning Officer'):
             self.assertEqual(p.names_in(text),[],text)
     def test_the_next_entry_is_not_the_title_of_the_name_above(self):
         self.assertEqual(p.names_in('Officer presenting the report: Kit Marlow Job title: Head of City Cranes\n \nCommittee Chair: Robin Vale \n \nExecutive Director lead: Rowan Ashdown: Executive Director for Growth & Quays'),
@@ -52,6 +52,21 @@ class PeopleTests(unittest.TestCase):
         self.assertEqual(p._tidy('Director of Finance, Kit Marlow - Head of Audit',{'Kit'}),'Director of Finance')
         self.assertEqual(p._tidy('Chief Executive, Executive Directors and Directors',set()),'Chief Executive')
         self.assertEqual(p._tidy('Director of Finance, Harbour City Council',set()),'Director of Finance')
+        self.assertEqual(p._tidy('Director of Finance, Harbour City Council',set(),'Harbour City Council'),'Director of Finance')
+        self.assertEqual(p._tidy('Strategic Director at Moor County Council',set(),'Harbour City Council'),'Strategic Director, Moor County Council')     # another council is an employer
+    def test_employers_printed_beside_titles(self):
+        self.assertEqual(p.names_in('Rowan Ashdown, Director, Quay Trust'),[('Rowan Ashdown','Director, Quay Trust')])
+        self.assertEqual(p.names_in('Rowan Ashdown, Director\nQuay Trust'),[('Rowan Ashdown','Director, Quay Trust')])
+        for title,want in(('Director, Quay Trust',('Director','Quay Trust')),('Chief Executive, Feeding Harbour',('Chief Executive','Feeding Harbour')),('Director, QXR',('Director','QXR')),
+                          ('Corporate Director, Adult and Health Services, Moor County Council',('Corporate Director, Adult and Health Services','Moor County Council')),('Head of Land, Crane Homes',('Head of Land','Crane Homes')),
+                          ('Executive Director, Growth and Regeneration',None),('Service Director, Planning',None),('Head of Commissioning, Partnership and Performance',None),
+                          ('Head of Private Housing, Accessible Homes and Travellers',None),('Head of Inclusion, Harbour City',None),('Director of Finance',None)):
+            self.assertEqual(p.employer(title,'Harbour City Council'),want or (title,''),title)
+        for d in('5 May 2026','9 Jun 2026'):self.paper(d,'Kit Marlow, Director, Quay Trust','Rowan Ashdown, Director of Finance')
+        s=self.suggested();self.assertEqual((s['Kit Marlow']['titles'][0]['job'],s['Kit Marlow']['titles'][0]['organisation'],s['Rowan Ashdown']['titles'][0]['organisation']),('Director','Quay Trust',''))
+        self.assertEqual(set(self.suggested(council_only=True)),{'Rowan Ashdown'})
+        x=self.store.one(self.do('accept',council='harbour',name='Kit Marlow',titles=['Director, Quay Trust']))['posts'][0]
+        self.assertEqual((x['council'],x['organisation'],x['title']),('','Quay Trust','Director'))
     def test_same_post(self):
         k=p.title_key;self.assertEqual(k('Director: Finance'),k('Interim Director of Finance'))
         self.assertTrue(p.same_post(k('Chief Executive'),k('Chief Executive and Head of Paid Service')))

@@ -310,9 +310,9 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 <section data-pane="people/suggested" class="panel">
 <p>Names printed beside a senior job title in council papers. Add the people you want to follow.</p>
 <div class="bar low"><div class="grow"><label class="field" for="suggestq">Find a name or title</label><input id="suggestq" type="search" placeholder="Name or job title"></div></div>
-<div class="bar wide"><label class="bar"><input type="checkbox" id="suggestrecent"> Only people named in the last two years</label><label class="bar" id="suggestallrow" hidden><input type="checkbox" id="suggestall"> All my councils</label><label class="bar"><input type="checkbox" id="suggestheads"> Include heads of service</label></div>
+<div class="bar wide"><label class="bar"><input type="checkbox" id="suggestrecent"> Only people named in the last two years</label><label class="bar" id="suggestallrow" hidden><input type="checkbox" id="suggestall"> All my councils</label><label class="bar"><input type="checkbox" id="suggestheads"> Include heads of service</label><label class="bar"><input type="checkbox" id="suggestmine"> Hide people from other organisations</label></div>
 <p id="suggestsummary" class="muted" role="status"></p>
-<details class="how"><summary>How this works</summary><p>The app looks for a name next to a title such as Chief Executive or Director, in at least two papers. It can pair a name with the wrong title when papers print lists of people, and it picks up some people from other organisations. Open a paper to check before you add someone, and untick any title that looks wrong.</p></details>
+<details class="how"><summary>How this works</summary><p>The app looks for a name next to a title such as Chief Executive or Director, in at least two papers. It can pair a name with the wrong title when papers print lists of people. When a paper prints an employer beside the title, such as a company, charity or another council, the app shows it, and Follow saves that as the employer. It decides this from the wording, so check the paper: a department can be mistaken for an employer, or the other way round. You can change the employer after you follow someone.</p></details>
 <div id="suggestlist"></div>
 </section>
 <section data-pane="people/signs" class="panel">
@@ -1100,17 +1100,17 @@ function suggestRow(key,s,people){
   const row=el('div',undefined,'paper decision'),main=el('div'),acts=el('div',undefined,'actions'),top=Math.max(...s.titles.map(t=>t.docs)),boxes=[];main.append(el('h3',s.name));
   if(s.councils&&s.councils.length>1)main.append(el('p','Named at '+s.councils.length+' councils. Check it is the same person before ticking titles from more than one.','warning'));
   for(const t of s.titles){const l=el('label',undefined,'bar'),b=el('input'),text=el('span');b.type='checkbox';b.checked=t.docs>=top/10&&(!t.council||t.council===s.main);boxes.push([b,t.council?{council:t.council,title:t.title}:t.title]);
-    text.append(t.title+(t.council_name?', '+t.council_name:'')+' ',el('span','· '+plural(t.docs,'paper')+(t.last?', '+(t.first===t.last?ukDay(t.last):ukDay(t.first)+' to '+ukDay(t.last)):''),'muted'),' ',link('See one',pdfUrl(t.doc.id,t.doc.page,false,t.council)));l.append(b,text);main.append(l)}
+    text.append((t.organisation?t.job+' ':t.title+(t.council_name?', '+t.council_name:'')+' '),...(t.organisation?[el('b','at '+t.organisation),' ']:[]),el('span','· '+plural(t.docs,'paper')+(t.last?', '+(t.first===t.last?ukDay(t.last):ukDay(t.first)+' to '+ukDay(t.last)):''),'muted'),' ',link('See one',pdfUrl(t.doc.id,t.doc.page,false,t.council)));l.append(b,text);main.append(l)}
   const act=async body=>{try{await change({council:s.main||key,name:s.name,...body},loadSuggested)}catch(e){alert(e.message)}};
   acts.append(button('Follow',()=>act({what:'accept',titles:boxes.filter(([b])=>b.checked).map(([,t])=>t)}),'secondary'),button('Not wanted',()=>act({what:'ignore',councils:s.councils})));
   if(people.length){const pick=el('select');pick.setAttribute('aria-label',s.name+' is the same person as');pick.append(new Option('Same person as…',''),...people.map(p=>new Option(p.name,p.id)));pick.onchange=()=>pick.value&&act({what:'alias',person:pick.value});acts.append(pick)}
   row.append(main,acts);return row}
 async function loadSuggested(){
   if(!council())return;const key=council(),seq=++suggestSeq,list=$('suggestlist'),all=several()&&$('suggestall').checked;$('suggestallrow').hidden=!several();if(!list.children.length)$('suggestsummary').textContent='Reading your papers for names. The first time can take up to a minute…';
-  try{const d=await get('/api/people/suggested',{everywhere:all?'1':'',q:$('suggestq').value,recent:$('suggestrecent').checked?'1':'',heads:$('suggestheads').checked?'1':''});if(key!==council()||seq!==suggestSeq)return;
+  try{const d=await get('/api/people/suggested',{everywhere:all?'1':'',q:$('suggestq').value,recent:$('suggestrecent').checked?'1':'',heads:$('suggestheads').checked?'1':'',mine:$('suggestmine').checked?'1':''});if(key!==council()||seq!==suggestSeq)return;
     $('suggestsummary').textContent=plural(d.total,'name')+' found'+(d.total>d.suggestions.length?' (first '+d.suggestions.length+' shown)':'')+', most often named first.';
     list.replaceChildren(...d.suggestions.map(s=>suggestRow(key,s,d.people)))}catch(e){if(key===council()&&seq===suggestSeq){list.replaceChildren();$('suggestsummary').textContent=e.message}}}
-$('suggestq').oninput=()=>{clearTimeout(suggestTimer);suggestTimer=setTimeout(loadSuggested,300)};for(const id of['suggestrecent','suggestheads','suggestall'])$(id).onchange=loadSuggested;
+$('suggestq').oninput=()=>{clearTimeout(suggestTimer);suggestTimer=setTimeout(loadSuggested,300)};for(const id of['suggestrecent','suggestheads','suggestall','suggestmine'])$(id).onchange=loadSuggested;
 const papersHeld=cs=>{const none=cs.filter(c=>!c.papers).map(c=>c.name);return cs.filter(c=>c.papers).map(c=>c.name+' ('+plural(c.papers,'paper')+')').join(', ')+(none.length?'. No papers saved yet for '+none.join(', '):'')};
 let signsSeq=0;
 async function loadSigns(){

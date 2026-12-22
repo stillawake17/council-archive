@@ -381,8 +381,8 @@ class Handler(BaseHTTPRequestHandler):
                 store=people_store()
                 if p.path=='/api/people':people.refresh(store,archives);self.respond(dict(people=store.all(),councils=[dict(id=k,name=v['name']) for k,v in profiles.items()]))
                 elif p.path=='/api/people/suggested':
-                    if one('everywhere')=='1':found=people.suggestions_everywhere(store,archives,one('q'),one('heads')=='1',one('recent')=='1')
-                    else:found=people.suggestions(store,a,key,one('q'),one('heads')=='1',one('recent')=='1')
+                    if one('everywhere')=='1':found=people.suggestions_everywhere(store,archives,one('q'),one('heads')=='1',one('recent')=='1',council_only=one('mine')=='1')
+                    else:found=people.suggestions(store,a,key,one('q'),one('heads')=='1',one('recent')=='1',council_only=one('mine')=='1')
                     self.respond(dict(suggestions=found[:200],total=len(found),people=[dict(id=x['id'],name=x['name']) for x in store.all()]))
                 elif p.path=='/api/people/councillors':
                     import councillors
