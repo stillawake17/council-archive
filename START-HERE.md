@@ -6,7 +6,7 @@ A local browser app for downloading council papers, searching inside PDFs and re
 
 The menu on the left has nine sections. Each section's options run across the top of the main screen. Numbers in the menu show what is waiting. While the app is working, a strip at the top shows progress and a **Stop** button. The foot of the menu shows when you last checked.
 
-**To do** opens first. **What to do next** lists the jobs waiting, in order: meetings to collect, the decisions register to read, downloaded papers to file and new papers to save. A job disappears when it is done. The register is suggested again after three days, or sooner if notices are waiting to be read. **New finds** shows what turned up in the last seven days.
+**To do** opens first. **What to do next** lists the jobs waiting, in order: meetings to collect, the decisions register to read, downloaded papers to file and new papers to save. A job disappears when it is done. The register is suggested again a day after you last read it, or sooner if notices are waiting to be read. The register is always on the page, with when you last checked it: when it is not due, it sits below the list, unnumbered. **Council pages**, at the foot, links to the forward plans and the meetings calendar, with when the app last read each. **New finds** shows what turned up in the last seven days.
 
 **Meetings** lists each meeting and whether your archive has been brought up to date since its papers were due.
 

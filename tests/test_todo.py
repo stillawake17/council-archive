@@ -28,17 +28,17 @@ class TodoTests(unittest.TestCase):
             a=archive(tmp);d=todo.summary(a)
             self.assertEqual((d['known'],d['meetings'],d['next']['committee']),(True,1,'Cabinet'))
             coverage.mark(a,M+'1');self.assertEqual(todo.summary(a)['meetings'],0)
-    def test_register_due_after_a_few_days_or_when_notices_are_unread(self):
+    def test_register_due_after_a_day_or_when_notices_are_unread(self):
         with tempfile.TemporaryDirectory() as tmp:
             a=archive(tmp);decisions.initialise(a)
             due=lambda:todo.summary(a)['decisions']
-            with a.connect() as db:db.execute('INSERT INTO decision_lists VALUES(?,?,?,?)',(ago(1),'2026-01-01','2026-12-31',0))
+            with a.connect() as db:db.execute('INSERT INTO decision_lists VALUES(?,?,?,?)',(ago(0),'2026-01-01','2026-12-31',0))
             self.assertFalse(due()['due'])
             with a.connect() as db:db.execute("INSERT INTO decisions(url,number,title,first_seen) VALUES(?,1,'A',?)",(D+'1',ago(1)))
             self.assertTrue(due()['due']);self.assertEqual((due()['unread'],due()['new']),(1,1))
             with a.connect() as db:db.execute('UPDATE decisions SET missing_since=?',(ago(0),))   # gone, so not waiting to be read
             self.assertEqual((due()['due'],due()['unread'],due()['gone'],due()['gone_new']),(False,0,1,1))
-            with a.connect() as db:db.execute('UPDATE decision_lists SET checked=?',(ago(4),))
+            with a.connect() as db:db.execute('UPDATE decision_lists SET checked=?',(ago(1),))
             self.assertTrue(due()['due'])
     def test_no_register_on_other_systems(self):
         with tempfile.TemporaryDirectory() as tmp:

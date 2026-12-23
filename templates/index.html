@@ -1453,13 +1453,15 @@ async function loadTodo(){
     const jobs=[],x=d.decisions;
     if(!d.known)jobs.push(['Build the list of meetings','This council is new to the archive. The first step reads its committees and meetings.',()=>{const b=el('button','Build the list');b.onclick=()=>job('rescan');return b}]);
     if(d.meetings)jobs.push(['Collect papers for '+plural(d.meetings,'meeting'),'Next: '+(d.next.committee||'Committee unknown')+', '+d.next.label+'. Open its page, then click the Council Archive button in Chrome.',cls=>{const a=link('Open meeting page',d.next.url);a.className='button'+cls;return d.meetings>1?[a,goTo('See all '+d.meetings,'meetings','needs','link')]:[a,goTo('Already done?','meetings','needs','link')]}]);
-    if(x&&x.due)jobs.push(['Read the decisions register',(x.last_read?'Last read '+ago(x.last_read)+'.':'Not read yet.')+(x.unread?' '+plural(x.unread,'notice')+' listed but not read.':'')+' Open it, then click the Council Archive button in Chrome.',cls=>{const a=link('Open the register',registerUrl());a.className='button'+cls;return[a,goTo('Other ways','decisions','register','link')]}]);
+    if(x&&x.due)jobs.push(['Read the decisions register',(x.last_read?'Last checked '+ago(x.last_read)+', '+when(x.last_read)+'.':'Not read yet.')+(x.unread?' '+plural(x.unread,'notice')+' listed but not read.':'')+' Open it, then click the Council Archive button in Chrome.',cls=>{const a=link('Open the register',registerUrl());a.className='button'+cls;return[a,goTo('Other ways','decisions','register','link')]}]);
     const f=d.plans;if(f&&f.due)jobs.push(['Read the forward plans','Last read '+ago(f.last_read)+'. Open them, then click the Council Archive button in Chrome.',cls=>{const a=link('Open the plans',new URL('mgPlansHome.aspx?bcr=1',profiles.find(p=>p.id===council()).meetings_url).href);a.className='button'+cls;return[a,goTo('See items','decisions','forthcoming','link')]}]);
     if(d.inbox)jobs.push(['File '+plural(d.inbox,'downloaded paper'),'Waiting in your inbox folder until you choose the meeting.',cls=>goTo('File papers','papers','add',cls.trim())]);
     if(d.news.unsaved)jobs.push(['Save '+plural(d.news.unsaved,'new paper'),'Found in the last 7 days but not yet in your archive.',cls=>goTo('See new papers','papers','new',cls.trim())]);
     next.replaceChildren();
     if(!jobs.length){const c=el('div',undefined,'calm');c.append(el('h3','You are up to date'),el('div',(d.known?'No meetings need collecting'+(x&&x.last_read?', and the decisions register was read '+ago(x.last_read):'')+'.':'')));next.append(c)}
     const box=el('div');jobs.forEach(([t,m,make],i)=>box.append(task(t,m,make(i?' secondary':''),i+1)));next.append(box);
+    if(x&&!x.due){const a=link('Open the register',registerUrl());a.className='button secondary';next.append(task('Decisions register','Last checked '+ago(x.last_read)+', '+when(x.last_read)+'. Nothing is waiting to be read, but the council may have added notices since. Open it, then click the Council Archive button in Chrome.',[a,goTo('Other ways','decisions','register','link')]))}
+    next.append(councilPages(d));
     $('todocount').textContent=jobs.length||'';$('meetingscount').textContent=d.meetings||'';$('meetingscount').title='Meetings that need collecting';
     const badge=$('newbadge');badge.hidden=!d.news.unsaved;badge.textContent=d.news.unsaved;badge.title='New papers not yet in your archive';
     document.title=(jobs.length?'('+jobs.length+') ':'')+'Council archive';
@@ -1474,6 +1476,14 @@ async function loadTodo(){
     finds.replaceChildren(...(found.length?found:[el('p','Nothing new in the last 7 days.','muted')]));
   }catch(e){if(key===council())next.replaceChildren(el('p',e.message,'warning'))}}
 // The register's address sits beside the council's other pages.
+function councilPages(d){
+  // Always on the To do page, so the council's own pages are easy to reach even when nothing is due.
+  const p=profiles.find(x=>x.id===council()),box=el('div'),list=el('ul'),x=d.decisions,f=d.plans;box.style.paddingTop='18px';list.style.margin='6px 0 10px';box.append(el('h3','Council pages'));
+  const add=(label,url,said)=>{const li=el('li');li.append(link(label,url),said?el('span',' · '+said,'muted'):'');list.append(li)};
+  if(f)add('Forward plans',new URL('mgPlansHome.aspx?bcr=1',p.meetings_url).href,f.last_read?'read '+ago(f.last_read):'not read yet');
+  if(p)add('Meetings calendar',p.meetings_url,d.listed?'list of meetings read '+ago(d.listed):'');
+  const old=!d.listed||Date.now()-new Date(d.listed)>2*864e5;
+  box.append(list,el('p','The app finds new meetings by reading the council’s committee calendars during its checks'+(d.listed?', last done '+ago(d.listed):'')+'. '+(old?'That is more than two days ago, so new meetings may be missing. The council may be refusing the calendar pages as well: open the meetings calendar to look for yourself.':'The council refuses most meeting pages themselves, so open a meeting’s page and click the Council Archive button in Chrome to save its papers.'),old?'warning':'muted'));return box}
 function registerUrl(){const p=profiles.find(x=>x.id===council());return p?new URL('mgListOfficerDecisions.aspx?bcr=1&BAM=0',p.meetings_url).href:'#'}
 setInterval(()=>{if(!document.hidden&&!status0.running)loadTodo()},300000);
 

@@ -1,7 +1,7 @@
 """What to do next: the jobs waiting for the user, and what the archive found in the last week, for the To do page."""
 from datetime import date, datetime, timedelta, timezone
 
-REGISTER_DAYS = 3   # suggest reading the decisions register again after this many days
+REGISTER_DAYS = 1   # suggest reading the decisions register again after this many days
 RECENT_DAYS = 7
 
 
@@ -19,7 +19,7 @@ def summary(a, watch=(), today=None):
               if p['first_seen'] and p['first_seen'] >= since]
     removed = [r for r in a.removals() if r['missing_since'] >= since and not r['routine'] and not r['returned']]
     return dict(
-        meetings=len(needs), next=needs[0] if needs else None, known=bool(a.meeting_rows()),
+        meetings=len(needs), next=needs[0] if needs else None, known=bool(a.meeting_rows()), listed=(a.catalog() or {}).get('created', ''),
         inbox=len(a.inbox_files()), decisions=_decisions(a, since), plans=_plans(a, since), contracts=contracts.counts(a, since),
         news=dict(total=news['total'], mentions=news['mentions'], unsaved=sum(not p['saved'] and not p.get('removed') for p in news['papers'])),
         late=sum(p['status'] == 'late' for p in papers), unclear=sum(p['status'] != 'late' for p in papers), removed=len(removed))
