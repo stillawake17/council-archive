@@ -131,7 +131,7 @@ The results cover only published officer notices and items in committee forward 
 
 ## Topic reports
 
-**Search → Topic report** puts everything your archive holds on one topic into a single report. Type a name, with any other names for it after commas, such as `Bottle Yard, TBY2`. You can also choose dates.
+**Search → Topic report** puts everything your archive holds on one topic into a single report. Type a name, with any other names for it after commas, such as `Bottle Yard, TBY2`. You can also choose dates. Each name is searched as an exact phrase, so list the different ways papers word a subject, such as `bridge maintenance, maintenance of bridges, bridge repairs`. The report appears below the form, and the page moves to it when it is ready. If nothing matches, the app says so and suggests close spellings from your papers: click one to make that report.
 
 Every report has the same 14 sections in the same order, so you can compare one with another. An empty section says that nothing was found.
 

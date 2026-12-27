@@ -124,6 +124,11 @@ class Reports(unittest.TestCase):
         self.fill();self.assertIn('/pdf/anytown/',self.make());self.assertNotIn('/pdf/',self.make(local=False));self.assertNotIn('data-ask',self.make(local=False))
     def test_a_name_written_as_one_word_is_found(self):
         self.paper(9,'Budget','Cabinet','1 Feb 2025','The Millpondhall roof was repaired.');self.assertEqual(len(reports._papers(self.a,['Millpond Hall'],'','')[0]),1)
+    def test_nothing_found_says_so_and_suggests_spellings(self):
+        for i in range(3):self.paper(20+i,'Repairs','Cabinet','1 Feb 2025','Millpond Hall roof maintenance was agreed.')
+        d=reports.gather(self.store,self.a,'anytown','Anytown Council','Milpond Hall maintance');self.assertFalse(d['found']);self.assertEqual(d['suggest'],['Millpond Hall maintenance'])
+        page=reports.render(d);self.assertIn('Nothing in this archive matches',page);self.assertIn('Millpond Hall maintenance',page)
+        self.assertNotIn('Nothing in this archive',self.make('Millpond Hall'));self.assertEqual(reports.gather(self.store,self.a,'anytown','Anytown Council','Qqzz Thing')['suggest'],[])
     def test_dates_and_names(self):
         self.fill();self.assertIn('Full Council',self.make());self.assertNotIn('Full Council',self.make(start='2025-01-01'))
         self.assertEqual(reports.terms('Bottle Yard, TBY2, bottle yard'),['Bottle Yard','TBY2'])

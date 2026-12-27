@@ -359,14 +359,16 @@ input[type=text],input[type=url],input[type=email],input[type=password],input[ty
 <p id="paystate" class="muted" role="status"></p><div id="paylist" class="tablewrap"></div></form>
 </section>
 
+<section data-pane="search/report">
+<iframe id="reportframe" title="Topic report" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads" hidden style="width:100%;border:1px solid var(--line);border-radius:var(--radius);background:#fff"></iframe>
+</section>
+
 <section data-pane="search/report accounts/payments">
 <div class="panel"><h2>Payment files</h2><p id="spendheld" class="muted" role="status"></p>
 <div class="bar"><button type="button" class="secondary" id="spendcollect">Get the council’s spending files</button><button type="button" class="secondary" id="spendadd">Add files you have saved</button><input id="spendfile" type="file" accept=".csv,.xlsx" multiple hidden></div>
 <p id="spendstate" role="status"></p>
 <details class="how"><summary>Which files can I add?</summary><p>The council’s monthly “spending over £500” files, its purchase card spreadsheets, and a CSV downloaded from your own Bristol council spending page. A payment you already hold is not added twice.</p><p>Payments are matched by the council’s own description, so a payment for the topic under another name will not appear. Purchase card payments can be under £500.</p></details></div></section>
-<section data-pane="search/report">
-<iframe id="reportframe" title="Topic report" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads" hidden style="width:100%;border:1px solid var(--line);border-radius:var(--radius);background:#fff"></iframe>
-</section>
+
 
 <!-- SEARCH -->
 <section data-pane="search/all search/papers search/decisions">
@@ -859,12 +861,15 @@ $('spendfile').onchange=async()=>{const files=[...$('spendfile').files],said=[],
   $('spendfile').value='';await loadReport();$('spendstate').textContent=said.join(' ')};
 $('reportform').onsubmit=async e=>{e.preventDefault();const key=council(),q=$('reportq').value.trim();if(!key)return;if(!q){$('reportstate').textContent='Type a topic first.';$('reportq').focus();return}
   const params={council:key,q,from:$('reportfrom').value,to:$('reportto').value},where='/api/report?'+new URLSearchParams(params),b=$('reportmake'),frame=$('reportframe');
-  b.disabled=true;$('reportstate').textContent='Putting the report together…';
+  b.disabled=true;frame.hidden=$('reporttools').hidden=true;const t0=Date.now(),tick=()=>{$('reportstate').textContent='Putting the report on “'+q+'” together… '+Math.round((Date.now()-t0)/1000)+' seconds. A common word can take a minute.'};tick();const timer=setInterval(tick,1000);
   try{const r=await fetch(where);if(!r.ok)throw Error((await r.json()).error);const page=await r.text();if(key!==council())return;
     frame.onload=()=>{frame.style.height=frame.contentDocument.documentElement.scrollHeight+24+'px';frame.contentDocument.body.classList.add('live');
-      for(const b of frame.contentDocument.querySelectorAll('button.add'))b.onclick=()=>openInspect({...b.dataset},b)};frame.srcdoc=page;frame.hidden=$('reporttools').hidden=false;reportFor=key;
-    $('reporttab').href=where;$('reportsave').href=where+'&save=1';$('reportstate').textContent='The report on “'+q+'” is below.'}
-  catch(x){$('reportstate').textContent=x.message}finally{b.disabled=false}};
+      for(const b of frame.contentDocument.querySelectorAll('button.add'))b.onclick=()=>openInspect({...b.dataset},b);$('reportstate').scrollIntoView({behavior:'smooth',block:'start'})};frame.srcdoc=page;frame.hidden=$('reporttools').hidden=false;reportFor=key;
+    $('reporttab').href=where;$('reportsave').href=where+'&save=1';clearInterval(timer);
+    if(r.headers.get('X-Report-Found')==='0'){const said=JSON.parse(decodeURIComponent(r.headers.get('X-Report-Suggest')||'%5B%5D')),st=$('reportstate');st.replaceChildren(el('b','Nothing in your archive matches “'+q+'”. '),said.length?'Did you mean ':'Check the spelling, or try other words the council might use.');
+      said.forEach((t,i)=>{const b=el('button',t,'link');b.type='button';b.onclick=()=>{$('reportq').value=t;$('reportform').requestSubmit()};st.append(i?' or ':'',b)});if(said.length)st.append('?')}
+    else $('reportstate').textContent='The report on “'+q+'” is ready below. It took '+Math.round((Date.now()-t0)/1000)+' seconds.'}
+  catch(x){$('reportstate').textContent='The report could not be made: '+x.message}finally{clearInterval(timer);b.disabled=false}};
 $('reportprint').onclick=()=>$('reportframe').contentWindow.print();
 function searchPanes(){if(view!=='search')return;const n=narrowing(),only=tab==='all'&&n.length>0,mg=anyModernGov();
   $('searchallrow').hidden=!several();$('searchcommittees').hidden=everywhere();

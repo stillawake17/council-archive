@@ -368,8 +368,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.respond(dict(held=spending.summary(a),pages=list(spending.pages(profiles[key])),job=job))
             elif p.path=='/api/report':
                 import reports
-                saving=one('save')=='1';page=reports.make(people_store(),a,key,profiles[key]['name'],one('q'),one('from'),one('to'),local=not saving).encode()
+                saving=one('save')=='1';d=reports.gather(people_store(),a,key,profiles[key]['name'],one('q'),one('from'),one('to'));page=reports.render(d,local=not saving).encode()
                 self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(page)));self.send_header('Cache-Control','no-store')
+                self.send_header('X-Report-Found','1' if d['found'] else '0');self.send_header('X-Report-Suggest',quote(json.dumps(d['suggest'])))
                 self.send_header('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'")
                 if saving:self.send_header('Content-Disposition',disposition(clean(reports.terms(one('q'))[0])[:80]+' report '+date.today().isoformat()+'.html',True))
                 self.end_headers();self.wfile.write(page)

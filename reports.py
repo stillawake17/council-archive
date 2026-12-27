@@ -287,8 +287,30 @@ def gather(store, a, council, name, query, start='', end='', today=None):
     covers = _covers(a, papers); minutes, said = _minutes(a, papers, hit); payments = [p for p in spending.matching(a, hit, names) if (not start or p['day'] >= start) and (not end or p['day'] <= end)]
     officers, members = _people(store, a, council, papers, covers, notices)
     money, dropped = _money_lines(papers, notices, hit)
-    return dict(council=council, name=name, names=names, start=start, end=end, today=today, papers=papers, hit=hit, notices=notices, plans=plans, contracts=contracts, covers=covers, minutes=minutes, said=said, payments=payments,
+    found = bool(papers or notices or plans or contracts or payments)
+    return dict(council=council, name=name, names=names, start=start, end=end, today=today, found=found, suggest=[] if found else spelling(a, names), papers=papers, hit=hit, notices=notices, plans=plans, contracts=contracts, covers=covers, minutes=minutes, said=said, payments=payments,
                 money=money, dropped=dropped, organisations=_organisations(a, papers, notices, contracts, hit, name), officers=officers, members=members, spending=spending.summary(a))
+
+
+def spelling(a, names):
+    """Topics spelled as the papers spell them, for a topic that found nothing: 'bridge maintance' gives 'bridge maintenance'.
+
+    A word is replaced when the papers use a close spelling of it at least ten times as often."""
+    import difflib
+    out = []
+    with a.connect() as db:
+        db.execute('CREATE VIRTUAL TABLE IF NOT EXISTS temp.report_words USING fts5vocab(main, pages, row)')
+        count = lambda w: (db.execute('SELECT doc FROM temp.report_words WHERE term=?', (w,)).fetchone() or (0,))[0]
+        for name in names:
+            shown = re.findall(r"\w+", name); words = [w.casefold() for w in shown]; better = []
+            for w, look in zip(words, shown):
+                have = count(w); near = []
+                if len(w) >= 4:
+                    rows = db.execute('SELECT term,doc FROM temp.report_words WHERE term>=? AND term<? AND doc>=?', (w[0], chr(ord(w[0]) + 1), max(10 * have, 3))).fetchall()
+                    near = sorted((r for r in rows if abs(len(r[0]) - len(w)) <= 3 and difflib.SequenceMatcher(None, w, r[0]).ratio() >= 0.8), key=lambda r: (-difflib.SequenceMatcher(None, w, r[0]).ratio(), -r[1]))
+                better.append(look if not near else near[0][0].capitalize() if look[0].isupper() else near[0][0])
+            if [b.casefold() for b in better] != words: out.append(' '.join(better))
+    return list(dict.fromkeys(out))[:5]
 
 
 # ---------- writing it out ----------
@@ -489,7 +511,7 @@ def render(d, local=True):
     period = f"{uk(d['start']) if d['start'] else 'the earliest paper held'} to {uk(d['end']) if d['end'] else uk(today)}"
     contents = ''.join(f'<a href="#{k}">{E(t)}</a>' for k, t in SECTIONS); sections = ''.join(f'<section id="{k}"><h2>{i}. {E(t)}</h2>{body[k]}</section>' for i, (k, t) in enumerate(SECTIONS, 1))
     return f'''<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{E(title)}: {E(d["name"])}</title><style>{CSS}</style></head><body><main>
-<header><p class="kicker">{E(d["name"])} · Topic report</p><h1>{E(title)}</h1><p>{f"Also searched for: {E(', '.join(d['names'][1:]))}. " if d["names"][1:] else ""}Covers {E(period)}. Made on {uk(today)} with Council Archive.</p></header><nav>{contents}</nav>{sections}</main></body></html>'''
+<header><p class="kicker">{E(d["name"])} · Topic report</p><h1>{E(title)}</h1><p>{f"Also searched for: {E(', '.join(d['names'][1:]))}. " if d["names"][1:] else ""}Covers {E(period)}. Made on {uk(today)} with Council Archive.</p></header>{nothing(d)}<nav>{contents}</nav>{sections}</main></body></html>'''
 
 
 CSS = '''*{box-sizing:border-box}.add{display:none;margin:4px 0;padding:3px 10px;border:1px solid #cfc8be;border-radius:5px;background:#fff;color:#33302d;font:inherit;font-size:13px;cursor:pointer}.live .add{display:inline-block}@media print{.live .add{display:none}}body{margin:0;background:#fff;color:#33302d;font:15.5px/1.55 "Segoe UI",system-ui,sans-serif}main{max-width:1060px;margin:0 auto;padding:28px 24px 60px}
@@ -498,9 +520,17 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:500;line-height
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.tiles div{background:#edf6fb;border-radius:5px;padding:12px 14px}.tiles b{display:block;font-size:26px;font-weight:600}.tiles span{color:#4d4843;font-size:14px}
 blockquote{margin:10px 0;padding:6px 14px;border-left:3px solid #cfc8be;max-width:80ch}.ref{text-decoration:none;font-size:13px;white-space:nowrap}.none{color:#69645e;font-style:italic}
 table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}th,td{text-align:left;vertical-align:top;padding:7px 12px 7px 0;border-bottom:1px solid #e6e2dc;overflow-wrap:break-word}th{color:#69645e;font-size:13px;font-weight:600}.nowrap{white-space:nowrap}
-.item{border-bottom:1px solid #e6e2dc;padding:12px 0}.tag{display:inline-block;margin:2px 0;padding:1px 9px;border:1px solid #cfc8be;border-radius:4px;font-size:13.5px}dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 14px;margin:6px 0;font-size:14px}dt{color:#69645e}dd{margin:0}
+.warn{background:#fcedcf;border-left:4px solid #c2571a;padding:10px 14px;margin:18px 0}.item{border-bottom:1px solid #e6e2dc;padding:12px 0}.tag{display:inline-block;margin:2px 0;padding:1px 9px;border:1px solid #cfc8be;border-radius:4px;font-size:13.5px}dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 14px;margin:6px 0;font-size:14px}dt{color:#69645e}dd{margin:0}
 .key{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:13.5px;color:#4d4843}.key span{display:inline-flex;align-items:center;gap:5px}.scroll{overflow-x:auto}.lanes{display:block;width:100%;min-width:760px;font-family:"Segoe UI",system-ui,sans-serif}.sources{font-size:14px;padding-left:30px}.sources li{margin:4px 0}.sources li:target{background:#fcedcf}summary{cursor:pointer;color:#286f93;margin-top:8px}
 @media print{main{max-width:none;padding:0}nav{display:none}.item,blockquote,tr,.lanes{break-inside:avoid}h2,h3,h4{break-after:avoid}.lanes{min-width:0}a{color:inherit}body{font-size:11pt}}'''
+
+
+def nothing(d):
+    """A plain warning at the top of a report that found nothing, with close spellings from the papers."""
+    if d['found']: return ''
+    said = ' or '.join(f'“{E(t)}”' for t in d['names'])
+    tip = f" Did you mean {' or '.join(f'“{E(t)}”' for t in d['suggest'])}?" if d['suggest'] else ' Check the spelling, try other words the council might use, or separate several names with commas.'
+    return f'<p class="warn"><b>Nothing in this archive matches {said}{" in these dates" if d["start"] or d["end"] else ""}.</b> Each name is searched as an exact phrase.{tip}</p>'
 
 
 def make(store, a, council, name, query, start='', end='', local=True, today=None): return render(gather(store, a, council, name, query, start, end, today), local)
